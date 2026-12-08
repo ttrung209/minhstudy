@@ -1,4 +1,4 @@
-const CACHE_NAME = 'minhstudy-pwa-v39';
+const CACHE_NAME = 'minhstudy-pwa-v40';
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -23,6 +23,10 @@ const APP_SHELL = [
   '/assets/images/minh-think.jpg',
   '/assets/images/minh-icon-192.png',
   '/assets/images/minh-icon-512.png',
+  '/assets/images/nav-learn.jpg',
+  '/assets/images/nav-talk.jpg',
+  '/assets/images/nav-ai.jpg',
+  '/assets/images/nav-vocab.jpg',
   '/assets/images/pet-puppy.jpg',
   '/assets/images/pet-puppy-lv5.jpg',
   '/assets/images/pet-puppy-lv10.jpg',
