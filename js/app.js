@@ -679,7 +679,15 @@ function renderLearnTab() {
 
   document.getElementById('btn-open-story')?.addEventListener('click', () => {
     sound.playTap();
-    openBedtimeStoryStudio({ state, saveState, sound, launchConfetti, overlay: lessonOverlay, onClose: render });
+    openBedtimeStoryStudio({
+      state,
+      saveState,
+      sound,
+      launchConfetti,
+      overlay: lessonOverlay,
+      onClose: render,
+      onStartStoryPractice: (customLesson) => startCustomLesson(customLesson),
+    });
   });
 
   document.getElementById('btn-open-phonics')?.addEventListener('click', () => {

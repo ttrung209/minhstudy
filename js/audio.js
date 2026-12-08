@@ -25,8 +25,8 @@ export const VOICE_PERSONAS = [
     enPitch: 1.52,
     enRateFactor: 0.94,
     viRateWpm: 126,
-    viPlaybackRate: 1.28,
-    viFallbackPitch: 1.48,
+    viPlaybackRate: 1.24,
+    viFallbackPitch: 1.08,
     enPreferred: ['Samantha', 'Superstar', 'Karen', 'Google US English'],
     gender: 'female',
   },
@@ -93,6 +93,7 @@ class SoundEngine {
     this._seqTimer = null;
     this._activeSource = null;
     this._activeAbort = null;
+    this._speechToken = 0;
     this._decodedCache = new Map();
     this._inFlight = new Map();
     this._staticSlugs = new Set();
@@ -188,6 +189,7 @@ class SoundEngine {
   }
 
   stopSpeech() {
+    this._speechToken += 1;
     if (this._seqTimer) {
       clearTimeout(this._seqTimer);
       this._seqTimer = null;
@@ -357,7 +359,9 @@ class SoundEngine {
     }
 
     this.stopSpeech();
+    const myToken = this._speechToken;
     await this._staticIndexLoaded;
+    if (myToken !== this._speechToken) return;
 
     const persona = getVoicePersona(personaId || this.voicePersona);
     const desiredRate = typeof rate === 'number' ? rate : slow ? 0.58 : this.voiceRate;
@@ -373,6 +377,7 @@ class SoundEngine {
     const audioBuffer = await this._loadAudioBuffer(url, {
       timeoutMs: isStatic ? 4000 : 5500,
     });
+    if (myToken !== this._speechToken) return;
 
     if (audioBuffer) {
       this._playDecodedBuffer(audioBuffer, finalPlaybackRate, onEnd);
@@ -406,10 +411,11 @@ class SoundEngine {
     if (onEnd) onEnd();
   }
 
-  // Phát giọng Tiếng Việt MIỀN NAM chuẩn 100% (Ưu tiên Static Apple Linh -> Native Apple Linh trên iOS/Mac -> Server Linh)
+  // Phát giọng Tiếng Việt chuẩn (Ưu tiên Static Apple Linh -> Cloud Neural / Server Linh -> Native Apple Linh pitch=1.05 không méo dấu!)
   async speakVi(text, { personaId = null, onEnd = null } = {}) {
     const cleanVi = String(text || '')
       .replace(/[\p{Emoji_Presentation}\p{Extended_Pictographic}]/gu, ' ')
+      .replace(/["""''()\[\]{}]/g, ' ')
       .replace(/\s+/g, ' ')
       .trim();
     if (!cleanVi) {
@@ -418,7 +424,9 @@ class SoundEngine {
     }
 
     this.stopSpeech();
+    const myToken = this._speechToken;
     await this._staticIndexLoaded;
+    if (myToken !== this._speechToken) return;
     const persona = getVoicePersona(personaId || this.voicePersona);
 
     // 1. Static Pre-generated Apple Linh (Giọng Miền Nam Sài Gòn thật 100%, <15ms trên mọi máy!)
@@ -427,13 +435,24 @@ class SoundEngine {
       const viDir = persona.viStaticPack || 'vi_nam';
       const staticUrl = `/assets/audio/${viDir}/${viSlug}.m4a`;
       const staticBuf = await this._loadAudioBuffer(staticUrl, { timeoutMs: 4000 });
+      if (myToken !== this._speechToken) return;
       if (staticBuf) {
         this._playDecodedBuffer(staticBuf, persona.viPlaybackRate || 1.0, onEnd);
         return;
       }
     }
 
-    // 2. Native Apple Linh on iPhone/iPad/Mac (0ms, giọng Miền Nam chuẩn, KHÔNG đọc sai dấu!)
+    // 2. Server / Cloud Vietnamese TTS (macOS Apple Linh locally; clear Neural Vietnamese on Vercel — NEVER spells out syllables!)
+    const url = this._resolveViAudioUrl(cleanVi, persona);
+    const audioBuffer = await this._loadAudioBuffer(url, { timeoutMs: 4500 });
+    if (myToken !== this._speechToken) return;
+    if (audioBuffer) {
+      const rate = persona.id === 'baby_girl' ? 1.08 : 1.0;
+      this._playDecodedBuffer(audioBuffer, rate, onEnd);
+      return;
+    }
+
+    // 3. Native Apple Linh on iPhone/iPad/Mac with safe natural pitch (<= 1.08 so tones NEVER distort!)
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       const southernVoice = this._pickSouthernViBrowserVoice();
       if (southernVoice) {
@@ -442,7 +461,7 @@ class SoundEngine {
           utter.voice = southernVoice;
           utter.lang = 'vi-VN';
           utter.rate = 0.94;
-          utter.pitch = persona.viFallbackPitch || 1.05;
+          utter.pitch = Math.min(1.08, persona.viFallbackPitch || 1.02);
           utter.onstart = () => this._emitSpeaking(true);
           const finish = () => {
             this._emitSpeaking(false);
@@ -454,14 +473,6 @@ class SoundEngine {
           return;
         } catch {}
       }
-    }
-
-    // 3. Server Southern TTS (works on local Mac Linh or Azure VN if configured)
-    const url = this._resolveViAudioUrl(cleanVi, persona);
-    const audioBuffer = await this._loadAudioBuffer(url, { timeoutMs: 2000 });
-    if (audioBuffer) {
-      this._playDecodedBuffer(audioBuffer, persona.viPlaybackRate || 1.0, onEnd);
-      return;
     }
 
     if (onEnd) onEnd();

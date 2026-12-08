@@ -509,12 +509,50 @@ export function openScavengerHuntStudio({ state, saveState, sound, launchConfett
 // ============================================================
 // Feature #3: Personalized Bilingual AI Bedtime Story
 // ============================================================
-export function openBedtimeStoryStudio({ state, saveState, sound, launchConfetti, overlay, onClose }) {
+export function openBedtimeStoryStudio({
+  state,
+  saveState,
+  sound,
+  launchConfetti,
+  overlay,
+  onClose,
+  onStartStoryPractice,
+}) {
   let selectedTheme = 'ocean';
   let story = null;
   let pageIdx = 0;
   let loading = false;
   let rewarded = false;
+
+  function buildStoryVocab(st) {
+    const raw = [];
+    const seen = new Set();
+    const pushItem = (en, vi, phonetic = '', emoji = '✨') => {
+      const cleanEn = String(en || '').trim();
+      if (!cleanEn) return;
+      const key = cleanEn.toLowerCase();
+      if (seen.has(key)) return;
+      seen.add(key);
+      const match = Object.values(WORDS).find((w) => w.en.toLowerCase() === key);
+      raw.push({
+        id: match?.id || `sv_${key.replace(/[^a-z0-9]+/g, '_')}`,
+        en: match?.en || cleanEn,
+        vi: vi || match?.vi || '',
+        phonetic: phonetic || match?.phonetic || '',
+        emoji: match?.emoji || emoji || '✨',
+        photo: match?.photo || '',
+        bg: match?.bg || '#EDE7FF',
+      });
+    };
+
+    if (Array.isArray(st?.vocabList)) {
+      for (const v of st.vocabList) pushItem(v.en, v.vi, v.phonetic, v.emoji);
+    }
+    for (const pg of st?.pages || []) {
+      pushItem(pg.focusEn, pg.focusVi, '', pg.emoji);
+    }
+    return raw.slice(0, 6);
+  }
 
   async function createStory(themeId) {
     selectedTheme = themeId;
@@ -548,8 +586,13 @@ export function openBedtimeStoryStudio({ state, saveState, sound, launchConfetti
       loading = false;
       renderStory();
       if (story?.pages?.[0]?.en) {
-        sound.prefetchEnglish(story.pages.map((p) => p.en), null, { allowCloud: true });
-        setTimeout(() => sound.speak(story.pages[0].en, { rate: 0.72 }), 260);
+        const vocab = buildStoryVocab(story);
+        sound.prefetchEnglish(
+          [...story.pages.map((p) => p.en), ...vocab.map((v) => v.en)],
+          null,
+          { allowCloud: true }
+        );
+        setTimeout(() => sound.speak(story.pages[0].en, { rate: 0.76 }), 240);
       }
     } catch {
       loading = false;
@@ -588,7 +631,7 @@ export function openBedtimeStoryStudio({ state, saveState, sound, launchConfetti
                 <img src="${petMeta.img}" alt="${escapeHtml(pet.name)}" class="story-cast-img" />
               </div>
               <h2 class="story-hero-title">Kể chuyện riêng cho ${escapeHtml(state.kidName)} & ${escapeHtml(pet.name)} 🌙</h2>
-              <p class="story-hero-sub">AI tự viết truyện song ngữ 4 trang dịu dàng trước giờ ngủ, lồng ghép từ Tiếng Anh bé đã học!</p>
+              <p class="story-hero-sub">AI tự viết truyện song ngữ 4 trang dịu dàng trước giờ ngủ, kèm danh sách từ vựng để bé học luôn!</p>
             </div>
 
             <div class="story-theme-grid">
@@ -616,6 +659,7 @@ export function openBedtimeStoryStudio({ state, saveState, sound, launchConfetti
                   const total = story.pages.length;
                   const focusPhoto = findFocusPhoto(pg.focusEn);
                   const isLast = pageIdx === total - 1;
+                  const storyVocab = buildStoryVocab(story);
                   return `
                     <div class="story-book-header">
                       <div class="story-book-title">${escapeHtml(story.titleVi || story.titleEn)}</div>
@@ -659,6 +703,47 @@ export function openBedtimeStoryStudio({ state, saveState, sound, launchConfetti
                           : `<button type="button" class="btn-3d btn-blue" id="btn-story-next">Trang tiếp ▶</button>`
                       }
                     </div>
+
+                    <!-- Story Vocabulary Learning Section -->
+                    ${
+                      storyVocab.length > 0
+                        ? `
+                      <div class="story-vocab-section">
+                        <div class="story-vocab-head">
+                          <span>📚 Từ vựng trong truyện (${storyVocab.length} từ)</span>
+                          <small>Chạm để nghe phát âm</small>
+                        </div>
+                        <div class="story-vocab-grid">
+                          ${storyVocab
+                            .map(
+                              (v) => `
+                            <button type="button" class="story-vocab-card" data-sv-speak="${escapeHtml(v.en)}">
+                              ${
+                                v.photo
+                                  ? `<img src="${v.photo}" alt="${escapeHtml(v.en)}" class="sv-photo" />`
+                                  : `<span class="sv-emoji">${v.emoji}</span>`
+                              }
+                              <div class="sv-info">
+                                <strong>${escapeHtml(v.en)}</strong>
+                                <small>${escapeHtml(v.vi)}</small>
+                              </div>
+                              <span class="sv-ico">${SVG_ICONS.speaker}</span>
+                            </button>
+                          `
+                            )
+                            .join('')}
+                        </div>
+                        ${
+                          storyVocab.length >= 3 && onStartStoryPractice
+                            ? `<button type="button" class="btn-3d btn-yellow btn-block" id="btn-story-practice" style="margin-top:10px">
+                                 🎮 LUYỆN NHANH ${storyVocab.length} TỪ TRONG TRUYỆN!
+                               </button>`
+                            : ''
+                        }
+                      </div>
+                    `
+                        : ''
+                    }
                   `;
                 })()
           }
@@ -683,8 +768,10 @@ export function openBedtimeStoryStudio({ state, saveState, sound, launchConfetti
 
     if (story && !loading) {
       const pg = story.pages[pageIdx];
+      const storyVocab = buildStoryVocab(story);
+
       document.getElementById('btn-story-en')?.addEventListener('click', () => {
-        sound.speak(pg.en, { rate: 0.72 });
+        sound.speak(pg.en, { rate: 0.76 });
       });
       document.getElementById('btn-story-vi')?.addEventListener('click', () => {
         sound.speakVi(pg.vi);
@@ -692,12 +779,49 @@ export function openBedtimeStoryStudio({ state, saveState, sound, launchConfetti
       document.getElementById('btn-story-focus')?.addEventListener('click', () => {
         sound.speak(pg.focusEn);
       });
+      overlay.querySelectorAll('[data-sv-speak]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          btn.classList.add('pulse-pop');
+          setTimeout(() => btn.classList.remove('pulse-pop'), 260);
+          sound.speak(btn.dataset.svSpeak);
+        });
+      });
+      document.getElementById('btn-story-practice')?.addEventListener('click', () => {
+        sound.stopSpeech();
+        sound.playTap();
+        const customWords = {};
+        const wordIds = [];
+        for (const v of storyVocab) {
+          wordIds.push(v.id);
+          if (!WORDS[v.id]) {
+            customWords[v.id] = {
+              id: v.id,
+              en: v.en,
+              vi: v.vi || v.en,
+              phonetic: v.phonetic || '',
+              emoji: v.emoji || '✨',
+              photo: v.photo || '',
+              bg: v.bg || '#EDE7FF',
+              tip: `Từ vựng trong truyện "${story.titleVi || story.titleEn}"`,
+            };
+          }
+        }
+        onStartStoryPractice({
+          id: `story_${Date.now()}`,
+          title: story.titleVi || story.titleEn || 'Từ vựng truyện ngủ',
+          icon: '🌙',
+          xp: 25,
+          wordIds,
+          customWords,
+          phrases: [],
+        });
+      });
       document.getElementById('btn-story-prev')?.addEventListener('click', () => {
         if (pageIdx > 0) {
           pageIdx--;
           sound.playTap();
           renderStory();
-          sound.speak(story.pages[pageIdx].en, { rate: 0.72 });
+          sound.speak(story.pages[pageIdx].en, { rate: 0.76 });
         }
       });
       document.getElementById('btn-story-next')?.addEventListener('click', () => {
@@ -705,7 +829,7 @@ export function openBedtimeStoryStudio({ state, saveState, sound, launchConfetti
           pageIdx++;
           sound.playTap();
           renderStory();
-          sound.speak(story.pages[pageIdx].en, { rate: 0.72 });
+          sound.speak(story.pages[pageIdx].en, { rate: 0.76 });
         }
       });
       document.getElementById('btn-story-finish')?.addEventListener('click', () => {
@@ -737,76 +861,100 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
   let activeSongId = KARAOKE_SONGS[0].id;
   let playingSong = false;
   let activeLineIdx = -1;
-  let songTimers = [];
+  let karaokeRunId = 0;
+  let activeOscs = [];
 
   function stopKaraoke() {
+    karaokeRunId += 1;
     playingSong = false;
     activeLineIdx = -1;
-    songTimers.forEach((t) => clearTimeout(t));
-    songTimers = [];
+    for (const osc of activeOscs) {
+      try {
+        osc.stop();
+      } catch {}
+    }
+    activeOscs = [];
     sound.stopSpeech();
   }
 
-  function playNote(freq, startOffset, dur) {
+  function playLineMelody(notes) {
     try {
       const ctx = sound._ensureCtx({ ignoreSfxMute: true });
       if (!ctx) return;
-      const now = ctx.currentTime + startOffset;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(freq, now);
-      gain.gain.setValueAtTime(0.001, now);
-      gain.gain.exponentialRampToValueAtTime(0.18, now + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + dur + 0.04);
+      let offset = 0.05;
+      for (const [freq, dur] of notes) {
+        const start = ctx.currentTime + offset;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, start);
+        gain.gain.setValueAtTime(0.001, start);
+        gain.gain.exponentialRampToValueAtTime(0.085, start + 0.025);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + dur * 0.92);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + dur);
+        activeOscs.push(osc);
+        osc.onended = () => {
+          activeOscs = activeOscs.filter((o) => o !== osc);
+        };
+        offset += dur;
+      }
     } catch {}
   }
 
-  function startKaraokeSong(song) {
+  function speakLineComplete(text) {
+    return new Promise((resolve) => {
+      let settled = false;
+      const done = () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(guard);
+        resolve();
+      };
+      // Safety timeout only in case audio fails to fire onEnd
+      const guard = setTimeout(done, 12000);
+      sound.speak(text, { rate: 0.78, onEnd: done });
+    });
+  }
+
+  async function startKaraokeSong(song) {
     stopKaraoke();
+    const myRun = karaokeRunId;
     playingSong = true;
     activeLineIdx = 0;
     renderPhonics();
 
-    let elapsedMs = 0;
-    song.lines.forEach((line, idx) => {
-      const lineStart = elapsedMs;
-      const t = setTimeout(() => {
-        if (!playingSong) return;
-        activeLineIdx = idx;
-        overlay.querySelectorAll('.karaoke-line').forEach((el, i) => {
-          el.classList.toggle('active', i === idx);
-        });
-        // Play gentle marimba melody for this line
-        let noteOffset = 0;
-        for (const [freq, dur] of line.notes) {
-          playNote(freq, noteOffset, dur * 0.9);
-          noteOffset += dur;
-        }
-        // Also speak the lyrics clearly with AnaNeural!
-        sound.speak(line.en, { rate: 0.78 });
-      }, lineStart);
-      songTimers.push(t);
+    // Pre-warm audio lines in background so transitions are instant
+    sound.prefetchEnglish(song.lines.map((l) => l.en), null, { allowCloud: true });
 
-      const lineDurMs = Math.round(line.notes.reduce((sum, [, d]) => sum + d, 0) * 1000) + 650;
-      elapsedMs += lineDurMs;
-    });
+    for (let idx = 0; idx < song.lines.length; idx++) {
+      if (myRun !== karaokeRunId) return;
+      const line = song.lines[idx];
+      activeLineIdx = idx;
+      overlay.querySelectorAll('.karaoke-line').forEach((el, i) => {
+        el.classList.toggle('active', i === idx);
+      });
 
-    const endTimer = setTimeout(() => {
-      playingSong = false;
-      activeLineIdx = -1;
-      state.xp += 15;
-      state.todayXp += 15;
-      state.coins = (state.coins || 0) + 10;
-      saveState(state);
-      sound.playCelebration();
-      renderPhonics();
-    }, elapsedMs + 250);
-    songTimers.push(endTimer);
+      // Play gentle marimba accompaniment AND wait for voice to 100% finish the line!
+      playLineMelody(line.notes);
+      await speakLineComplete(line.en);
+      if (myRun !== karaokeRunId) return;
+
+      // Brief natural musical pause before next line
+      await new Promise((r) => setTimeout(r, 380));
+    }
+
+    if (myRun !== karaokeRunId) return;
+    playingSong = false;
+    activeLineIdx = -1;
+    state.xp += 15;
+    state.todayXp += 15;
+    state.coins = (state.coins || 0) + 10;
+    saveState(state);
+    sound.playCelebration();
+    renderPhonics();
   }
 
   function renderPhonics() {
