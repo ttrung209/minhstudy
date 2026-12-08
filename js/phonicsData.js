@@ -46,10 +46,56 @@ export const KARAOKE_SONGS = [
     color: '#6366F1',
     bg: 'linear-gradient(135deg, #312e81, #4f46e5)',
     lines: [
-      { en: 'Twinkle, twinkle, little star!', vi: 'Lấp lánh, lấp lánh ngôi sao nhỏ!', notes: [[N.C4,0.4],[N.C4,0.4],[N.G4,0.4],[N.G4,0.4],[N.A4,0.4],[N.A4,0.4],[N.G4,0.75]] },
-      { en: 'How I wonder what you are!', vi: 'Bé tự hỏi sao là gì thế nhỉ!', notes: [[N.F4,0.4],[N.F4,0.4],[N.E4,0.4],[N.E4,0.4],[N.D4,0.4],[N.D4,0.4],[N.C4,0.75]] },
-      { en: 'Up above the world so high,', vi: 'Trên bầu trời cao thật là cao,', notes: [[N.G4,0.4],[N.G4,0.4],[N.F4,0.4],[N.F4,0.4],[N.E4,0.4],[N.E4,0.4],[N.D4,0.75]] },
-      { en: 'Like a diamond in the sky!', vi: 'Như viên kim cương tỏa sáng trên trời!', notes: [[N.G4,0.4],[N.G4,0.4],[N.F4,0.4],[N.F4,0.4],[N.E4,0.4],[N.E4,0.4],[N.D4,0.75]] },
+      {
+        en: 'Twinkle, twinkle, little star!',
+        vi: 'Lấp lánh, lấp lánh ngôi sao nhỏ!',
+        notes: [[N.C4,0.4],[N.C4,0.4],[N.G4,0.4],[N.G4,0.4],[N.A4,0.4],[N.A4,0.4],[N.G4,0.75]],
+        cues: [
+          { text: 'Twinkle,', n: 2 },
+          { text: 'twinkle,', n: 2 },
+          { text: 'little', n: 2 },
+          { text: 'star!', n: 1 },
+        ],
+      },
+      {
+        en: 'How I wonder what you are!',
+        vi: 'Bé tự hỏi sao là gì thế nhỉ!',
+        notes: [[N.F4,0.4],[N.F4,0.4],[N.E4,0.4],[N.E4,0.4],[N.D4,0.4],[N.D4,0.4],[N.C4,0.75]],
+        cues: [
+          { text: 'How', n: 1 },
+          { text: 'I', n: 1 },
+          { text: 'wonder', n: 2 },
+          { text: 'what', n: 1 },
+          { text: 'you', n: 1 },
+          { text: 'are!', n: 1 },
+        ],
+      },
+      {
+        en: 'Up above the world so high,',
+        vi: 'Trên bầu trời cao thật là cao,',
+        notes: [[N.G4,0.4],[N.G4,0.4],[N.F4,0.4],[N.F4,0.4],[N.E4,0.4],[N.E4,0.4],[N.D4,0.75]],
+        cues: [
+          { text: 'Up', n: 1 },
+          { text: 'above', n: 2 },
+          { text: 'the', n: 1 },
+          { text: 'world', n: 1 },
+          { text: 'so', n: 1 },
+          { text: 'high,', n: 1 },
+        ],
+      },
+      {
+        en: 'Like a diamond in the sky!',
+        vi: 'Như viên kim cương tỏa sáng trên trời!',
+        notes: [[N.G4,0.4],[N.G4,0.4],[N.F4,0.4],[N.F4,0.4],[N.E4,0.4],[N.E4,0.4],[N.D4,0.75]],
+        cues: [
+          { text: 'Like', n: 1 },
+          { text: 'a', n: 1 },
+          { text: 'diamond', n: 2 },
+          { text: 'in', n: 1 },
+          { text: 'the', n: 1 },
+          { text: 'sky!', n: 1 },
+        ],
+      },
     ],
   },
   {
@@ -60,10 +106,42 @@ export const KARAOKE_SONGS = [
     color: '#10B981',
     bg: 'linear-gradient(135deg, #059669, #34d399)',
     lines: [
-      { en: 'A - B - C - D - E - F - G!', vi: 'A, B, C, D, E, F, G nè!', notes: [[N.C4,0.35],[N.C4,0.35],[N.G4,0.35],[N.G4,0.35],[N.A4,0.35],[N.A4,0.35],[N.G4,0.7]] },
-      { en: 'H - I - J - K - L - M - N - O - P!', vi: 'H, I, J, K, L, M, N, O, P nha!', notes: [[N.F4,0.35],[N.F4,0.35],[N.E4,0.35],[N.E4,0.35],[N.D4,0.22],[N.D4,0.22],[N.D4,0.22],[N.D4,0.22],[N.C4,0.7]] },
-      { en: 'Q - R - S - T - U - V!', vi: 'Q, R, S, T, U, V nè!', notes: [[N.G4,0.4],[N.G4,0.4],[N.F4,0.7],[N.E4,0.4],[N.E4,0.4],[N.D4,0.7]] },
-      { en: 'W - X - Y and Z! Sing with me!', vi: 'W, X, Y và Z! Hát cùng bé nhé!', notes: [[N.G4,0.4],[N.G4,0.4],[N.F4,0.4],[N.E4,0.4],[N.D4,0.4],[N.C4,0.8]] },
+      {
+        en: 'A - B - C - D - E - F - G!',
+        vi: 'A, B, C, D, E, F, G nè!',
+        notes: [[N.C4,0.38],[N.C4,0.38],[N.G4,0.38],[N.G4,0.38],[N.A4,0.38],[N.A4,0.38],[N.G4,0.72]],
+        cues: [
+          { text: 'A', n: 1 }, { text: 'B', n: 1 }, { text: 'C', n: 1 }, { text: 'D', n: 1 },
+          { text: 'E', n: 1 }, { text: 'F', n: 1 }, { text: 'G!', n: 1 },
+        ],
+      },
+      {
+        en: 'H - I - J - K - L - M - N - O - P!',
+        vi: 'H, I, J, K, L, M, N, O, P nha!',
+        notes: [[N.F4,0.38],[N.F4,0.38],[N.E4,0.38],[N.E4,0.38],[N.D4,0.24],[N.D4,0.24],[N.D4,0.24],[N.D4,0.24],[N.C4,0.72]],
+        cues: [
+          { text: 'H', n: 1 }, { text: 'I', n: 1 }, { text: 'J', n: 1 }, { text: 'K', n: 1 },
+          { text: 'L', n: 1 }, { text: 'M', n: 1 }, { text: 'N', n: 1 }, { text: 'O', n: 1 }, { text: 'P!', n: 1 },
+        ],
+      },
+      {
+        en: 'Q - R - S - T - U - V!',
+        vi: 'Q, R, S, T, U, V nè!',
+        notes: [[N.G4,0.42],[N.G4,0.42],[N.F4,0.7],[N.E4,0.42],[N.E4,0.42],[N.D4,0.7]],
+        cues: [
+          { text: 'Q', n: 1 }, { text: 'R', n: 1 }, { text: 'S', n: 1 },
+          { text: 'T', n: 1 }, { text: 'U', n: 1 }, { text: 'V!', n: 1 },
+        ],
+      },
+      {
+        en: 'W - X - Y and Z! Sing with me!',
+        vi: 'W, X, Y và Z! Hát cùng bé nhé!',
+        notes: [[N.G4,0.42],[N.G4,0.42],[N.F4,0.38],[N.F4,0.32],[N.E4,0.58],[N.D4,0.35],[N.D4,0.35],[N.C4,0.75]],
+        cues: [
+          { text: 'W', n: 1 }, { text: 'X', n: 1 }, { text: 'Y', n: 1 }, { text: 'and', n: 1 }, { text: 'Z!', n: 1 },
+          { text: 'Sing', n: 1 }, { text: 'with', n: 1 }, { text: 'me!', n: 1 },
+        ],
+      },
     ],
   },
   {
@@ -74,10 +152,45 @@ export const KARAOKE_SONGS = [
     color: '#F59E0B',
     bg: 'linear-gradient(135deg, #d97706, #fbbf24)',
     lines: [
-      { en: 'If you are happy and you know it, clap your hands!', vi: 'Nếu bé vui và bé biết điều đó, hãy vỗ tay nào!', notes: [[N.C4,0.28],[N.C4,0.28],[N.F4,0.35],[N.F4,0.35],[N.F4,0.35],[N.F4,0.35],[N.E4,0.35],[N.F4,0.35],[N.G4,0.65]] },
-      { en: 'If you are happy and you know it, stomp your feet!', vi: 'Nếu bé vui hãy giậm đôi chân thật vang nè!', notes: [[N.C4,0.28],[N.C4,0.28],[N.G4,0.35],[N.G4,0.35],[N.G4,0.35],[N.G4,0.35],[N.F4,0.35],[N.G4,0.35],[N.A4,0.65]] },
-      { en: 'If you are happy and you know it, say Hooray!', vi: 'Nếu bé vui hãy hô thật to Hoan Hô nào!', notes: [[N.A4,0.32],[N.A4,0.32],[N.B4,0.35],[N.B4,0.35],[N.B4,0.35],[N.A4,0.35],[N.G4,0.35],[N.F4,0.65]] },
-      { en: 'Good job baby! Smile and jump today!', vi: 'Bé giỏi quá! Cười tươi và nhảy lên nào!', notes: [[N.F4,0.35],[N.G4,0.35],[N.A4,0.35],[N.C5,0.55],[N.G4,0.35],[N.C5,0.75]] },
+      {
+        en: 'If you are happy and you know it, clap your hands!',
+        vi: 'Nếu bé vui và bé biết điều đó, hãy vỗ tay nào!',
+        notes: [[N.C4,0.26],[N.C4,0.26],[N.C4,0.26],[N.F4,0.3],[N.F4,0.3],[N.F4,0.26],[N.F4,0.26],[N.F4,0.3],[N.F4,0.26],[N.E4,0.32],[N.F4,0.32],[N.G4,0.65]],
+        cues: [
+          { text: 'If', n: 1 }, { text: 'you', n: 1 }, { text: 'are', n: 1 }, { text: 'happy', n: 2 },
+          { text: 'and', n: 1 }, { text: 'you', n: 1 }, { text: 'know', n: 1 }, { text: 'it,', n: 1 },
+          { text: 'clap', n: 1 }, { text: 'your', n: 1 }, { text: 'hands!', n: 1 },
+        ],
+      },
+      {
+        en: 'If you are happy and you know it, stomp your feet!',
+        vi: 'Nếu bé vui hãy giậm đôi chân thật vang nè!',
+        notes: [[N.C4,0.26],[N.C4,0.26],[N.C4,0.26],[N.G4,0.3],[N.G4,0.3],[N.G4,0.26],[N.G4,0.26],[N.G4,0.3],[N.G4,0.26],[N.F4,0.32],[N.G4,0.32],[N.A4,0.65]],
+        cues: [
+          { text: 'If', n: 1 }, { text: 'you', n: 1 }, { text: 'are', n: 1 }, { text: 'happy', n: 2 },
+          { text: 'and', n: 1 }, { text: 'you', n: 1 }, { text: 'know', n: 1 }, { text: 'it,', n: 1 },
+          { text: 'stomp', n: 1 }, { text: 'your', n: 1 }, { text: 'feet!', n: 1 },
+        ],
+      },
+      {
+        en: 'If you are happy and you know it, say Hooray!',
+        vi: 'Nếu bé vui hãy hô thật to Hoan Hô nào!',
+        notes: [[N.A4,0.28],[N.A4,0.28],[N.A4,0.28],[N.B4,0.3],[N.B4,0.3],[N.B4,0.26],[N.B4,0.26],[N.A4,0.3],[N.G4,0.26],[N.G4,0.32],[N.F4,0.7]],
+        cues: [
+          { text: 'If', n: 1 }, { text: 'you', n: 1 }, { text: 'are', n: 1 }, { text: 'happy', n: 2 },
+          { text: 'and', n: 1 }, { text: 'you', n: 1 }, { text: 'know', n: 1 }, { text: 'it,', n: 1 },
+          { text: 'say', n: 1 }, { text: 'Hooray!', n: 1 },
+        ],
+      },
+      {
+        en: 'Good job baby! Smile and jump today!',
+        vi: 'Bé giỏi quá! Cười tươi và nhảy lên nào!',
+        notes: [[N.F4,0.34],[N.G4,0.34],[N.A4,0.3],[N.A4,0.34],[N.C5,0.45],[N.A4,0.3],[N.G4,0.36],[N.C5,0.75]],
+        cues: [
+          { text: 'Good', n: 1 }, { text: 'job', n: 1 }, { text: 'baby!', n: 2 },
+          { text: 'Smile', n: 1 }, { text: 'and', n: 1 }, { text: 'jump', n: 1 }, { text: 'today!', n: 1 },
+        ],
+      },
     ],
   },
   {
@@ -88,10 +201,42 @@ export const KARAOKE_SONGS = [
     color: '#EC4899',
     bg: 'linear-gradient(135deg, #db2777, #f472b6)',
     lines: [
-      { en: 'Red and yellow and pink and green!', vi: 'Màu đỏ, màu vàng, màu hồng và xanh lá!', notes: [[N.C4,0.38],[N.D4,0.38],[N.E4,0.38],[N.F4,0.38],[N.G4,0.45],[N.A4,0.45],[N.G4,0.65]] },
-      { en: 'Purple and orange and sky so blue!', vi: 'Màu tím, màu cam và bầu trời xanh dương!', notes: [[N.A4,0.38],[N.G4,0.38],[N.F4,0.38],[N.E4,0.38],[N.D4,0.45],[N.E4,0.45],[N.C4,0.65]] },
-      { en: 'I can sing a rainbow, sing a rainbow!', vi: 'Bé có thể hát bài cầu vồng thật vui!', notes: [[N.E4,0.38],[N.G4,0.38],[N.C5,0.55],[N.A4,0.38],[N.G4,0.45],[N.E4,0.65]] },
-      { en: 'Sing a happy rainbow song with you!', vi: 'Hát khúc cầu vồng vui vẻ cùng bé nha!', notes: [[N.F4,0.38],[N.E4,0.38],[N.D4,0.38],[N.G4,0.45],[N.C5,0.85]] },
+      {
+        en: 'Red and yellow and pink and green!',
+        vi: 'Màu đỏ, màu vàng, màu hồng và xanh lá!',
+        notes: [[N.C4,0.38],[N.D4,0.32],[N.E4,0.32],[N.E4,0.32],[N.F4,0.32],[N.G4,0.42],[N.A4,0.34],[N.G4,0.68]],
+        cues: [
+          { text: 'Red', n: 1 }, { text: 'and', n: 1 }, { text: 'yellow', n: 2 },
+          { text: 'and', n: 1 }, { text: 'pink', n: 1 }, { text: 'and', n: 1 }, { text: 'green!', n: 1 },
+        ],
+      },
+      {
+        en: 'Purple and orange and sky so blue!',
+        vi: 'Màu tím, màu cam và bầu trời xanh dương!',
+        notes: [[N.A4,0.32],[N.A4,0.32],[N.G4,0.32],[N.F4,0.32],[N.F4,0.32],[N.E4,0.32],[N.D4,0.4],[N.E4,0.36],[N.C4,0.68]],
+        cues: [
+          { text: 'Purple', n: 2 }, { text: 'and', n: 1 }, { text: 'orange', n: 2 },
+          { text: 'and', n: 1 }, { text: 'sky', n: 1 }, { text: 'so', n: 1 }, { text: 'blue!', n: 1 },
+        ],
+      },
+      {
+        en: 'I can sing a rainbow, sing a rainbow!',
+        vi: 'Bé có thể hát bài cầu vồng thật vui!',
+        notes: [[N.E4,0.32],[N.F4,0.32],[N.G4,0.36],[N.A4,0.3],[N.C5,0.42],[N.C5,0.42],[N.A4,0.36],[N.G4,0.3],[N.F4,0.38],[N.E4,0.62]],
+        cues: [
+          { text: 'I', n: 1 }, { text: 'can', n: 1 }, { text: 'sing', n: 1 }, { text: 'a', n: 1 }, { text: 'rainbow,', n: 2 },
+          { text: 'sing', n: 1 }, { text: 'a', n: 1 }, { text: 'rainbow!', n: 2 },
+        ],
+      },
+      {
+        en: 'Sing a happy rainbow song with you!',
+        vi: 'Hát khúc cầu vồng vui vẻ cùng bé nha!',
+        notes: [[N.F4,0.34],[N.E4,0.3],[N.D4,0.32],[N.D4,0.32],[N.G4,0.36],[N.G4,0.36],[N.A4,0.38],[N.B4,0.36],[N.C5,0.8]],
+        cues: [
+          { text: 'Sing', n: 1 }, { text: 'a', n: 1 }, { text: 'happy', n: 2 }, { text: 'rainbow', n: 2 },
+          { text: 'song', n: 1 }, { text: 'with', n: 1 }, { text: 'you!', n: 1 },
+        ],
+      },
     ],
   },
 ];

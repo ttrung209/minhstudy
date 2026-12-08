@@ -1399,12 +1399,91 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
   let karaokeRunId = 0;
   let activeOscs = [];
   let waitTimer = null;
+  let wordTimers = [];
+
+  function clearWordHighlights() {
+    for (const t of wordTimers) clearTimeout(t);
+    wordTimers = [];
+    overlay.querySelectorAll('.kl-word').forEach((w) => {
+      w.classList.remove('is-now', 'is-sung');
+    });
+    overlay.querySelectorAll('.kl-progress-fill').forEach((bar) => {
+      bar.style.transition = 'none';
+      bar.style.width = '0%';
+    });
+  }
+
+  function getLineWordTokens(line) {
+    if (Array.isArray(line.cues) && line.cues.length > 0) return line.cues;
+    const words = String(line.en || '').split(/\s+/).filter(Boolean);
+    return words.map((text) => ({ text, n: 1 }));
+  }
+
+  function scheduleWordHighlights(lineIdx, line, { instrumental = false, myRun }) {
+    clearWordHighlights();
+    const lineEl = overlay.querySelector(`.karaoke-line[data-kline="${lineIdx}"]`);
+    if (!lineEl) return;
+
+    const tempoScale = instrumental ? 1.18 : 1.0;
+    const wordEls = [...lineEl.querySelectorAll('.kl-word')];
+    const cues = getLineWordTokens(line);
+    const notes = line.notes || [];
+
+    // Compute exact millisecond start & duration of each word cue from note schedule
+    let noteCursor = 0;
+    let timeMs = 60; // matches initial 0.06s WebAudio offset
+    const totalNotesDurMs = notes.reduce((s, [, d]) => s + d * tempoScale * 1000, 0);
+
+    // Animate smooth golden progress sweep along the bottom of the active line
+    const progBar = lineEl.querySelector('.kl-progress-fill');
+    if (progBar && totalNotesDurMs > 0) {
+      progBar.style.transition = 'none';
+      progBar.style.width = '0%';
+      void progBar.offsetWidth;
+      progBar.style.transition = `width ${Math.round(totalNotesDurMs)}ms linear`;
+      progBar.style.width = '100%';
+    }
+
+    cues.forEach((cue, wIdx) => {
+      const startMs = Math.round(timeMs);
+      let cueDurMs = 0;
+      const take = Math.max(1, cue.n || 1);
+      for (let k = 0; k < take && noteCursor < notes.length; k++) {
+        cueDurMs += notes[noteCursor][1] * tempoScale * 1000;
+        noteCursor++;
+      }
+      if (cueDurMs <= 0) {
+        cueDurMs = Math.max(220, totalNotesDurMs / Math.max(1, cues.length));
+      }
+      timeMs += cueDurMs;
+
+      const t = setTimeout(() => {
+        if (myRun !== karaokeRunId) return;
+        wordEls.forEach((el, idx) => {
+          el.classList.toggle('is-sung', idx < wIdx);
+          el.classList.toggle('is-now', idx === wIdx);
+        });
+      }, startMs);
+      wordTimers.push(t);
+    });
+
+    // Mark all words cleanly as sung when the final note finishes
+    const finishT = setTimeout(() => {
+      if (myRun !== karaokeRunId) return;
+      wordEls.forEach((el) => {
+        el.classList.remove('is-now');
+        el.classList.add('is-sung');
+      });
+    }, Math.round(timeMs));
+    wordTimers.push(finishT);
+  }
 
   function stopKaraoke() {
     karaokeRunId += 1;
     playingMode = null;
     karaokeBanner = '';
     activeLineIdx = -1;
+    clearWordHighlights();
     if (waitTimer) {
       clearTimeout(waitTimer);
       waitTimer = null;
@@ -1567,12 +1646,14 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
       });
 
       if (mode === 'bgm') {
-        // Pure instrumental backing track only — zero voice, synced cleanly to lyric lines!
+        // Pure instrumental backing track only — synced note-by-note to every word!
         const durMs = playLineMelody(line.notes, { instrumental: true });
+        scheduleWordHighlights(idx, line, { instrumental: true, myRun });
         await interruptibleWait(durMs + 420, myRun);
       } else {
-        // Gentle marimba accompaniment AND wait for voice to 100% finish the line!
+        // Gentle marimba accompaniment + word-by-word highlight AND wait for voice to finish!
         playLineMelody(line.notes, { instrumental: false });
+        scheduleWordHighlights(idx, line, { instrumental: false, myRun });
         await speakLineComplete(line.en);
         if (myRun !== karaokeRunId) return;
         await interruptibleWait(380, myRun);
@@ -1675,14 +1756,20 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
 
               <div class="karaoke-lyrics">
                 ${song.lines
-                  .map(
-                    (ln, i) => `
+                  .map((ln, i) => {
+                    const tokens = getLineWordTokens(ln);
+                    return `
                   <button type="button" class="karaoke-line ${activeLineIdx === i ? 'active' : ''}" data-kline="${i}">
-                    <div class="kl-en">${escapeHtml(ln.en)}</div>
+                    <div class="kl-en">
+                      ${tokens
+                        .map((tok, wIdx) => `<span class="kl-word" data-kword="${wIdx}">${escapeHtml(tok.text)}</span>`)
+                        .join(' ')}
+                    </div>
                     <div class="kl-vi">${escapeHtml(ln.vi)}</div>
+                    <div class="kl-progress-track" aria-hidden="true"><div class="kl-progress-fill"></div></div>
                   </button>
-                `
-                  )
+                `;
+                  })
                   .join('')}
               </div>
 
@@ -1759,8 +1846,18 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
       });
       overlay.querySelectorAll('[data-kline]').forEach((b) => {
         b.addEventListener('click', () => {
-          const ln = song.lines[Number(b.dataset.kline)];
-          if (ln) sound.speak(ln.en, { rate: 0.76 });
+          const lineIdx = Number(b.dataset.kline);
+          const ln = song.lines[lineIdx];
+          if (!ln) return;
+          stopKaraoke();
+          const myRun = karaokeRunId;
+          activeLineIdx = lineIdx;
+          overlay.querySelectorAll('.karaoke-line').forEach((el, i) => {
+            el.classList.toggle('active', i === lineIdx);
+          });
+          playLineMelody(ln.notes, { instrumental: false });
+          scheduleWordHighlights(lineIdx, ln, { instrumental: false, myRun });
+          sound.speak(ln.en, { rate: 0.78 });
         });
       });
       document.getElementById('btn-karaoke-play')?.addEventListener('click', () => {
