@@ -5785,22 +5785,61 @@ body {
 
 .pet-wear {
   position: absolute;
-  font-size: 38px;
+  font-size: 36px;
   line-height: 1;
-  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.22));
+  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.22));
   pointer-events: none;
+  z-index: 2;
 }
 
 .pet-wear--hat {
-  top: -16px;
+  top: 8px;
   left: 50%;
   transform: translateX(-50%);
 }
 
+.pet-wear--hat[data-hat="cap"] {
+  top: 12px;
+  transform: translateX(-50%) rotate(-5deg);
+}
+
+.pet-wear--hat[data-hat="bow"] {
+  top: 10px;
+  transform: translateX(-50%) rotate(-8deg);
+}
+
+.pet-wear--hat[data-species="kitten"] {
+  top: 24px;
+}
+
+.pet-wear--hat[data-species="kitten"][data-hat="cap"] {
+  top: 28px;
+}
+
+.pet-wear--hat[data-species="dragon"] {
+  top: 14px;
+}
+
+.pet-wear--hat[data-species="dragon"][data-hat="cap"] {
+  top: 18px;
+}
+
+.pet-wear--hat[data-species="bunny"] {
+  top: 38px;
+  left: 53%;
+  font-size: 30px;
+}
+
+.pet-wear--hat[data-species="bunny"][data-hat="cap"] {
+  top: 42px;
+  left: 53%;
+  font-size: 32px;
+}
+
 .pet-wear--acc {
-  bottom: 6px;
-  right: -8px;
-  font-size: 34px;
+  bottom: 8px;
+  right: -6px;
+  font-size: 32px;
 }
 
 .pet-float-pop {

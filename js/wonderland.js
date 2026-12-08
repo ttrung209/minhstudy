@@ -320,9 +320,9 @@ export function openPetStudio({ state, saveState, sound, launchConfetti, overlay
             </div>
 
             <button type="button" class="pet-avatar-stage" id="btn-pet-hug" title="Chạm để cưng nựng bé thú cưng!">
-              ${hatItem ? `<span class="pet-wear pet-wear--hat">${hatItem.emoji}</span>` : ''}
+              ${hatItem ? `<span class="pet-wear pet-wear--hat" data-species="${pet.species}" data-hat="${hatItem.id}">${hatItem.emoji}</span>` : ''}
               <img src="${evo.currentImg}" alt="${escapeHtml(evo.currentTitle)}" class="pet-main-photo" />
-              ${accItem ? `<span class="pet-wear pet-wear--acc">${accItem.emoji}</span>` : ''}
+              ${accItem ? `<span class="pet-wear pet-wear--acc" data-species="${pet.species}" data-acc="${accItem.id}">${accItem.emoji}</span>` : ''}
               ${floatFeedback ? `<span class="pet-float-pop">${floatFeedback}</span>` : ''}
             </button>
             ${careBannerHtml}
