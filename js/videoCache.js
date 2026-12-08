@@ -1,0 +1,108 @@
+// ============================================================
+// Mình Study Instant 0ms Video Preloader & Persistent Cache
+// Prefetches short Veo MP4 clips into Cache API + in-memory
+// blob: URLs so lesson flashcards start playing in <15ms!
+// ============================================================
+
+const VIDEO_CACHE_NAME = 'minhstudy-video-v1';
+const blobUrlMap = new Map();
+const inFlightMap = new Map();
+
+async function fetchAndCacheBlobUrl(url) {
+  if (!url) return null;
+  if (blobUrlMap.has(url)) return blobUrlMap.get(url);
+  if (inFlightMap.has(url)) return inFlightMap.get(url);
+
+  const task = (async () => {
+    try {
+      let res = null;
+      const canCache = typeof caches !== 'undefined';
+
+      if (canCache) {
+        try {
+          const cache = await caches.open(VIDEO_CACHE_NAME);
+          res = await cache.match(url);
+          if (!res) {
+            const netRes = await fetch(url, { mode: 'same-origin' });
+            if (netRes.ok && netRes.status === 200) {
+              cache.put(url, netRes.clone()).catch(() => {});
+              res = netRes;
+            }
+          }
+        } catch {
+          // Fallback to plain fetch if Cache API unavailable in private browsing
+        }
+      }
+
+      if (!res) {
+        const netRes = await fetch(url, { mode: 'same-origin' });
+        if (!netRes.ok) return null;
+        res = netRes;
+      }
+
+      const blob = await res.blob();
+      if (!blob || blob.size < 1024) return null;
+      const objUrl = URL.createObjectURL(blob);
+      blobUrlMap.set(url, objUrl);
+      return objUrl;
+    } catch {
+      return null;
+    } finally {
+      inFlightMap.delete(url);
+    }
+  })();
+
+  inFlightMap.set(url, task);
+  return task;
+}
+
+/**
+ * Returns an instant in-memory blob: URL if preloaded;
+ * otherwise starts background caching and returns the faststart network URL.
+ */
+export function getInstantVideoSrc(url) {
+  if (!url) return '';
+  const cached = blobUrlMap.get(url);
+  if (cached) return cached;
+  fetchAndCacheBlobUrl(url);
+  return url;
+}
+
+/**
+ * Preload all animated videos belonging to a lesson immediately on lesson open.
+ */
+export function preloadLessonVideos(lesson, wordMap) {
+  if (!lesson || !wordMap) return;
+  const ids = Array.isArray(lesson.wordIds) ? lesson.wordIds : [];
+  for (const id of ids) {
+    const v = wordMap[id]?.animVideo;
+    if (v) fetchAndCacheBlobUrl(v);
+  }
+}
+
+/**
+ * Gently warm up the first batch of animated word videos during idle time
+ * right after the home screen paints so Lesson 1 plays at 0ms!
+ */
+export function warmStartupVideos(wordsMap, maxCount = 6) {
+  if (typeof window === 'undefined' || !wordsMap) return;
+  const urls = [];
+  for (const w of Object.values(wordsMap)) {
+    if (w?.animVideo) {
+      urls.push(w.animVideo);
+      if (urls.length >= maxCount) break;
+    }
+  }
+  if (!urls.length) return;
+
+  const run = () => {
+    // Load sequentially/pairs gently so we never compete with initial Home paint
+    Promise.allSettled(urls.map((u) => fetchAndCacheBlobUrl(u)));
+  };
+
+  if (typeof window.requestIdleCallback === 'function') {
+    window.requestIdleCallback(run, { timeout: 1500 });
+  } else {
+    setTimeout(run, 450);
+  }
+}

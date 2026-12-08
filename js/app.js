@@ -31,6 +31,7 @@ import {
 } from './aiPhoto.js';
 import { SPEAK_SPEEDS, TALK_TOPICS, sendTalkTurn } from './talkPractice.js';
 import { SVG_ICONS } from './icons.js';
+import { preloadLessonVideos, warmStartupVideos } from './videoCache.js';
 import {
   getPetMeta,
   getPetEvolutionInfo,
@@ -2569,6 +2570,7 @@ function startLesson(lessonId) {
 function startCustomLesson(lesson) {
   const exercises = buildLessonExercises(lesson);
   const wordMap = { ...WORDS, ...(lesson.customWords || {}) };
+  preloadLessonVideos(lesson, wordMap);
 
   session = {
     lesson,
@@ -3804,3 +3806,4 @@ document.querySelectorAll('#bottom-nav .nav-item').forEach((btn) => {
 initAndroidBackNavigation();
 backNav.initialized = true;
 render();
+warmStartupVideos(WORDS);

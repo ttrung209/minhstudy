@@ -4,6 +4,7 @@
 // ============================================================
 
 import { WORDS } from './curriculum.js';
+import { getInstantVideoSrc } from './videoCache.js';
 
 export function shuffle(arr) {
   const copy = [...arr];
@@ -82,11 +83,12 @@ export function renderWordVisual(word, size = 'md') {
   const isHero = size === 'xl' || size === 'lg';
 
   if (isHero && word.animVideo) {
+    const videoSrc = getInstantVideoSrc(word.animVideo);
     return `
       <div class="word-visual word-visual--${size} word-visual--photo word-visual--video live-photo-stage" style="background:${word.bg || '#FFF4CC'}">
         ${word.letter ? `<span class="letter-badge">${word.letter}</span>` : ''}
         <video
-          src="${word.animVideo}"
+          src="${videoSrc}"
           poster="${word.photo || ''}"
           class="word-real-photo word-anim-video"
           autoplay
