@@ -321,7 +321,31 @@ export function openPetStudio({ state, saveState, sound, launchConfetti, overlay
               `
               ).join('')}
             </div>
-            <p class="wl-tip-note">💡 Học xong mỗi bài (+25 EXP cho <strong>${escapeHtml(pet.name)}</strong> & +15 🪙), Săn đồ AI (+15 🪙) hay đọc Truyện song ngữ (+10 🪙) để nuôi bạn ấy mau lớn & mở trang phục mới ở <strong>Lv.5 • Lv.10 • Lv.15</strong> nha!</p>
+            <div class="wl-tip-note pet-earn-guide">
+              <div class="pet-earn-title">💡 Cách kiếm EXP &amp; Xu nuôi <strong>${escapeHtml(pet.name)}</strong> mau lớn:</div>
+              <ul class="pet-earn-list">
+                <li>
+                  <span>📚 Học xong mỗi bài</span>
+                  <span class="pet-earn-pills">
+                    <span class="pet-earn-pill pet-earn-pill--exp">+25 EXP</span>
+                    <span class="pet-earn-pill pet-earn-pill--coin">+15 🪙</span>
+                  </span>
+                </li>
+                <li>
+                  <span>🔎 Săn đồ AI</span>
+                  <span class="pet-earn-pills">
+                    <span class="pet-earn-pill pet-earn-pill--coin">+15 🪙</span>
+                  </span>
+                </li>
+                <li>
+                  <span>🌙 Truyện song ngữ</span>
+                  <span class="pet-earn-pills">
+                    <span class="pet-earn-pill pet-earn-pill--coin">+10 🪙</span>
+                  </span>
+                </li>
+              </ul>
+              <div class="pet-earn-foot">🎁 Tự mở trang phục mới ở <strong>Lv.5 • Lv.10 • Lv.15</strong> nha!</div>
+            </div>
           `
               : petTab === 'evo'
               ? `

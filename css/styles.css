@@ -5583,6 +5583,79 @@ body {
   padding: 10px 12px;
 }
 
+.pet-earn-guide {
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pet-earn-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.pet-earn-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pet-earn-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 10px;
+  background: #f8fafc;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.pet-earn-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.pet-earn-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+.pet-earn-pill--exp {
+  background: #f3e8ff;
+  color: #7e22ce;
+}
+
+.pet-earn-pill--coin {
+  background: #fef9c3;
+  color: #a16207;
+}
+
+.pet-earn-foot {
+  padding-top: 6px;
+  border-top: 1px dashed var(--border);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.pet-earn-foot strong {
+  color: var(--green-dark);
+}
+
 /* #2 Pet Care Studio */
 .pet-stage-card {
   border-radius: 28px;
