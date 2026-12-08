@@ -7079,6 +7079,24 @@ body {
 .word-visual--xl .word-anim-video,
 .word-visual--lg .word-anim-video {
   animation: none;
+  object-fit: cover;
+  object-position: center;
+}
+
+/* Cinema 16:9 frame for Veo MP4 videos so waving hands & thumbs-up are 100% unclipped */
+.intro-flashcard .word-visual--xl.word-visual--photo.word-visual--video,
+.word-visual--xl.word-visual--photo.word-visual--video {
+  width: min(100%, 300px);
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: 24px;
+}
+
+.word-visual--lg.word-visual--photo.word-visual--video {
+  width: min(100%, 248px);
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: 20px;
 }
 
 /* Vocab grid cards stay completely still & razor sharp at rest */

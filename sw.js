@@ -1,4 +1,4 @@
-const CACHE_NAME = 'minhstudy-pwa-v34';
+const CACHE_NAME = 'minhstudy-pwa-v35';
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -68,6 +68,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/')) return;
+  if (event.request.headers.has('range') || url.pathname.endsWith('.mp4')) return;
 
   if (url.pathname.startsWith('/assets/')) {
     event.respondWith(

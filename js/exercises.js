@@ -83,7 +83,7 @@ export function renderWordVisual(word, size = 'md') {
 
   if (isHero && word.animVideo) {
     return `
-      <div class="word-visual word-visual--${size} word-visual--photo live-photo-stage" style="background:${word.bg || '#FFF4CC'}">
+      <div class="word-visual word-visual--${size} word-visual--photo word-visual--video live-photo-stage" style="background:${word.bg || '#FFF4CC'}">
         ${word.letter ? `<span class="letter-badge">${word.letter}</span>` : ''}
         <video
           src="${word.animVideo}"
@@ -93,6 +93,8 @@ export function renderWordVisual(word, size = 'md') {
           loop
           muted
           playsinline
+          preload="auto"
+          disablePictureInPicture
         ></video>
       </div>
     `;

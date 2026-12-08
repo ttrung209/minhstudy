@@ -53,6 +53,7 @@ const MIME_TYPES = {
   '.ico': 'image/x-icon',
   '.woff2': 'font/woff2',
   '.mp3': 'audio/mpeg',
+  '.mp4': 'video/mp4',
   '.m4a': 'audio/mp4',
   '.wav': 'audio/wav',
 };
@@ -372,6 +373,33 @@ const server = http.createServer(async (req, res) => {
 
       if (path.basename(targetPath) === 'sw.js') {
         headers['Service-Worker-Allowed'] = '/';
+      }
+
+      const range = req.headers.range;
+      if (range && ext === '.mp4') {
+        const total = data.length;
+        const m = range.match(/bytes=(\d*)-(\d*)/);
+        const start = m && m[1] ? parseInt(m[1], 10) : 0;
+        const end = m && m[2] ? Math.min(parseInt(m[2], 10), total - 1) : total - 1;
+        if (start >= total || start > end) {
+          res.writeHead(416, { 'Content-Range': `bytes */${total}` });
+          res.end();
+          return;
+        }
+        const chunk = data.subarray(start, end + 1);
+        res.writeHead(206, {
+          ...headers,
+          'Accept-Ranges': 'bytes',
+          'Content-Range': `bytes ${start}-${end}/${total}`,
+          'Content-Length': String(chunk.length),
+        });
+        res.end(chunk);
+        return;
+      }
+
+      if (ext === '.mp4') {
+        headers['Accept-Ranges'] = 'bytes';
+        headers['Content-Length'] = String(data.length);
       }
 
       res.writeHead(200, headers);
