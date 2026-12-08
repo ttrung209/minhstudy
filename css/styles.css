@@ -6931,34 +6931,29 @@ body {
   font-size: 8.5px;
 }
 
-/* True Frame-by-Frame 2x2 Animated Character Sprite (60fps GPU-composited) */
-.has-char-anim .word-anim-sprite {
+/* Smooth 60fps Canvas Cross-Dissolve Character Animation */
+.has-char-anim .word-anim-poster {
   position: absolute;
-  top: 0;
-  left: 0;
-  width: 200%;
-  height: 200%;
-  max-width: none;
-  object-fit: fill;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
   display: block;
-  will-change: transform;
-  animation: charSprite2x2 1.75s step-end infinite;
 }
 
-.vocab-card .has-char-anim .word-anim-sprite {
-  animation-duration: 2.1s;
+.has-char-anim .word-anim-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 0;
+  transition: opacity 0.28s ease;
+  pointer-events: none;
 }
 
-.has-char-anim.is-live-burst .word-anim-sprite {
-  animation: charSprite2x2 1.15s step-end infinite;
-}
-
-@keyframes charSprite2x2 {
-  0%   { transform: translate3d(0%, 0%, 0); }
-  25%  { transform: translate3d(-50%, 0%, 0); }
-  50%  { transform: translate3d(0%, -50%, 0); }
-  75%  { transform: translate3d(-50%, -50%, 0); }
-  100% { transform: translate3d(0%, 0%, 0); }
+.has-char-anim .word-anim-canvas.is-ready {
+  opacity: 1;
 }
 
 .live-dot {
