@@ -24,6 +24,7 @@ const DEFAULT_STATE = {
   huntFoundIds: [], // Đồ vật đã săn thành công qua Camera AI
   storiesReadCount: 0,
   readStoryIds: [], // Danh sách ID truyện cổ tích bé đã đọc xong
+  sungSongIds: [], // Danh sách ID bài hát Karaoke bé đã hát xong
   phonicsMastered: [],
   pet: {
     species: 'puppy', // 'puppy' | 'kitten' | 'dragon' | 'bunny'

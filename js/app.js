@@ -558,10 +558,10 @@ function renderLearnTab() {
             </div>
           </button>
           <button type="button" class="wl-hub-card wl-hub--phonics" id="btn-open-phonics">
-            <img src="/assets/images/hub-phonics.jpg" alt="Phonics & Hát" class="wl-hub-pet-img" />
+            <img src="/assets/images/hub-phonics.jpg" alt="Hát Vui & Phonics" class="wl-hub-pet-img" />
             <div class="wl-hub-text">
-              <strong>Phonics & Hát</strong>
-              <small>Ghép vần A–Z</small>
+              <strong>Hát Vui & Phonics</strong>
+              <small>14 bài Karaoke & A–Z</small>
             </div>
           </button>
         </div>
@@ -1939,10 +1939,10 @@ function renderVocabTab() {
 
     <div class="page-scroll vocab-page">
       <button type="button" class="phonics-promo-banner" id="btn-vocab-phonics">
-        <img src="/assets/images/hub-phonics.jpg" alt="Phonics & Hát" class="wl-hub-pet-img" />
+        <img src="/assets/images/hub-phonics.jpg" alt="Hát Vui & Phonics" class="wl-hub-pet-img" />
         <div>
-          <strong>Chế độ Ghép Vần Phonics A–Z & Hát Karaoke</strong>
-          <small>Nghe phát âm từng chữ cái và hát 4 bài hát Tiếng Anh vui nhộn</small>
+          <strong>Hát Karaoke 14 Bài Vui & Bảng Phiên Âm A–Z</strong>
+          <small>Chạy chữ theo nhạc nền để bé tự ca & luyện phát âm từng chữ cái</small>
         </div>
         <span>▶</span>
       </button>

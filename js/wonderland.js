@@ -10,7 +10,7 @@
 import { WORDS, getAllLessonsFlat } from './curriculum.js';
 import { SVG_ICONS } from './icons.js';
 import { compressImageFile } from './aiPhoto.js';
-import { PHONICS_DECK, KARAOKE_SONGS } from './phonicsData.js';
+import { PHONICS_DECK, KARAOKE_SONGS, KARAOKE_CATEGORIES } from './phonicsData.js';
 import { CLASSIC_STORIES } from './storyLibrary.js';
 import { renderCertificateDataUrl, shareOrDownloadCertificate } from './certificate.js';
 
@@ -1387,12 +1387,13 @@ export function openBedtimeStoryStudio({
 }
 
 // ============================================================
-// Feature #4: Phonics A-Z & Interactive Sing-Along Karaoke
+// Feature #4: Sing-Along Karaoke (Default) & Phonics A-Z Studio
 // ============================================================
 export function openPhonicsStudio({ state, saveState, sound, overlay, onClose }) {
-  let subTab = 'phonics'; // 'phonics' | 'karaoke'
+  let subTab = 'karaoke'; // 'karaoke' (default) | 'phonics'
   let activeIdx = 0;
   let activeSongId = KARAOKE_SONGS[0].id;
+  let activeCategory = 'all';
   let playingMode = null; // null | 'vocal' | 'bgm'
   let karaokeBanner = '';
   let activeLineIdx = -1;
@@ -1400,6 +1401,7 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
   let activeOscs = [];
   let waitTimer = null;
   let wordTimers = [];
+  state.sungSongIds = state.sungSongIds || [];
 
   function clearWordHighlights() {
     for (const t of wordTimers) clearTimeout(t);
@@ -1667,90 +1669,76 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
     state.xp += 15;
     state.todayXp += 15;
     state.coins = (state.coins || 0) + 10;
+    state.sungSongIds = state.sungSongIds || [];
+    if (song.id && !state.sungSongIds.includes(song.id)) {
+      state.sungSongIds.push(song.id);
+    }
     saveState(state);
     sound.playCelebration();
     renderPhonics();
   }
 
-  function renderPhonics() {
+  function renderPhonics({ scrollTop = false } = {}) {
     const item = PHONICS_DECK[activeIdx];
-    const song = KARAOKE_SONGS.find((s) => s.id === activeSongId) || KARAOKE_SONGS[0];
+    const songIdx = Math.max(0, KARAOKE_SONGS.findIndex((s) => s.id === activeSongId));
+    const song = KARAOKE_SONGS[songIdx] || KARAOKE_SONGS[0];
+    const sungIds = state.sungSongIds || [];
+    const masteredLetters = state.phonicsMastered || [];
+    const filteredSongs =
+      activeCategory === 'all'
+        ? KARAOKE_SONGS
+        : KARAOKE_SONGS.filter((s) => s.category === activeCategory);
 
     overlay.classList.remove('hidden');
     overlay.innerHTML = `
-      <div class="lesson-shell wonderland-shell">
+      <div class="lesson-shell wonderland-shell wonderland-shell--music">
         <div class="wl-topbar">
           <button class="lesson-close-btn" id="wl-close">✕</button>
-          <div class="wl-topbar-title">🎵 Phonics & Hát Vui</div>
-          <div class="wl-coin-pill">⭐ <strong>${(state.phonicsMastered || []).length}/26</strong></div>
+          <div class="wl-topbar-title">🎵 Hát Vui & Phonics</div>
+          <div class="wl-coin-pill">
+            ${
+              subTab === 'karaoke'
+                ? `🎤 <strong>${sungIds.length}/${KARAOKE_SONGS.length}</strong>`
+                : `⭐ <strong>${masteredLetters.length}/26</strong>`
+            }
+          </div>
         </div>
 
-        <div class="wl-scroll">
-          <div class="wl-subtabs" style="margin-bottom:12px">
-            <button class="wl-subtab ${subTab === 'phonics' ? 'active' : ''}" data-phtab="phonics">🌈 Ghép vần A–Z</button>
-            <button class="wl-subtab ${subTab === 'karaoke' ? 'active' : ''}" data-phtab="karaoke">🎵 Hát Karaoke</button>
+        <div class="wl-scroll" id="phonics-scroll">
+          <div class="wl-subtabs wl-subtabs--music">
+            <button class="wl-subtab ${subTab === 'karaoke' ? 'active' : ''}" data-phtab="karaoke">
+              🎤 Hát Karaoke <span class="subtab-count">${KARAOKE_SONGS.length}</span>
+            </button>
+            <button class="wl-subtab ${subTab === 'phonics' ? 'active' : ''}" data-phtab="phonics">
+              🔤 Bảng Phiên Âm A–Z
+            </button>
           </div>
 
           ${
-            subTab === 'phonics'
+            subTab === 'karaoke'
               ? `
-            <div class="phonics-hero-card" style="background:${item.bg}">
-              <div class="phonics-hero-top">
-                <div class="phonics-big-letter">
-                  <span>${item.letter}</span><small>${item.letter.toLowerCase()}</small>
-                </div>
-                <div class="phonics-sound-meta">
-                  <span class="phonics-ipa-badge">${escapeHtml(item.sound)}</span>
-                  <div class="phonics-vi-cue">Đọc âm: <strong>“${escapeHtml(item.viCue)}”</strong></div>
-                  <div class="phonics-word-line"><strong>${escapeHtml(item.word)}</strong> — ${escapeHtml(item.vi)}</div>
-                </div>
-                ${
-                  item.photo
-                    ? `<img src="${item.photo}" alt="${escapeHtml(item.word)}" class="phonics-hero-photo" />`
-                    : `<div class="phonics-hero-emoji">${item.emoji}</div>`
-                }
-              </div>
-
-              <div class="phonics-hero-actions">
-                <button type="button" class="btn-3d btn-blue" id="btn-ph-chant">
-                  ${SVG_ICONS.speaker} <span>Ghép vần: ${escapeHtml(item.chant)}</span>
-                </button>
-                <button type="button" class="btn-3d btn-green" id="btn-ph-word">
-                  <span>${escapeHtml(item.word)}</span>
-                </button>
-              </div>
-            </div>
-
-            <div class="phonics-az-grid">
-              ${PHONICS_DECK.map((p, idx) => {
-                const learned = (state.phonicsMastered || []).includes(p.letter);
-                return `
-                  <button type="button" class="az-tile ${idx === activeIdx ? 'active' : ''} ${learned ? 'learned' : ''}" data-az-idx="${idx}">
-                    <strong>${p.letter}</strong>
-                    <small>${p.letter.toLowerCase()}</small>
-                  </button>
-                `;
-              }).join('')}
-            </div>
-          `
-              : `
-            <div class="karaoke-song-strip">
-              ${KARAOKE_SONGS.map(
-                (s) => `
-                <button type="button" class="karaoke-pick-chip ${s.id === song.id ? 'active' : ''}" data-song-id="${s.id}">
-                  <span>${s.emoji}</span>
-                  <span>${escapeHtml(s.viTitle)}</span>
-                </button>
-              `
-              ).join('')}
-            </div>
-
             <div class="karaoke-stage" style="background:${song.bg}">
               <div class="karaoke-stage-head">
-                <span class="karaoke-big-ico">${song.emoji}</span>
-                <div>
+                <div class="karaoke-cover-wrap">
+                  ${
+                    song.photo
+                      ? `<img src="${song.photo}" alt="${escapeHtml(song.viTitle)}" class="karaoke-stage-cover" />`
+                      : `<span class="karaoke-big-ico">${song.emoji}</span>`
+                  }
+                  <span class="karaoke-cover-emoji">${song.emoji}</span>
+                </div>
+                <div class="karaoke-stage-meta">
+                  <div class="karaoke-meta-pills">
+                    <span class="karaoke-meta-pill">Bài ${songIdx + 1}/${KARAOKE_SONGS.length}</span>
+                    ${song.tag ? `<span class="karaoke-meta-pill">${escapeHtml(song.tag)}</span>` : ''}
+                    ${sungIds.includes(song.id) ? `<span class="karaoke-meta-pill is-sung">✓ Đã hát</span>` : ''}
+                  </div>
                   <h3>${escapeHtml(song.title)}</h3>
                   <small>${escapeHtml(song.viTitle)}</small>
+                </div>
+                <div class="karaoke-step-nav">
+                  <button type="button" class="karaoke-nav-btn" id="btn-karaoke-prev" aria-label="Bài trước">◀</button>
+                  <button type="button" class="karaoke-nav-btn" id="btn-karaoke-next" aria-label="Bài tiếp">▶</button>
                 </div>
               </div>
 
@@ -1781,19 +1769,136 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
                   <button type="button" class="btn-3d btn-coral btn-block" id="btn-karaoke-stop">⏹️ DỪNG NHẠC</button>
                 `
                     : `
-                  <div class="karaoke-btn-stack">
-                    <button type="button" class="btn-3d btn-green btn-block" id="btn-karaoke-play">🎤 HÁT CÓ GIỌNG MẪU (+15 XP)</button>
-                    <button type="button" class="btn-3d btn-yellow btn-block" id="btn-karaoke-bgm">🎹 CHỈ NHẠC NỀN — TỰ CA THEO</button>
+                  <div class="karaoke-btn-row">
+                    <button type="button" class="btn-3d btn-yellow karaoke-act-btn" id="btn-karaoke-bgm">
+                      <span class="kab-main">🎹 Chỉ nhạc nền</span>
+                      <span class="kab-sub">Chạy chữ tự ca</span>
+                    </button>
+                    <button type="button" class="btn-3d btn-green karaoke-act-btn" id="btn-karaoke-play">
+                      <span class="kab-main">🎤 Có giọng mẫu</span>
+                      <span class="kab-sub">Hát cùng cô · +15 XP</span>
+                    </button>
                   </div>
+                  <div class="karaoke-tap-hint">👆 Chạm từng câu để nghe riêng, hoặc bấm nút trên để hát cả bài nha!</div>
                 `
                 }
               </div>
+            </div>
+
+            <div class="karaoke-playlist-section">
+              <div class="karaoke-playlist-head">
+                <h4>🎶 Danh sách ${KARAOKE_SONGS.length} bài hát cho bé</h4>
+                <span>Chạm để đổi bài</span>
+              </div>
+
+              <div class="karaoke-cat-bar">
+                ${KARAOKE_CATEGORIES.map((cat) => {
+                  const count =
+                    cat.id === 'all'
+                      ? KARAOKE_SONGS.length
+                      : KARAOKE_SONGS.filter((s) => s.category === cat.id).length;
+                  return `
+                    <button type="button" class="karaoke-cat-pill ${activeCategory === cat.id ? 'active' : ''}" data-kcat="${cat.id}">
+                      <span>${cat.emoji}</span>
+                      <span>${escapeHtml(cat.label)}</span>
+                      <small>${count}</small>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+
+              <div class="karaoke-song-grid">
+                ${filteredSongs
+                  .map((s) => {
+                    const isCurrent = s.id === song.id;
+                    const isSung = sungIds.includes(s.id);
+                    return `
+                      <button type="button" class="karaoke-song-card ${isCurrent ? 'active' : ''} ${isSung ? 'is-sung' : ''}" data-song-id="${s.id}">
+                        <div class="ksc-thumb-wrap" style="background:${s.bg}">
+                          ${
+                            s.photo
+                              ? `<img src="${s.photo}" alt="${escapeHtml(s.viTitle)}" class="ksc-thumb" loading="lazy" />`
+                              : `<span class="ksc-emoji">${s.emoji}</span>`
+                          }
+                          ${
+                            isCurrent
+                              ? `<span class="ksc-badge ksc-badge--now">🎵</span>`
+                              : isSung
+                                ? `<span class="ksc-badge ksc-badge--done">✓</span>`
+                                : ''
+                          }
+                        </div>
+                        <div class="ksc-info">
+                          <div class="ksc-vi">${escapeHtml(s.viTitle)}</div>
+                          <div class="ksc-en">${escapeHtml(s.title)}</div>
+                        </div>
+                      </button>
+                    `;
+                  })
+                  .join('')}
+              </div>
+            </div>
+          `
+              : `
+            <div class="phonics-progress-head">
+              <div>
+                <h4>🌈 Bảng Phiên Âm Phonics A–Z</h4>
+                <small>Chạm từng chữ cái để nghe ghép vần chuẩn giọng bản xứ</small>
+              </div>
+              <div class="phonics-step-nav">
+                <button type="button" class="phonics-nav-btn" id="btn-ph-prev" aria-label="Chữ trước">◀</button>
+                <button type="button" class="phonics-nav-btn" id="btn-ph-next" aria-label="Chữ tiếp">▶</button>
+              </div>
+            </div>
+
+            <div class="phonics-hero-card" style="background:${item.bg}">
+              <div class="phonics-hero-top">
+                <div class="phonics-big-letter">
+                  <span>${item.letter}</span><small>${item.letter.toLowerCase()}</small>
+                </div>
+                <div class="phonics-sound-meta">
+                  <span class="phonics-ipa-badge">${escapeHtml(item.sound)}</span>
+                  <div class="phonics-vi-cue">Đọc âm: <strong>“${escapeHtml(item.viCue)}”</strong></div>
+                  <div class="phonics-word-line"><strong>${escapeHtml(item.word)}</strong> — ${escapeHtml(item.vi)}</div>
+                </div>
+                ${
+                  item.photo
+                    ? `<img src="${item.photo}" alt="${escapeHtml(item.word)}" class="phonics-hero-photo" />`
+                    : `<div class="phonics-hero-emoji">${item.emoji}</div>`
+                }
+              </div>
+
+              <div class="phonics-hero-actions">
+                <button type="button" class="btn-3d btn-blue" id="btn-ph-chant">
+                  ${SVG_ICONS.speaker} <span>Ghép vần: ${escapeHtml(item.chant)}</span>
+                </button>
+                <button type="button" class="btn-3d btn-green" id="btn-ph-word">
+                  <span>${escapeHtml(item.word)}</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="phonics-az-grid">
+              ${PHONICS_DECK.map((p, idx) => {
+                const learned = masteredLetters.includes(p.letter);
+                return `
+                  <button type="button" class="az-tile ${idx === activeIdx ? 'active' : ''} ${learned ? 'learned' : ''}" data-az-idx="${idx}">
+                    <strong>${p.letter}</strong>
+                    <small>${p.letter.toLowerCase()}</small>
+                  </button>
+                `;
+              }).join('')}
             </div>
           `
           }
         </div>
       </div>
     `;
+
+    if (scrollTop) {
+      const scroller = document.getElementById('phonics-scroll');
+      if (scroller) scroller.scrollTo({ top: 0, behavior: 'smooth' });
+    }
 
     document.getElementById('wl-close').addEventListener('click', () => {
       stopKaraoke();
@@ -1805,14 +1910,27 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
 
     overlay.querySelectorAll('[data-phtab]').forEach((b) => {
       b.addEventListener('click', () => {
+        if (subTab === b.dataset.phtab) return;
         stopKaraoke();
         sound.playTap();
         subTab = b.dataset.phtab;
-        renderPhonics();
+        renderPhonics({ scrollTop: true });
       });
     });
 
     if (subTab === 'phonics') {
+      document.getElementById('btn-ph-prev')?.addEventListener('click', () => {
+        activeIdx = (activeIdx - 1 + PHONICS_DECK.length) % PHONICS_DECK.length;
+        sound.playTap();
+        sound.speak(PHONICS_DECK[activeIdx].chant, { rate: 0.76 });
+        renderPhonics();
+      });
+      document.getElementById('btn-ph-next')?.addEventListener('click', () => {
+        activeIdx = (activeIdx + 1) % PHONICS_DECK.length;
+        sound.playTap();
+        sound.speak(PHONICS_DECK[activeIdx].chant, { rate: 0.76 });
+        renderPhonics();
+      });
       document.getElementById('btn-ph-chant')?.addEventListener('click', () => {
         sound.speak(item.chant, { rate: 0.74 });
       });
@@ -1836,12 +1954,33 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
         });
       });
     } else {
+      document.getElementById('btn-karaoke-prev')?.addEventListener('click', () => {
+        stopKaraoke();
+        const prevIdx = (songIdx - 1 + KARAOKE_SONGS.length) % KARAOKE_SONGS.length;
+        activeSongId = KARAOKE_SONGS[prevIdx].id;
+        sound.playTap();
+        renderPhonics();
+      });
+      document.getElementById('btn-karaoke-next')?.addEventListener('click', () => {
+        stopKaraoke();
+        const nextIdx = (songIdx + 1) % KARAOKE_SONGS.length;
+        activeSongId = KARAOKE_SONGS[nextIdx].id;
+        sound.playTap();
+        renderPhonics();
+      });
+      overlay.querySelectorAll('[data-kcat]').forEach((b) => {
+        b.addEventListener('click', () => {
+          activeCategory = b.dataset.kcat;
+          sound.playTap();
+          renderPhonics();
+        });
+      });
       overlay.querySelectorAll('[data-song-id]').forEach((b) => {
         b.addEventListener('click', () => {
           stopKaraoke();
           activeSongId = b.dataset.songId;
           sound.playTap();
-          renderPhonics();
+          renderPhonics({ scrollTop: true });
         });
       });
       overlay.querySelectorAll('[data-kline]').forEach((b) => {
