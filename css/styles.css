@@ -5290,6 +5290,22 @@ body {
   display: block;
 }
 
+.phonics-promo-svg {
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  display: inline-flex;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 3px 8px rgba(236, 72, 153, 0.22);
+}
+
+.phonics-promo-svg .ui-svg--phonics {
+  width: 42px;
+  height: 42px;
+  display: block;
+}
+
 .wl-hub-text strong {
   display: block;
   font-family: var(--font-display);

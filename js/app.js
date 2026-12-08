@@ -1932,7 +1932,7 @@ function renderVocabTab() {
 
     <div class="page-scroll vocab-page">
       <button type="button" class="phonics-promo-banner" id="btn-vocab-phonics">
-        <span>🔤</span>
+        <span class="phonics-promo-svg">${SVG_ICONS.phonicsMusic}</span>
         <div>
           <strong>Chế độ Ghép Vần Phonics A–Z & Hát Karaoke</strong>
           <small>Nghe phát âm từng chữ cái và hát 4 bài hát Tiếng Anh vui nhộn</small>
