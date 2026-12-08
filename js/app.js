@@ -33,6 +33,8 @@ import { SPEAK_SPEEDS, TALK_TOPICS, sendTalkTurn } from './talkPractice.js';
 import { SVG_ICONS } from './icons.js';
 import {
   getPetMeta,
+  getPetEvolutionInfo,
+  addPetExp,
   openPetStudio,
   openScavengerHuntStudio,
   openBedtimeStoryStudio,
@@ -527,14 +529,14 @@ function renderLearnTab() {
 
       <!-- Mình Study 3.0 Magic Playground Hub (#1 Săn đồ, #2 Thú cưng, #3 Truyện ngủ, #4 Phonics, #5 Giấy khen) -->
       ${(() => {
-        const petMeta = getPetMeta(state.pet?.species);
+        const petEvo = getPetEvolutionInfo(state.pet);
         return `
         <div class="wonderland-hub-grid">
           <button type="button" class="wl-hub-card wl-hub--pet" id="btn-open-pet">
-            <img src="${petMeta.img}" alt="${escapeHtml(petMeta.name)}" class="wl-hub-pet-img" />
+            <img src="${petEvo.currentImg}" alt="${escapeHtml(petEvo.currentTitle)}" class="wl-hub-pet-img" />
             <div class="wl-hub-text">
               <strong>${escapeHtml(state.pet?.name || 'Milo')}</strong>
-              <small>Lv.${state.pet?.level || 1} • 🪙 ${state.coins || 0}</small>
+              <small>Lv.${state.pet?.level || 1} • ${petEvo.nextStage ? `-${petEvo.expToNextStage} EXP→Lv.${petEvo.nextStage.minLevel}` : '👑 Max'}</small>
             </div>
           </button>
           <button type="button" class="wl-hub-card wl-hub--hunt" id="btn-open-hunt">
@@ -3341,6 +3343,9 @@ function renderLessonComplete() {
   state.xp += earnedXp;
   state.todayXp += earnedXp;
   state.coins = (state.coins || 0) + 15;
+  if (state.pet) {
+    addPetExp(state.pet, 25);
+  }
   state.completedLessons[lesson.id] = {
     stars: Math.max(stars, prev?.stars || 0),
     bestAccuracy: Math.max(accuracy, prev?.bestAccuracy || 0),

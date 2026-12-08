@@ -20,6 +20,158 @@ export const PET_SPECIES = [
   { id: 'bunny', name: 'Thỏ Trắng', en: 'Bunny', img: '/assets/images/pet-bunny.jpg', bg: '#F2E7FF', line: 'Hop hop! Good job my friend!' },
 ];
 
+// 4-Stage Pet Growth & Outfit Evolution Roadmap (Unlocks every 5 levels: Lv.1 -> Lv.5 -> Lv.10 -> Lv.15)
+export const PET_EVOLUTION_STAGES = [
+  {
+    stage: 1,
+    minLevel: 1,
+    sizeLabel: 'Nhỏ xíu',
+    titleBySpecies: {
+      puppy: 'Cún Con Tí Hon',
+      kitten: 'Mèo Con Bé Bỏng',
+      dragon: 'Rồng Nhí Mới Nở',
+      bunny: 'Thỏ Con Tí Hon',
+    },
+    outfitDesc: 'Bộ lông bông mềm đáng yêu',
+    badge: '🐾',
+    puppyImg: '/assets/images/pet-puppy.jpg',
+    enCheer: 'Hi! Feed me and learn English so I can grow big!',
+  },
+  {
+    stage: 2,
+    minLevel: 5,
+    sizeLabel: 'Cỡ vừa',
+    titleBySpecies: {
+      puppy: 'Cún Thiếu Nhi',
+      kitten: 'Mèo Thiếu Nhi',
+      dragon: 'Rồng Thiếu Nhi',
+      bunny: 'Thỏ Thiếu Nhi',
+    },
+    outfitDesc: '🧢 Nón đỏ & Khăn quàng xanh',
+    badge: '🧢',
+    puppyImg: '/assets/images/pet-puppy-lv5.jpg',
+    enCheer: 'Wow! I grew bigger! Look at my red cap and blue scarf!',
+  },
+  {
+    stage: 3,
+    minLevel: 10,
+    sizeLabel: 'Khỏe khoắn',
+    titleBySpecies: {
+      puppy: 'Cún Khám Phá',
+      kitten: 'Mèo Khám Phá',
+      dragon: 'Rồng Khám Phá',
+      bunny: 'Thỏ Khám Phá',
+    },
+    outfitDesc: '🧥 Áo khoác & Balo thám hiểm',
+    badge: '🎒',
+    puppyImg: '/assets/images/pet-puppy-lv10.jpg',
+    enCheer: 'Awesome! I am a cool explorer with my red jacket!',
+  },
+  {
+    stage: 4,
+    minLevel: 15,
+    sizeLabel: 'Trưởng thành',
+    titleBySpecies: {
+      puppy: 'Cún Siêu Anh Hùng',
+      kitten: 'Mèo Siêu Anh Hùng',
+      dragon: 'Rồng Siêu Anh Hùng',
+      bunny: 'Thỏ Siêu Anh Hùng',
+    },
+    outfitDesc: '👑 Vương miện & Áo choàng siêu nhân',
+    badge: '👑',
+    puppyImg: '/assets/images/pet-puppy-lv15.jpg',
+    enCheer: 'Hooray! I am a superstar hero with my golden crown!',
+  },
+];
+
+export function expForLevel(level) {
+  return Math.max(1, Number(level) || 1) * 50;
+}
+
+export function getExpNeededToReachLevel(currentLevel, currentExp, targetLevel) {
+  const lvl = Math.max(1, Number(currentLevel) || 1);
+  const exp = Math.max(0, Number(currentExp) || 0);
+  if (lvl >= targetLevel) return 0;
+  let total = 0;
+  for (let l = lvl; l < targetLevel; l++) {
+    total += expForLevel(l);
+  }
+  return Math.max(0, total - exp);
+}
+
+export function getPetStageImage(speciesId, stageObj) {
+  if (speciesId === 'puppy' && stageObj?.puppyImg) return stageObj.puppyImg;
+  return getPetMeta(speciesId).img;
+}
+
+export function getPetEvolutionInfo(pet = {}) {
+  const species = pet.species || 'puppy';
+  const level = Math.max(1, Number(pet.level) || 1);
+  const exp = Math.max(0, Number(pet.exp) || 0);
+
+  let currentIdx = 0;
+  for (let i = 0; i < PET_EVOLUTION_STAGES.length; i++) {
+    if (level >= PET_EVOLUTION_STAGES[i].minLevel) currentIdx = i;
+  }
+
+  const currentStage = PET_EVOLUTION_STAGES[currentIdx];
+  const nextStage = PET_EVOLUTION_STAGES[currentIdx + 1] || null;
+  const currentTitle = currentStage.titleBySpecies[species] || currentStage.titleBySpecies.puppy;
+  const currentImg = getPetStageImage(species, currentStage);
+
+  let nextTitle = '';
+  let nextImg = '';
+  let expToNextStage = 0;
+  let levelsToNextStage = 0;
+  let stagePct = 100;
+
+  if (nextStage) {
+    nextTitle = nextStage.titleBySpecies[species] || nextStage.titleBySpecies.puppy;
+    nextImg = getPetStageImage(species, nextStage);
+    expToNextStage = getExpNeededToReachLevel(level, exp, nextStage.minLevel);
+    levelsToNextStage = Math.max(0, nextStage.minLevel - level);
+    const totalSpanExp = getExpNeededToReachLevel(currentStage.minLevel, 0, nextStage.minLevel);
+    const earnedInSpan = Math.max(0, totalSpanExp - expToNextStage);
+    stagePct = totalSpanExp > 0 ? Math.min(100, Math.round((earnedInSpan / totalSpanExp) * 100)) : 0;
+  }
+
+  return {
+    currentIdx,
+    currentStage,
+    currentTitle,
+    currentImg,
+    nextStage,
+    nextTitle,
+    nextImg,
+    expToNextStage,
+    levelsToNextStage,
+    stagePct,
+    stages: PET_EVOLUTION_STAGES.map((st) => ({
+      ...st,
+      title: st.titleBySpecies[species] || st.titleBySpecies.puppy,
+      img: getPetStageImage(species, st),
+      unlocked: level >= st.minLevel,
+      expRemaining: getExpNeededToReachLevel(level, exp, st.minLevel),
+    })),
+  };
+}
+
+export function addPetExp(pet, amount) {
+  if (!pet || !amount) return { leveledUp: false, evolvedStage: null };
+  const prevInfo = getPetEvolutionInfo(pet);
+  pet.exp = (pet.exp || 0) + amount;
+  let leveledUp = false;
+  while (pet.exp >= expForLevel(pet.level)) {
+    pet.exp -= expForLevel(pet.level);
+    pet.level = (pet.level || 1) + 1;
+    leveledUp = true;
+  }
+  const nextInfo = getPetEvolutionInfo(pet);
+  const evolvedStage =
+    nextInfo.currentIdx > prevInfo.currentIdx ? nextInfo.currentStage : null;
+  return { leveledUp, evolvedStage, nextInfo };
+}
+
 export const PET_FOODS = [
   { id: 'apple', emoji: '🍎', name: 'Táo đỏ', cost: 5, hunger: 18, mood: 8, exp: 12, en: 'Yummy apple!' },
   { id: 'milk', emoji: '🥛', name: 'Sữa ấm', cost: 8, hunger: 25, mood: 12, exp: 18, en: 'Fresh milk! Thank you!' },
@@ -63,16 +215,17 @@ export function getPetMeta(speciesId) {
 // Feature #2: Virtual Pet Care & Dress-Up Studio
 // ============================================================
 export function openPetStudio({ state, saveState, sound, launchConfetti, overlay, onClose }) {
-  let petTab = 'care'; // 'care' | 'shop' | 'species'
+  let petTab = 'care'; // 'care' | 'evo' | 'shop' | 'species'
   let floatFeedback = '';
 
   function renderPet() {
     const pet = state.pet;
     const sp = getPetMeta(pet.species);
+    const evo = getPetEvolutionInfo(pet);
     const hatItem = PET_ACCESSORIES.find((a) => a.id === pet.equippedHat);
     const accItem = PET_ACCESSORIES.find((a) => a.id === pet.equippedAcc);
-    const needExp = pet.level * 50;
-    const expPct = Math.min(100, Math.round((pet.exp / needExp) * 100));
+    const needExp = expForLevel(pet.level);
+    const expPct = Math.min(100, Math.round(((pet.exp || 0) / needExp) * 100));
 
     overlay.classList.remove('hidden');
     overlay.innerHTML = `
@@ -87,17 +240,44 @@ export function openPetStudio({ state, saveState, sound, launchConfetti, overlay
           <!-- Interactive 3D Pet Stage -->
           <div class="pet-stage-card" style="background: radial-gradient(circle at 50% 25%, #ffffff 0%, ${sp.bg} 100%)">
             <div class="pet-stage-top">
-              <span class="pet-level-badge">Lv.${pet.level} • ${escapeHtml(sp.name)}</span>
+              <span class="pet-level-badge">${evo.currentStage.badge} Lv.${pet.level} • ${escapeHtml(evo.currentTitle)}</span>
               <button class="pet-rename-btn" id="btn-pet-rename">✏️ ${escapeHtml(pet.name)}</button>
             </div>
 
             <button type="button" class="pet-avatar-stage" id="btn-pet-hug" title="Chạm để cưng nựng bé thú cưng!">
               ${hatItem ? `<span class="pet-wear pet-wear--hat">${hatItem.emoji}</span>` : ''}
-              <img src="${sp.img}" alt="${escapeHtml(sp.name)}" class="pet-main-photo" />
+              <img src="${evo.currentImg}" alt="${escapeHtml(evo.currentTitle)}" class="pet-main-photo" />
               ${accItem ? `<span class="pet-wear pet-wear--acc">${accItem.emoji}</span>` : ''}
               ${floatFeedback ? `<span class="pet-float-pop">${floatFeedback}</span>` : ''}
             </button>
             <div class="pet-tap-tip">Chạm vào <strong>${escapeHtml(pet.name)}</strong> để cưng nựng & nghe nói Tiếng Anh nha! 💖</div>
+
+            <!-- Next 5-Level Evolution Countdown Banner -->
+            ${
+              evo.nextStage
+                ? `
+              <button type="button" class="pet-evo-teaser" id="btn-pet-open-evo">
+                <div class="pet-evo-thumb-wrap">
+                  <img src="${evo.nextImg}" alt="${escapeHtml(evo.nextTitle)}" class="pet-evo-thumb-img" />
+                  <span class="pet-evo-lock">🔒</span>
+                </div>
+                <div class="pet-evo-teaser-body">
+                  <div class="pet-evo-teaser-top">
+                    <strong>Sắp mở khóa: ${escapeHtml(evo.nextTitle)} (Lv.${evo.nextStage.minLevel})</strong>
+                    <span class="pet-evo-chevron">Xem lộ trình ▶</span>
+                  </div>
+                  <div class="pet-evo-outfit-hint">${escapeHtml(evo.nextStage.outfitDesc)}</div>
+                  <div class="pet-evo-bar-row">
+                    <div class="pet-bar pet-bar--evo"><div class="pet-bar-fill pet-bar-fill--purple" style="width:${Math.max(6, evo.stagePct)}%"></div></div>
+                    <span class="pet-evo-left">Còn <strong>${evo.expToNextStage} EXP</strong></span>
+                  </div>
+                </div>
+              </button>
+            `
+                : `
+              <div class="pet-evo-max-pill">👑 ${escapeHtml(pet.name)} đã tiến hóa tối đa — ${escapeHtml(evo.currentTitle)}!</div>
+            `
+            }
 
             <div class="pet-meters">
               <div class="pet-meter">
@@ -111,7 +291,7 @@ export function openPetStudio({ state, saveState, sound, launchConfetti, overlay
                 <strong>${pet.mood}%</strong>
               </div>
               <div class="pet-meter">
-                <span>⭐ Lên cấp</span>
+                <span>⭐ Cấp ${pet.level}→${pet.level + 1}</span>
                 <div class="pet-bar"><div class="pet-bar-fill pet-bar-fill--gold" style="width:${Math.max(8, expPct)}%"></div></div>
                 <strong>${pet.exp}/${needExp}</strong>
               </div>
@@ -119,8 +299,9 @@ export function openPetStudio({ state, saveState, sound, launchConfetti, overlay
           </div>
 
           <!-- Pet Sub-tabs -->
-          <div class="wl-subtabs">
+          <div class="wl-subtabs wl-subtabs--4">
             <button class="wl-subtab ${petTab === 'care' ? 'active' : ''}" data-ptab="care">🍎 Cho ăn</button>
+            <button class="wl-subtab ${petTab === 'evo' ? 'active' : ''}" data-ptab="evo">🌟 Lộ trình</button>
             <button class="wl-subtab ${petTab === 'shop' ? 'active' : ''}" data-ptab="shop">👑 Phụ kiện</button>
             <button class="wl-subtab ${petTab === 'species' ? 'active' : ''}" data-ptab="species">🐾 Đổi bạn</button>
           </div>
@@ -134,12 +315,53 @@ export function openPetStudio({ state, saveState, sound, launchConfetti, overlay
                 <button type="button" class="pet-food-card" data-feed-id="${f.id}">
                   <span class="pet-food-emoji">${f.emoji}</span>
                   <strong>${escapeHtml(f.name)}</strong>
+                  <span class="pet-food-exp">+${f.exp} EXP</span>
                   <span class="pet-price-tag">🪙 ${f.cost}</span>
                 </button>
               `
               ).join('')}
             </div>
-            <p class="wl-tip-note">💡 Bé học xong mỗi bài (+15 🪙), Săn đồ AI (+15 🪙) hay đọc Truyện song ngữ (+10 🪙) sẽ có thật nhiều sao thưởng chăm sóc <strong>${escapeHtml(pet.name)}</strong>!</p>
+            <p class="wl-tip-note">💡 Học xong mỗi bài (+25 EXP cho <strong>${escapeHtml(pet.name)}</strong> & +15 🪙), Săn đồ AI (+15 🪙) hay đọc Truyện song ngữ (+10 🪙) để nuôi bạn ấy mau lớn & mở trang phục mới ở <strong>Lv.5 • Lv.10 • Lv.15</strong> nha!</p>
+          `
+              : petTab === 'evo'
+              ? `
+            <div class="pet-evo-roadmap">
+              <div class="pet-evo-road-head">
+                <strong>🌟 Lộ trình trưởng thành của ${escapeHtml(pet.name)}</strong>
+                <small>Mỗi 5 cấp độ sẽ lớn hơn & mở khóa bộ trang phục 3D siêu xinh!</small>
+              </div>
+              <div class="pet-evo-grid">
+                ${evo.stages
+                  .map((st, idx) => {
+                    const isCurrent = idx === evo.currentIdx;
+                    const isNext = evo.nextStage && st.stage === evo.nextStage.stage;
+                    return `
+                      <div class="pet-evo-card ${st.unlocked ? 'unlocked' : 'locked'} ${isCurrent ? 'current' : ''} ${isNext ? 'next-up' : ''}">
+                        <div class="pet-evo-card-top">
+                          <span class="pet-evo-lv-pill">Lv.${st.minLevel}${st.stage === 4 ? '+' : ''}</span>
+                          <span class="pet-evo-size-tag">${escapeHtml(st.sizeLabel)}</span>
+                        </div>
+                        <div class="pet-evo-photo-box">
+                          <img src="${st.img}" alt="${escapeHtml(st.title)}" class="pet-evo-photo" />
+                          ${!st.unlocked ? `<span class="pet-evo-photo-lock">🔒 Lv.${st.minLevel}</span>` : ''}
+                          ${isCurrent ? `<span class="pet-evo-now-tag">⭐ Hiện tại</span>` : ''}
+                        </div>
+                        <strong class="pet-evo-title">${escapeHtml(st.title)}</strong>
+                        <small class="pet-evo-outfit">${escapeHtml(st.outfitDesc)}</small>
+                        <div class="pet-evo-status ${st.unlocked ? 'done' : 'need'}">
+                          ${
+                            st.unlocked
+                              ? '✓ Đã mở khóa'
+                              : `Còn <strong>${st.expRemaining} EXP</strong> nữa`
+                          }
+                        </div>
+                      </div>
+                    `;
+                  })
+                  .join('')}
+              </div>
+              <p class="wl-tip-note">🎯 Cách kiếm EXP nhanh nhất: Học xong 1 bài (+25 EXP) • Cho ăn Bánh kem (+28 EXP) • Cho uống Sữa ấm (+18 EXP)!</p>
+            </div>
           `
               : petTab === 'shop'
               ? `
@@ -184,12 +406,18 @@ export function openPetStudio({ state, saveState, sound, launchConfetti, overlay
       if (onClose) onClose();
     });
 
+    document.getElementById('btn-pet-open-evo')?.addEventListener('click', () => {
+      sound.playTap();
+      petTab = 'evo';
+      renderPet();
+    });
+
     document.getElementById('btn-pet-hug').addEventListener('click', () => {
       pet.mood = Math.min(100, (pet.mood || 70) + 5);
       saveState(state);
       floatFeedback = '💖✨';
       sound.playMatch();
-      sound.speak(sp.line);
+      sound.speak(evo.currentStage.stage > 1 ? evo.currentStage.enCheer : sp.line);
       renderPet();
       setTimeout(() => {
         floatFeedback = '';
@@ -227,19 +455,22 @@ export function openPetStudio({ state, saveState, sound, launchConfetti, overlay
         state.coins -= food.cost;
         pet.hunger = Math.min(100, (pet.hunger || 50) + food.hunger);
         pet.mood = Math.min(100, (pet.mood || 50) + food.mood);
-        pet.exp = (pet.exp || 0) + food.exp;
-        const need = pet.level * 50;
-        if (pet.exp >= need) {
-          pet.exp -= need;
-          pet.level += 1;
-          floatFeedback = `🎉 Lv.${pet.level}!`;
+        const { leveledUp, evolvedStage, nextInfo } = addPetExp(pet, food.exp);
+        if (evolvedStage) {
+          floatFeedback = `🌟 TIẾN HÓA ${nextInfo.currentTitle}!`;
+          sound.playCelebration();
+          launchConfetti(3200);
+          sound.speak(evolvedStage.enCheer);
+        } else if (leveledUp) {
+          floatFeedback = `🎉 Lên Lv.${pet.level}!`;
           sound.playCelebration();
           launchConfetti(2200);
+          sound.speak(food.en);
         } else {
-          floatFeedback = `${food.emoji} Ngon quá!`;
+          floatFeedback = `${food.emoji} +${food.exp} EXP!`;
           sound.playCorrect();
+          sound.speak(food.en);
         }
-        sound.speak(food.en);
         saveState(state);
         renderPet();
       });
