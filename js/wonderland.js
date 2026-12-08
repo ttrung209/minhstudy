@@ -1116,13 +1116,13 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
       <div class="lesson-shell wonderland-shell">
         <div class="wl-topbar">
           <button class="lesson-close-btn" id="wl-close">✕</button>
-          <div class="wl-topbar-title">🔤 Phonics & Hát Vui</div>
+          <div class="wl-topbar-title">🎵 Phonics & Hát Vui</div>
           <div class="wl-coin-pill">⭐ <strong>${(state.phonicsMastered || []).length}/26</strong></div>
         </div>
 
         <div class="wl-scroll">
           <div class="wl-subtabs" style="margin-bottom:12px">
-            <button class="wl-subtab ${subTab === 'phonics' ? 'active' : ''}" data-phtab="phonics">🔤 Ghép vần A–Z</button>
+            <button class="wl-subtab ${subTab === 'phonics' ? 'active' : ''}" data-phtab="phonics">🌈 Ghép vần A–Z</button>
             <button class="wl-subtab ${subTab === 'karaoke' ? 'active' : ''}" data-phtab="karaoke">🎵 Hát Karaoke</button>
           </div>
 

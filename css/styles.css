@@ -5277,6 +5277,19 @@ body {
   box-shadow: 0 3px 8px rgba(0, 0, 0, 0.06);
 }
 
+.wl-hub-ico--svg {
+  padding: 0;
+  background: transparent;
+  box-shadow: 0 4px 10px rgba(236, 72, 153, 0.25);
+  overflow: hidden;
+}
+
+.wl-hub-ico--svg .ui-svg--phonics {
+  width: 42px;
+  height: 42px;
+  display: block;
+}
+
 .wl-hub-text strong {
   display: block;
   font-family: var(--font-display);

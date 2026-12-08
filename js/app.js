@@ -550,7 +550,7 @@ function renderLearnTab() {
             </div>
           </button>
           <button type="button" class="wl-hub-card wl-hub--phonics" id="btn-open-phonics">
-            <span class="wl-hub-ico">🔤</span>
+            <span class="wl-hub-ico wl-hub-ico--svg">${SVG_ICONS.phonicsMusic}</span>
             <div class="wl-hub-text">
               <strong>Phonics & Hát</strong>
               <small>Ghép vần A–Z</small>

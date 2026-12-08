@@ -41,4 +41,31 @@ export const SVG_ICONS = {
   arrowRight: `<svg class="ui-svg ui-svg--arrow" viewBox="0 0 24 24" fill="none" aria-hidden="true">
     <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
   </svg>`,
+
+  phonicsMusic: `<svg class="ui-svg ui-svg--phonics" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="phBg" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#FF6B9A"/>
+        <stop offset="50%" stop-color="#FFB800"/>
+        <stop offset="100%" stop-color="#38BDF8"/>
+      </linearGradient>
+      <linearGradient id="phNote" x1="14" y1="8" x2="36" y2="32" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#FFFFFF"/>
+        <stop offset="100%" stop-color="#FEF08A"/>
+      </linearGradient>
+    </defs>
+    <rect x="2" y="2" width="44" height="44" rx="13" fill="url(#phBg)"/>
+    <!-- Colorful rainbow xylophone bars at bottom -->
+    <rect x="8" y="33" width="6" height="9" rx="3" fill="#FF4B6E" stroke="#FFFFFF" stroke-width="1.3"/>
+    <rect x="16" y="31" width="6" height="11" rx="3" fill="#FF9600" stroke="#FFFFFF" stroke-width="1.3"/>
+    <rect x="24" y="32" width="6" height="10" rx="3" fill="#58CC02" stroke="#FFFFFF" stroke-width="1.3"/>
+    <rect x="32" y="33" width="6" height="9" rx="3" fill="#8B5CF6" stroke="#FFFFFF" stroke-width="1.3"/>
+    <!-- Joyful beaming eighth notes -->
+    <path d="M20 26V13.5L34 10.5V23" stroke="url(#phNote)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M20 17.5L34 14.5" stroke="#FFF9DB" stroke-width="2.4" stroke-linecap="round"/>
+    <ellipse cx="16.5" cy="26.5" rx="4.4" ry="3.4" transform="rotate(-14 16.5 26.5)" fill="#FFFFFF"/>
+    <ellipse cx="30.5" cy="23.5" rx="4.4" ry="3.4" transform="rotate(-14 30.5 23.5)" fill="#FEF08A"/>
+    <!-- Golden Sparkle -->
+    <path d="M11 8.5L12.1 11.4L15 12.5L12.1 13.6L11 16.5L9.9 13.6L7 12.5L9.9 11.4L11 8.5Z" fill="#FFF3B0"/>
+  </svg>`,
 };
