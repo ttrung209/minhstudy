@@ -176,10 +176,54 @@ export function getPetEvolutionInfo(pet = {}) {
   };
 }
 
+const PET_MIN_STAT = 25; // Never drops below 25% so toddlers never feel sad
+const HUNGER_DECAY_PER_HOUR = 4; // -4% per hour
+const MOOD_DECAY_PER_HOUR = 3; // -3% per hour
+
+/**
+ * Gently decays pet hunger & mood based on real elapsed time since lastCareAt.
+ * Returns true if any stat changed (caller should saveState).
+ */
+export function syncPetNeeds(pet, now = Date.now()) {
+  if (!pet) return false;
+  if (!pet.lastCareAt || typeof pet.lastCareAt !== 'number' || pet.lastCareAt > now) {
+    pet.lastCareAt = now;
+    return true;
+  }
+  const elapsedMs = now - pet.lastCareAt;
+  const elapsedHours = elapsedMs / 3600000;
+  if (elapsedHours < 0.25) return false; // Check every 15+ minutes
+
+  const hungerDrop = Math.floor(elapsedHours * HUNGER_DECAY_PER_HOUR);
+  const moodDrop = Math.floor(elapsedHours * MOOD_DECAY_PER_HOUR);
+  if (hungerDrop <= 0 && moodDrop <= 0) return false;
+
+  const prevHunger = typeof pet.hunger === 'number' ? pet.hunger : 82;
+  const prevMood = typeof pet.mood === 'number' ? pet.mood : 88;
+  pet.hunger = Math.max(PET_MIN_STAT, prevHunger - hungerDrop);
+  pet.mood = Math.max(PET_MIN_STAT, prevMood - moodDrop);
+
+  // Advance timestamp by exact hours consumed (keeping fractional remainder cleanly)
+  const hoursConsumed = Math.max(
+    hungerDrop / HUNGER_DECAY_PER_HOUR,
+    moodDrop / MOOD_DECAY_PER_HOUR
+  );
+  pet.lastCareAt = Math.min(now, Math.round(pet.lastCareAt + hoursConsumed * 3600000));
+  return pet.hunger !== prevHunger || pet.mood !== prevMood;
+}
+
+export function isPetHappyBonus(pet) {
+  if (!pet) return false;
+  return (pet.hunger || 0) >= 80 && (pet.mood || 0) >= 80;
+}
+
 export function addPetExp(pet, amount) {
-  if (!pet || !amount) return { leveledUp: false, evolvedStage: null };
+  if (!pet || !amount) return { actualExp: 0, bonusApplied: false, leveledUp: false, evolvedStage: null };
+  syncPetNeeds(pet);
+  const bonusApplied = isPetHappyBonus(pet);
+  const actualExp = bonusApplied ? Math.round(amount * 1.2) : amount;
   const prevInfo = getPetEvolutionInfo(pet);
-  pet.exp = (pet.exp || 0) + amount;
+  pet.exp = (pet.exp || 0) + actualExp;
   let leveledUp = false;
   while (pet.exp >= expForLevel(pet.level)) {
     pet.exp -= expForLevel(pet.level);
@@ -189,7 +233,7 @@ export function addPetExp(pet, amount) {
   const nextInfo = getPetEvolutionInfo(pet);
   const evolvedStage =
     nextInfo.currentIdx > prevInfo.currentIdx ? nextInfo.currentStage : null;
-  return { leveledUp, evolvedStage, nextInfo };
+  return { actualExp, bonusApplied, leveledUp, evolvedStage, nextInfo };
 }
 
 export const PET_FOODS = [
@@ -240,12 +284,23 @@ export function openPetStudio({ state, saveState, sound, launchConfetti, overlay
 
   function renderPet() {
     const pet = state.pet;
+    if (syncPetNeeds(pet)) saveState(state);
     const sp = getPetMeta(pet.species);
     const evo = getPetEvolutionInfo(pet);
+    const happyBonus = isPetHappyBonus(pet);
     const hatItem = PET_ACCESSORIES.find((a) => a.id === pet.equippedHat);
     const accItem = PET_ACCESSORIES.find((a) => a.id === pet.equippedAcc);
     const needExp = expForLevel(pet.level);
     const expPct = Math.min(100, Math.round(((pet.exp || 0) / needExp) * 100));
+
+    let careBannerHtml = `<div class="pet-tap-tip">Chạm vào <strong>${escapeHtml(pet.name)}</strong> để cưng nựng &amp; nghe nói Tiếng Anh nha! 💖</div>`;
+    if (pet.hunger < 55) {
+      careBannerHtml = `<div class="pet-care-banner pet-care-banner--hungry">🍎 <strong>${escapeHtml(pet.name)}</strong> hơi đói bụng rồi nè — cho ăn để bạn ấy mau lớn nha!</div>`;
+    } else if (pet.mood < 55) {
+      careBannerHtml = `<div class="pet-care-banner pet-care-banner--lonely">💖 <strong>${escapeHtml(pet.name)}</strong> nhớ bé quá — chạm vuốt ve bạn ấy cho vui nha!</div>`;
+    } else if (happyBonus) {
+      careBannerHtml = `<div class="pet-care-banner pet-care-banner--happy">✨ <strong>${escapeHtml(pet.name)}</strong> đang no căng &amp; siêu vui — thưởng <strong>+20% EXP</strong>!</div>`;
+    }
 
     overlay.classList.remove('hidden');
     overlay.innerHTML = `
@@ -270,7 +325,7 @@ export function openPetStudio({ state, saveState, sound, launchConfetti, overlay
               ${accItem ? `<span class="pet-wear pet-wear--acc">${accItem.emoji}</span>` : ''}
               ${floatFeedback ? `<span class="pet-float-pop">${floatFeedback}</span>` : ''}
             </button>
-            <div class="pet-tap-tip">Chạm vào <strong>${escapeHtml(pet.name)}</strong> để cưng nựng & nghe nói Tiếng Anh nha! 💖</div>
+            ${careBannerHtml}
 
             <!-- Next 5-Level Evolution Countdown Banner -->
             ${
@@ -364,7 +419,10 @@ export function openPetStudio({ state, saveState, sound, launchConfetti, overlay
                   </span>
                 </li>
               </ul>
-              <div class="pet-earn-foot">🎁 Tự mở trang phục mới ở <strong>Lv.5 • Lv.10 • Lv.15</strong> nha!</div>
+              <div class="pet-earn-foot">
+                <div>🎁 Tự mở trang phục mới ở <strong>Lv.5 • Lv.10 • Lv.15</strong> nha!</div>
+                <div class="pet-earn-sub">✨ Giữ No bụng &amp; Vui vẻ <strong>≥ 80%</strong> để được thưởng <strong>+20% EXP</strong> (giảm nhẹ theo giờ thật).</div>
+              </div>
             </div>
           `
               : petTab === 'evo'
@@ -457,7 +515,9 @@ export function openPetStudio({ state, saveState, sound, launchConfetti, overlay
     });
 
     document.getElementById('btn-pet-hug').addEventListener('click', () => {
+      syncPetNeeds(pet);
       pet.mood = Math.min(100, (pet.mood || 70) + 5);
+      pet.lastCareAt = Date.now();
       saveState(state);
       floatFeedback = '💖✨';
       sound.playMatch();
@@ -497,9 +557,11 @@ export function openPetStudio({ state, saveState, sound, launchConfetti, overlay
           return;
         }
         state.coins -= food.cost;
+        syncPetNeeds(pet);
         pet.hunger = Math.min(100, (pet.hunger || 50) + food.hunger);
         pet.mood = Math.min(100, (pet.mood || 50) + food.mood);
-        const { leveledUp, evolvedStage, nextInfo } = addPetExp(pet, food.exp);
+        pet.lastCareAt = Date.now();
+        const { actualExp, bonusApplied, leveledUp, evolvedStage, nextInfo } = addPetExp(pet, food.exp);
         if (evolvedStage) {
           floatFeedback = `🌟 TIẾN HÓA ${nextInfo.currentTitle}!`;
           sound.playCelebration();
@@ -511,7 +573,7 @@ export function openPetStudio({ state, saveState, sound, launchConfetti, overlay
           launchConfetti(2200);
           sound.speak(food.en);
         } else {
-          floatFeedback = `${food.emoji} +${food.exp} EXP!`;
+          floatFeedback = `${food.emoji} +${actualExp} EXP${bonusApplied ? ' ✨' : '!'}`;
           sound.playCorrect();
           sound.speak(food.en);
         }

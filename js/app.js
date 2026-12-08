@@ -35,6 +35,7 @@ import { preloadLessonVideos, warmStartupVideos } from './videoCache.js';
 import {
   getPetMeta,
   getPetEvolutionInfo,
+  syncPetNeeds,
   addPetExp,
   openPetStudio,
   openScavengerHuntStudio,
@@ -530,14 +531,16 @@ function renderLearnTab() {
 
       <!-- Mình Study 3.0 Magic Playground Hub (#1 Săn đồ, #2 Thú cưng, #3 Truyện ngủ, #4 Phonics, #5 Giấy khen) -->
       ${(() => {
+        if (syncPetNeeds(state.pet)) saveState(state);
         const petEvo = getPetEvolutionInfo(state.pet);
+        const isHungry = (state.pet?.hunger || 0) < 55;
         return `
         <div class="wonderland-hub-grid">
           <button type="button" class="wl-hub-card wl-hub--pet" id="btn-open-pet">
             <img src="${petEvo.currentImg}" alt="${escapeHtml(petEvo.currentTitle)}" class="wl-hub-pet-img" />
             <div class="wl-hub-text">
               <strong>${escapeHtml(state.pet?.name || 'Milo')}</strong>
-              <small>Lv.${state.pet?.level || 1} • ${petEvo.nextStage ? `-${petEvo.expToNextStage} EXP→Lv.${petEvo.nextStage.minLevel}` : '👑 Max'}</small>
+              <small>${isHungry ? '🍎 Hơi đói nè!' : `Lv.${state.pet?.level || 1} • ${petEvo.nextStage ? `-${petEvo.expToNextStage} EXP→Lv.${petEvo.nextStage.minLevel}` : '👑 Max'}`}</small>
             </div>
           </button>
           <button type="button" class="wl-hub-card wl-hub--hunt" id="btn-open-hunt">

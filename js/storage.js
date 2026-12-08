@@ -31,6 +31,7 @@ const DEFAULT_STATE = {
     mood: 88,
     level: 1,
     exp: 0,
+    lastCareAt: Date.now(),
     ownedItems: [],
     equippedHat: null,
     equippedAcc: null,
