@@ -1,0 +1,75 @@
+const CACHE_NAME = 'minhstudy-pwa-v14';
+const APP_SHELL = [
+  '/',
+  '/index.html',
+  '/manifest.webmanifest',
+  '/css/styles.css',
+  '/js/icons.js',
+  '/js/curriculum.js',
+  '/js/audio.js',
+  '/js/storage.js',
+  '/js/exercises.js',
+  '/js/aiPhoto.js',
+  '/js/talkPractice.js',
+  '/js/app.js',
+  '/assets/images/minh-laugh.jpg',
+  '/assets/images/minh-curious.jpg',
+  '/assets/images/minh-jump.jpg',
+  '/assets/images/minh-cheer.jpg',
+  '/assets/images/minh-think.jpg',
+  '/assets/images/minh-icon-192.png',
+  '/assets/images/minh-icon-512.png',
+  '/assets/images/unit-greetings.jpg',
+  '/assets/images/unit-colors.jpg',
+  '/assets/images/unit-animals.jpg',
+  '/assets/images/unit-family.jpg',
+  '/assets/images/unit-food.jpg',
+  '/assets/images/unit-school.jpg',
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL).catch(() => {}))
+  );
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+    )
+  );
+  self.clients.claim();
+});
+
+self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET') return;
+  const url = new URL(event.request.url);
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith('/api/')) return;
+
+  if (url.pathname.startsWith('/assets/')) {
+    event.respondWith(
+      caches.match(event.request).then((cached) => {
+        if (cached) return cached;
+        return fetch(event.request).then((res) => {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+          return res;
+        });
+      })
+    );
+    return;
+  }
+
+  event.respondWith(
+    fetch(event.request)
+      .then((res) => {
+        const copy = res.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        return res;
+      })
+      .catch(() => caches.match(event.request).then((r) => r || caches.match('/index.html')))
+  );
+});

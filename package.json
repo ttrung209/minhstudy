@@ -1,0 +1,25 @@
+{
+  "name": "minhstudy",
+  "version": "2.0.0",
+  "description": "MinhStudy (minhstudy.com) — Ứng dụng học Tiếng Anh vui nhộn cho bé Việt Nam (PWA + AI)",
+  "homepage": "https://minhstudy.com",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "deploy": "npx vercel --prod"
+  },
+  "keywords": [
+    "minhstudy",
+    "english-for-kids",
+    "vietnamese",
+    "pwa",
+    "ai"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "msedge-tts": "^2.1.1"
+  }
+}

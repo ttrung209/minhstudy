@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>MinhStudy — Học Tiếng Anh Vui Cùng Bé</title>
+  <meta name="description" content="MinhStudy — Ứng dụng học Tiếng Anh vui nhộn cho bé Việt Nam từ lúc mới bắt đầu, tích hợp AI học từ ảnh & luyện nói giọng em bé." />
+  <link rel="canonical" href="https://minhstudy.com/" />
+
+  <!-- Social / Zalo / Facebook Share Preview -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="MinhStudy" />
+  <meta property="og:title" content="MinhStudy — Học Tiếng Anh Vui Cùng Bé" />
+  <meta property="og:description" content="Học Tiếng Anh như chơi trò chơi cho bé mới bắt đầu, tích hợp AI tạo bài từ ảnh chụp & tập nói giọng em bé cực dễ thương!" />
+  <meta property="og:url" content="https://minhstudy.com/" />
+  <meta property="og:image" content="https://minhstudy.com/assets/images/minh-icon-512.png" />
+
+  <!-- PWA & Mobile App Experience (không cần cài đặt, mở như app trên điện thoại) -->
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta name="theme-color" content="#58CC02" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="MinhStudy" />
+  <link rel="apple-touch-icon" href="/assets/images/minh-icon-192.png" />
+  <link rel="icon" type="image/png" href="/assets/images/minh-icon-192.png" />
+
+  <!-- Vietnamese-friendly playful rounded fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <div id="app-backdrop" aria-hidden="true"></div>
+
+  <!-- Mobile App Shell -->
+  <div id="app-shell">
+    <!-- Main Dynamic View Root -->
+    <div id="app-root"></div>
+
+    <!-- Bottom Tab Navigation (visible on main tabs) -->
+    <nav id="bottom-nav" class="bottom-nav hidden" aria-label="Điều hướng chính">
+      <button class="nav-item active" data-tab="learn" aria-label="Học bài">
+        <span class="nav-icon">🏠</span>
+        <span class="nav-label">Học bài</span>
+      </button>
+      <button class="nav-item nav-item--talk" data-tab="talk" aria-label="Tập nói cùng MinhStudy">
+        <span class="nav-icon">🗣️</span>
+        <span class="nav-label">Tập nói</span>
+      </button>
+      <button class="nav-item nav-item--ai" data-tab="ai_photo" aria-label="AI tạo bài từ ảnh">
+        <span class="nav-icon">📸</span>
+        <span class="nav-label">AI Ảnh</span>
+      </button>
+      <button class="nav-item" data-tab="vocab" aria-label="Từ vựng">
+        <span class="nav-icon">📖</span>
+        <span class="nav-label">Từ vựng</span>
+      </button>
+      <button class="nav-item" data-tab="profile" aria-label="Bé yêu">
+        <span class="nav-icon">🐥</span>
+        <span class="nav-label">Bé yêu</span>
+      </button>
+    </nav>
+
+    <!-- Fullscreen Lesson Player Overlay -->
+    <div id="lesson-overlay" class="overlay hidden" role="dialog" aria-modal="true"></div>
+
+    <!-- Modal Sheet (Guidebook, Chest, PWA Install Help, etc.) -->
+    <div id="modal-overlay" class="modal-backdrop hidden" role="dialog" aria-modal="true"></div>
+
+    <!-- Confetti Canvas -->
+    <canvas id="confetti-canvas" class="confetti-canvas hidden" aria-hidden="true"></canvas>
+  </div>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,3321 @@
+// ============================================================
+// MinhStudy — Main Application Controller
+// Duolingo-style English Learning PWA + AI Photo-to-Lesson
+// ============================================================
+
+import {
+  AVATARS,
+  STICKERS,
+  WORDS,
+  UNITS,
+  getAllLessonsFlat,
+  getLessonById,
+  getUnitWords,
+} from './curriculum.js';
+import { sound, VOICE_PERSONAS, getVoicePersona } from './audio.js';
+import { loadState, saveState, resetState } from './storage.js';
+import {
+  shuffle,
+  renderWordVisual,
+  buildLessonExercises,
+  PRAISE_MESSAGES,
+  ENCOURAGE_MESSAGES,
+} from './exercises.js';
+import {
+  AI_LEVELS,
+  SAMPLE_PHOTOS,
+  compressImageFile,
+  loadSamplePhotoAsBase64,
+  requestAiPhotoLesson,
+} from './aiPhoto.js';
+import { SPEAK_SPEEDS, TALK_TOPICS, sendTalkTurn } from './talkPractice.js';
+import { SVG_ICONS } from './icons.js';
+
+// --- Global App State ---
+let state = loadState();
+let currentTab = 'learn';
+let profileSubTab = 'profile'; // 'profile' | 'rewards'
+let vocabUnitFilter = 'all';
+let deferredInstallPrompt = null;
+let serverHasGeminiKey = false;
+
+// --- Speaking Practice State ---
+const talkState = {
+  topicId: 'greetings',
+  messages: [], // [{ role: 'kidi' | 'kid', ... }]
+  turnIndex: 0,
+  loading: false,
+  recording: false,
+  isHolding: false,
+  showKeyboard: false,
+  micHint: '',
+  activeRec: null,
+};
+
+// --- AI Photo Studio UI State ---
+const aiDraft = {
+  photoDataUrl: '',
+  thumbUrl: '',
+  base64: '',
+  mimeType: 'image/jpeg',
+  fileName: '',
+  sampleKey: '',
+  level: 'easy',
+  hint: '',
+  loading: false,
+  error: '',
+  lastResult: null, // { mode, model, lesson }
+};
+
+// --- Active Lesson Session ---
+let session = null;
+
+// --- DOM References ---
+const appRoot = document.getElementById('app-root');
+const bottomNav = document.getElementById('bottom-nav');
+const lessonOverlay = document.getElementById('lesson-overlay');
+const modalOverlay = document.getElementById('modal-overlay');
+const confettiCanvas = document.getElementById('confetti-canvas');
+
+// --- Initialize Audio & Server AI Status ---
+sound.setConfig(state.settings);
+
+// Live speaking animation sync for MinhStudy mascot avatars
+window.addEventListener('kidigo:speaking', (e) => {
+  const speaking = Boolean(e.detail?.speaking);
+  document.querySelectorAll('.kidi-live-avatar').forEach((el) => {
+    el.classList.toggle('is-speaking', speaking);
+  });
+});
+
+// Magical tap sparkles for kids!
+function spawnSparkles(x, y) {
+  const shell = document.getElementById('app-shell');
+  if (!shell) return;
+  const rect = shell.getBoundingClientRect();
+  const relX = x - rect.left;
+  const relY = y - rect.top;
+  const icons = ['✨', '⭐', '💛', '🌟', '💫'];
+  for (let i = 0; i < 5; i++) {
+    const sp = document.createElement('span');
+    sp.className = 'tap-sparkle';
+    sp.textContent = icons[Math.floor(Math.random() * icons.length)];
+    const angle = (Math.PI * 2 * i) / 5 + (Math.random() - 0.5) * 0.5;
+    const dist = 24 + Math.random() * 26;
+    sp.style.left = `${relX}px`;
+    sp.style.top = `${relY}px`;
+    sp.style.setProperty('--dx', `${Math.cos(angle) * dist}px`);
+    sp.style.setProperty('--dy', `${Math.sin(angle) * dist - 14}px`);
+    shell.appendChild(sp);
+    setTimeout(() => sp.remove(), 680);
+  }
+}
+
+document.getElementById('app-shell')?.addEventListener('pointerdown', (e) => {
+  if (e.target.closest('.lesson-node, .hero-mascot-btn, .quick-duo-card, .sticker-tile, .vocab-card, .btn-3d, .chest-node')) {
+    spawnSparkles(e.clientX, e.clientY);
+  }
+});
+
+// Build curved SVG stepping-stone trail connecting unit lesson islands
+function buildUnitPathSvg(lessonCount, uIdx, offsets) {
+  const totalNodes = lessonCount + 1; // +1 for treasure chest at bottom
+  const rowStep = 136;
+  const startY = 74;
+  const width = 320;
+  const cx = width / 2;
+  const pts = [];
+  for (let i = 0; i < lessonCount; i++) {
+    const off = offsets[(uIdx * 2 + i) % offsets.length];
+    pts.push({ x: cx + off, y: startY + i * rowStep });
+  }
+  pts.push({ x: cx, y: startY + lessonCount * rowStep - 12 });
+
+  let d = `M ${pts[0].x} ${pts[0].y}`;
+  for (let i = 1; i < pts.length; i++) {
+    const prev = pts[i - 1];
+    const curr = pts[i];
+    const midY = (prev.y + curr.y) / 2;
+    d += ` C ${prev.x} ${midY}, ${curr.x} ${midY}, ${curr.x} ${curr.y}`;
+  }
+  const height = startY + totalNodes * rowStep;
+  return `
+    <svg class="path-trail-svg" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" aria-hidden="true">
+      <path d="${d}" class="trail-bg" />
+      <path d="${d}" class="trail-dots" />
+    </svg>
+  `;
+}
+
+fetch('/api/ai-status')
+  .then((r) => r.json())
+  .then((d) => {
+    serverHasGeminiKey = Boolean(d?.serverKeyConfigured);
+    if (currentTab === 'ai_photo') renderAiPhotoTab();
+  })
+  .catch(() => {});
+
+// --- PWA Registration & Install Event ---
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  });
+}
+
+function isInstalledPwa() {
+  return (
+    window.matchMedia?.('(display-mode: standalone)')?.matches ||
+    window.navigator.standalone === true
+  );
+}
+
+async function triggerPwaInstall() {
+  sound.playTap();
+  if (deferredInstallPrompt) {
+    try {
+      deferredInstallPrompt.prompt();
+      const choice = await deferredInstallPrompt.userChoice;
+      if (choice?.outcome === 'accepted') {
+        deferredInstallPrompt = null;
+        sound.playCelebration();
+        launchConfetti(2200);
+        render();
+      }
+      return;
+    } catch {}
+  }
+  openPwaGuideModal();
+}
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  if (!state.onboarded || currentTab === 'learn') render();
+});
+
+window.addEventListener('appinstalled', () => {
+  deferredInstallPrompt = null;
+  sound.playCelebration();
+  launchConfetti(2200);
+  render();
+});
+
+// ============================================================
+// Helpers
+// ============================================================
+function getAvatar(id) {
+  return AVATARS.find((a) => a.id === id) || AVATARS[0];
+}
+
+function renderAvatarContent(avatar, extraClass = '') {
+  if (avatar?.img) {
+    return `<img src="${avatar.img}" alt="${escapeHtml(avatar.label)}" class="avatar-photo ${extraClass}" />`;
+  }
+  return `<span class="avatar-emoji-span ${extraClass}">${avatar?.emoji || '🐥'}</span>`;
+}
+
+function getUnlockedLessonIds() {
+  const flat = getAllLessonsFlat();
+  const unlocked = new Set();
+  if (state.settings.unlockAllMode) {
+    flat.forEach((l) => unlocked.add(l.id));
+    return unlocked;
+  }
+  for (let i = 0; i < flat.length; i++) {
+    const l = flat[i];
+    if (i === 0) {
+      unlocked.add(l.id);
+    } else if (state.completedLessons[flat[i - 1].id]) {
+      unlocked.add(l.id);
+    }
+    if (state.completedLessons[l.id]) {
+      unlocked.add(l.id);
+    }
+  }
+  return unlocked;
+}
+
+function getNextRecommendedLessonId() {
+  const flat = getAllLessonsFlat();
+  for (const l of flat) {
+    if (!state.completedLessons[l.id]) return l.id;
+  }
+  return flat[flat.length - 1]?.id;
+}
+
+function isUnitCompleted(unit) {
+  return unit.lessons.every((l) => Boolean(state.completedLessons[l.id]));
+}
+
+function getSessionWord(wordId) {
+  if (session?.wordMap?.[wordId]) return session.wordMap[wordId];
+  return WORDS[wordId];
+}
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
+}
+
+// ============================================================
+// Confetti Celebration Canvas
+// ============================================================
+function launchConfetti(durationMs = 2400) {
+  const canvas = confettiCanvas;
+  canvas.classList.remove('hidden');
+  const rect = document.getElementById('app-shell').getBoundingClientRect();
+  canvas.width = rect.width;
+  canvas.height = rect.height;
+  const ctx = canvas.getContext('2d');
+  const colors = ['#58CC02', '#FFC800', '#1CB0F6', '#FF4B82', '#FF9600', '#A560E8'];
+  const pieces = Array.from({ length: 85 }, () => ({
+    x: Math.random() * canvas.width,
+    y: -20 - Math.random() * 140,
+    w: 7 + Math.random() * 7,
+    h: 5 + Math.random() * 9,
+    vx: (Math.random() - 0.5) * 4,
+    vy: 2.5 + Math.random() * 4.5,
+    rot: Math.random() * Math.PI * 2,
+    vrot: (Math.random() - 0.5) * 0.25,
+    color: colors[Math.floor(Math.random() * colors.length)],
+  }));
+
+  const start = performance.now();
+  function tick(now) {
+    const elapsed = now - start;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    for (const p of pieces) {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.08;
+      p.rot += p.vrot;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = p.color;
+      ctx.globalAlpha = Math.max(0, 1 - elapsed / durationMs);
+      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctx.restore();
+    }
+    if (elapsed < durationMs) {
+      requestAnimationFrame(tick);
+    } else {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      canvas.classList.add('hidden');
+    }
+  }
+  requestAnimationFrame(tick);
+}
+
+// ============================================================
+// Render Router
+// ============================================================
+function render() {
+  if (!state.onboarded) {
+    bottomNav.classList.add('hidden');
+    renderOnboarding();
+    return;
+  }
+
+  bottomNav.classList.remove('hidden');
+  updateBottomNavUI();
+
+  if (currentTab === 'learn') renderLearnTab();
+  else if (currentTab === 'talk') renderTalkTab();
+  else if (currentTab === 'vocab') renderVocabTab();
+  else if (currentTab === 'ai_photo') renderAiPhotoTab();
+  else if (currentTab === 'rewards') {
+    currentTab = 'profile';
+    profileSubTab = 'rewards';
+    updateBottomNavUI();
+    renderProfileTab();
+  }
+  else if (currentTab === 'profile') renderProfileTab();
+}
+
+function updateBottomNavUI() {
+  const avatar = getAvatar(state.avatarId);
+  document.querySelectorAll('#bottom-nav .nav-item').forEach((btn) => {
+    const tab = btn.dataset.tab;
+    btn.classList.toggle('active', tab === currentTab);
+    if (tab === 'profile') {
+      const iconEl = btn.querySelector('.nav-icon');
+      iconEl.innerHTML = avatar.img
+        ? `<img src="${avatar.img}" alt="${escapeHtml(avatar.label)}" class="nav-avatar-img" />`
+        : avatar.emoji;
+    }
+  });
+}
+
+// ============================================================
+// 1. Onboarding Welcome Screen
+// ============================================================
+function renderOnboarding() {
+  const selectedAvatar = state.avatarId || 'minh_laugh';
+  appRoot.innerHTML = `
+    <div class="onboarding-screen">
+      <div class="onboarding-hero">
+        <div class="mascot-stage">
+          <img src="/assets/images/minh-laugh.jpg" alt="MinhStudy" class="mascot-hero-img bounce-slow" />
+        </div>
+        <h1 class="onboarding-title">Chào bé! Chào mừng đến <span>MinhStudy</span> 🐥</h1>
+      </div>
+
+      <div class="onboarding-card">
+        <label class="field-label" for="kid-name-input">Tên của bé:</label>
+        <input
+          id="kid-name-input"
+          class="kid-input"
+          type="text"
+          maxlength="20"
+          placeholder="Minh, Bông, Bi..."
+          value="${escapeHtml(state.kidName)}"
+        />
+
+        <div class="field-label" style="margin-top: 14px;">Chọn hình đại diện:</div>
+        <div class="avatar-grid">
+          ${AVATARS.map(
+            (av) => `
+              <button
+                type="button"
+                class="avatar-choice ${av.id === selectedAvatar ? 'selected' : ''}"
+                data-avatar="${av.id}"
+                style="--av-bg:${av.bg}"
+              >
+                <span class="avatar-choice-media">${renderAvatarContent(av, 'avatar-choice-photo')}</span>
+                <span class="avatar-choice-name">${av.label}</span>
+              </button>
+            `
+          ).join('')}
+        </div>
+      </div>
+
+      <div class="onboarding-actions">
+        <button id="btn-start-kidigo" class="btn-3d btn-green btn-lg btn-block">
+          BẮT ĐẦU 🚀
+        </button>
+        ${
+          !isInstalledPwa()
+            ? `<button id="btn-onboarding-install" type="button" class="btn-install-landing">
+                 📲 Cài App MinhStudy (Miễn phí)
+               </button>`
+            : ''
+        }
+      </div>
+    </div>
+  `;
+
+  appRoot.querySelectorAll('.avatar-choice').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      sound.playTap();
+      state.avatarId = btn.dataset.avatar;
+      appRoot.querySelectorAll('.avatar-choice').forEach((b) =>
+        b.classList.toggle('selected', b.dataset.avatar === state.avatarId)
+      );
+    });
+  });
+
+  document.getElementById('btn-onboarding-install')?.addEventListener('click', triggerPwaInstall);
+
+  document.getElementById('btn-start-kidigo').addEventListener('click', () => {
+    const input = document.getElementById('kid-name-input');
+    const name = input.value.trim();
+    state.kidName = name || 'Bé Yêu';
+    state.onboarded = true;
+    saveState(state);
+    sound.playCelebration();
+    sound.speak('Hello!');
+    render();
+  });
+}
+
+// ============================================================
+// 2. Learn Tab — Winding Duolingo Learning Path
+// ============================================================
+function renderLearnTab() {
+  const avatar = getAvatar(state.avatarId);
+  const unlockedIds = getUnlockedLessonIds();
+  const nextId = getNextRecommendedLessonId();
+  const dailyPct = Math.min(100, Math.round((state.todayXp / state.dailyGoalXp) * 100));
+  const pathOffsets = [0, -54, -22, 48, 22, -46];
+
+  appRoot.innerHTML = `
+    <header class="top-stats-bar">
+      <div class="top-brand">
+        <button class="top-avatar-btn" id="btn-top-avatar" style="background:${avatar.bg}" aria-label="Hồ sơ bé">
+          ${renderAvatarContent(avatar)}
+        </button>
+        <div class="top-greeting">
+          <span class="top-app-name">MinhStudy</span>
+          <span class="top-kid-name">${escapeHtml(state.kidName)}</span>
+        </div>
+      </div>
+      <div class="stats-pills">
+        <div class="stat-pill stat-streak" title="Chuỗi ngày học">
+          <span>🔥</span><strong>${state.streak}</strong>
+        </div>
+        <div class="stat-pill stat-xp" title="Điểm thưởng">
+          <span>⭐</span><strong>${state.xp}</strong>
+        </div>
+      </div>
+    </header>
+
+    <div class="page-scroll learn-page">
+      <!-- Dreamy Animated Sky Clouds -->
+      <div class="sky-clouds" aria-hidden="true">
+        <span class="cloud cloud-1"></span>
+        <span class="cloud cloud-2"></span>
+      </div>
+
+      <!-- Fabulous MinhStudy Magic Island Hero -->
+      <div class="hero-island">
+        <div class="hero-island-glow" aria-hidden="true"></div>
+        <div class="hero-island-top">
+          <div class="hero-island-info">
+            <div class="hero-chip-row">
+              <span class="hero-chip">✨ MinhStudy</span>
+              ${
+                !isInstalledPwa()
+                  ? `<button type="button" class="hero-install-pill" id="btn-home-install">📲 Cài App</button>`
+                  : ''
+              }
+            </div>
+            <h2 class="hero-hello">Chơi & Học cùng MinhStudy!</h2>
+            <div class="hero-xp-row">
+              <div class="hero-xp-track">
+                <div class="hero-xp-fill" style="width:${Math.max(8, dailyPct)}%"></div>
+              </div>
+              <span class="hero-xp-num">⭐ ${state.todayXp}/${state.dailyGoalXp}</span>
+            </div>
+          </div>
+          <button class="hero-mascot-btn kidi-live-avatar" id="btn-kidi-hi" title="Chạm MinhStudy nè!">
+            <span class="mascot-ring"></span>
+            <img src="/assets/images/minh-laugh.jpg" alt="MinhStudy" />
+          </button>
+        </div>
+
+        <div class="hero-launchers">
+          <button class="quick-duo-card hero-pill hero-pill--talk" id="btn-home-talk">
+            <span class="hero-pill-icon">🗣️</span>
+            <strong>Nói cùng MinhStudy</strong>
+          </button>
+          <button class="quick-duo-card hero-pill hero-pill--ai" id="btn-home-ai-photo">
+            <span class="hero-pill-icon">📸</span>
+            <strong>Học từ ảnh</strong>
+          </button>
+        </div>
+      </div>
+
+      ${
+        state.settings.unlockAllMode
+          ? `<div class="unlock-all-ribbon">🔓 Đang mở khóa tất cả bài</div>`
+          : ''
+      }
+
+      <!-- Units & Winding Adventure Map -->
+      <div class="units-list">
+        ${UNITS.map((unit, uIdx) => {
+          const unitCompletedCount = unit.lessons.filter((l) => state.completedLessons[l.id]).length;
+          const unitDone = isUnitCompleted(unit);
+          const chestOpened = state.openedChests.includes(unit.id);
+          const canOpenChest = (unitDone || state.settings.unlockAllMode) && !chestOpened;
+
+          return `
+            <section class="unit-section" style="--u-color:${unit.color}; --u-dark:${unit.colorDark}; --u-soft:${unit.colorSoft}">
+              <div class="unit-portal-card">
+                <img src="${unit.banner}" alt="${escapeHtml(unit.title)}" class="unit-portal-img" loading="lazy" />
+                <div class="unit-portal-scrim"></div>
+                <span class="unit-progress-chip">${unitCompletedCount}/${unit.lessons.length}</span>
+                <div class="unit-portal-footer">
+                  <div>
+                    <span class="unit-portal-num">Chặng ${unit.number}</span>
+                    <h2 class="unit-title">${escapeHtml(unit.shortTitle)}</h2>
+                  </div>
+                  <button class="btn-portal-guide" data-unit-guide="${unit.id}" aria-label="Từ vựng ${escapeHtml(unit.shortTitle)}">
+                    📖
+                  </button>
+                </div>
+              </div>
+
+              <div class="lesson-path">
+                ${buildUnitPathSvg(unit.lessons.length, uIdx, pathOffsets)}
+                ${unit.lessons
+                  .map((lesson, lIdx) => {
+                    const offset = pathOffsets[(uIdx * 2 + lIdx) % pathOffsets.length];
+                    const done = state.completedLessons[lesson.id];
+                    const isCurrent = lesson.id === nextId;
+                    const isUnlocked = unlockedIds.has(lesson.id);
+                    const nodeClass = done
+                      ? 'completed'
+                      : isCurrent
+                      ? 'current'
+                      : isUnlocked
+                      ? 'unlocked'
+                      : 'locked';
+
+                    const showMascot = isCurrent;
+                    const mascotSide = offset >= 0 ? 'left' : 'right';
+
+                    return `
+                      <div class="path-row" style="--offset:${offset}px">
+                        ${
+                          showMascot
+                            ? `<div class="path-mascot path-mascot--${mascotSide} kidi-live-avatar" data-kidi-cheer="1">
+                                 <img src="/assets/images/minh-cheer.jpg" alt="MinhStudy cổ vũ" />
+                               </div>`
+                            : ''
+                        }
+                        <div class="node-wrapper">
+                          ${isCurrent ? `<div class="start-bubble">CHƠI NGAY! ▶</div>` : ''}
+                          <button
+                            class="lesson-node lesson-node--${nodeClass}"
+                            data-lesson-id="${lesson.id}"
+                            data-locked="${!isUnlocked}"
+                            aria-label="${escapeHtml(lesson.title)}"
+                          >
+                            ${isCurrent ? `<span class="node-pulse-ring"></span>` : ''}
+                            <span class="node-gloss"></span>
+                            <span class="node-icon">${!isUnlocked ? '🔒' : lesson.icon}</span>
+                            ${done ? `<span class="node-check">✓</span>` : ''}
+                          </button>
+                          <div class="node-meta">
+                            <span class="node-title">${escapeHtml(lesson.title)}</span>
+                            ${done ? `<div class="node-stars">${'⭐'.repeat(done.stars || 3)}</div>` : ''}
+                          </div>
+                        </div>
+                      </div>
+                    `;
+                  })
+                  .join('')}
+
+                <!-- Unit Treasure Chest -->
+                <div class="path-row" style="--offset:0px">
+                  <button
+                    class="chest-node ${chestOpened ? 'opened' : canOpenChest ? 'ready' : 'locked'}"
+                    data-chest-unit="${unit.id}"
+                  >
+                    <span class="chest-emoji">${chestOpened ? '🎊' : '🎁'}</span>
+                    <span class="chest-label">
+                      ${chestOpened ? 'Đã mở!' : canOpenChest ? 'Mở rương!' : 'Kho báu'}
+                    </span>
+                  </button>
+                </div>
+              </div>
+            </section>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  `;
+
+  document.getElementById('btn-top-avatar')?.addEventListener('click', () => {
+    sound.playTap();
+    currentTab = 'profile';
+    render();
+  });
+
+  document.getElementById('btn-home-install')?.addEventListener('click', triggerPwaInstall);
+
+  document.getElementById('btn-home-talk')?.addEventListener('click', () => {
+    sound.playTap();
+    currentTab = 'talk';
+    render();
+  });
+
+  document.getElementById('btn-home-ai-photo')?.addEventListener('click', () => {
+    sound.playTap();
+    currentTab = 'ai_photo';
+    render();
+  });
+
+  document.getElementById('btn-kidi-hi')?.addEventListener('click', () => {
+    sound.playMatch();
+    sound.speak('Hello! Let us learn English together!');
+  });
+
+  appRoot.querySelectorAll('[data-kidi-cheer]').forEach((el) => {
+    el.addEventListener('click', () => {
+      sound.playCorrect();
+      sound.speak('Good job! Let us go!');
+    });
+  });
+
+  appRoot.querySelectorAll('[data-unit-guide]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      sound.playTap();
+      openUnitGuideModal(btn.dataset.unitGuide);
+    });
+  });
+
+  appRoot.querySelectorAll('.lesson-node').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const lessonId = btn.dataset.lessonId;
+      const isLocked = btn.dataset.locked === 'true';
+      if (isLocked) {
+        sound.playWrong();
+        openLockedLessonModal(lessonId);
+      } else {
+        sound.playTap();
+        startLesson(lessonId);
+      }
+    });
+  });
+
+  appRoot.querySelectorAll('[data-chest-unit]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      handleChestClick(btn.dataset.chestUnit);
+    });
+  });
+}
+
+// ============================================================
+// 2b. Talk Practice Tab — Luyện nói Tiếng Anh chậm & rõ cùng MinhStudy
+// ============================================================
+function getTalkSpeedRate() {
+  const found = SPEAK_SPEEDS.find((s) => s.id === state.settings.talkSpeedId) || SPEAK_SPEEDS[1];
+  return found.rate;
+}
+
+function speakTeacherLine(text, { ultraSlow = false, viPraise = '' } = {}) {
+  if (!text) return;
+  const rate = ultraSlow ? 0.54 : getTalkSpeedRate();
+  if (viPraise && state.settings.viVoiceEnabled !== false && !ultraSlow) {
+    sound.speakBilingual(viPraise, text, { enRate: rate });
+  } else {
+    sound.speak(text, { rate });
+  }
+}
+
+function initTalkTopic(topicId, { autoSpeak = true } = {}) {
+  const topic = TALK_TOPICS.find((t) => t.id === topicId) || TALK_TOPICS[0];
+  const opening = topic.opening(state.kidName || 'Bé Yêu');
+  talkState.topicId = topic.id;
+  talkState.turnIndex = 0;
+  talkState.loading = false;
+  talkState.recording = false;
+  talkState.micHint = '';
+  talkState.messages = [
+    {
+      role: 'kidi',
+      ...opening,
+    },
+  ];
+  if (autoSpeak && state.settings.talkAutoSpeak !== false) {
+    setTimeout(() => speakTeacherLine(opening.replyEn), 220);
+  }
+  sound.prefetchEnglish(
+    [opening.replyEn, ...(opening.suggestions || []).map((s) => s.en)],
+    null,
+    { allowCloud: true }
+  );
+}
+
+function renderTalkTab() {
+  if (!talkState.messages.length) {
+    initTalkTopic(talkState.topicId, { autoSpeak: true });
+  }
+
+  const avatar = getAvatar(state.avatarId);
+  const voicePersona = getVoicePersona(state.settings.voicePersona);
+  const latestKidi = [...talkState.messages].reverse().find((m) => m.role === 'kidi');
+  const suggestions = latestKidi?.suggestions || [];
+  const hasSpeechRec = Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
+  const currentSpeedId = state.settings.talkSpeedId || 'kid_clear';
+
+  appRoot.innerHTML = `
+    <header class="talk-header">
+      <div class="talk-header-top">
+        <div class="talk-teacher-id">
+          <div class="talk-live-orb kidi-live-avatar" id="btn-talk-kidi-tap" title="Chạm MinhStudy để nghe lại">
+            <span class="live-wave live-wave-1"></span>
+            <span class="live-wave live-wave-2"></span>
+            <img src="/assets/images/minh-curious.jpg" alt="MinhStudy" class="talk-teacher-avatar" />
+          </div>
+          <h1 class="talk-title">Nói cùng MinhStudy</h1>
+        </div>
+        <div class="talk-header-actions">
+          <button
+            type="button"
+            class="voice-persona-pill"
+            id="btn-talk-voice-picker"
+            style="background:${voicePersona.bg}; color:${voicePersona.color}"
+            title="Chọn giọng đọc"
+          >
+            <span>${voicePersona.emoji}</span>
+            <span>${escapeHtml(voicePersona.shortName)} ▾</span>
+          </button>
+          <button class="talk-reset-btn" id="btn-talk-restart" title="Làm mới">🔄</button>
+        </div>
+      </div>
+
+      <!-- Compact Speed & Auto-Read Row -->
+      <div class="talk-controls-row">
+        <div class="speed-pills" role="group" aria-label="Tốc độ giọng đọc">
+          ${SPEAK_SPEEDS.map(
+            (sp) => `
+            <button
+              type="button"
+              class="speed-pill ${currentSpeedId === sp.id ? 'active' : ''}"
+              data-talk-speed="${sp.id}"
+            >${sp.label}</button>
+          `
+          ).join('')}
+        </div>
+        <button
+          type="button"
+          class="auto-speak-pill ${state.settings.talkAutoSpeak !== false ? 'on' : ''}"
+          id="btn-toggle-autospeak"
+          title="Tự động đọc"
+        >
+          ${state.settings.talkAutoSpeak !== false ? '🔊' : '🔇'}
+        </button>
+      </div>
+
+      <!-- Beginner Topics Strip -->
+      <div class="talk-topics-strip">
+        ${TALK_TOPICS.map(
+          (tp) => `
+          <button
+            type="button"
+            class="talk-topic-chip ${talkState.topicId === tp.id ? 'active' : ''}"
+            data-talk-topic="${tp.id}"
+            style="--tp-color:${tp.color}; --tp-bg:${tp.bg}"
+          >
+            <span>${tp.emoji}</span>
+            <span>${escapeHtml(tp.title)}</span>
+          </button>
+        `
+        ).join('')}
+      </div>
+    </header>
+
+    <!-- Chat Conversation Stream -->
+    <div class="talk-chat-scroll" id="talk-chat-scroll">
+      ${talkState.messages
+        .map((msg) => {
+          if (msg.role === 'kid') {
+            return `
+              <div class="chat-row chat-row--kid">
+                <div class="kid-bubble" data-speak-kid="${escapeHtml(msg.text)}">
+                  <div class="kid-bubble-en">${escapeHtml(msg.text)}</div>
+                </div>
+                <div class="chat-avatar chat-avatar--kid" style="background:${avatar.bg}">${renderAvatarContent(avatar)}</div>
+              </div>
+            `;
+          }
+          return `
+            <div class="chat-row chat-row--kidi">
+              <img src="/assets/images/minh-curious.jpg" alt="MinhStudy" class="chat-avatar chat-avatar--kidi" />
+              <div class="kidi-bubble">
+                <div class="kidi-en">${escapeHtml(msg.replyEn)}</div>
+                <div class="kidi-vi kidi-vi--clickable" data-kidi-vi="${escapeHtml(msg.replyVi)}" title="Nghe Tiếng Việt">${escapeHtml(msg.replyVi)} <span class="inline-svg-ico">${SVG_ICONS.speaker}</span></div>
+                <div class="kidi-audio-actions">
+                  <button type="button" class="kidi-audio-btn" data-kidi-speak="${escapeHtml(msg.replyEn)}">
+                    ${SVG_ICONS.speaker}<span>Nghe</span>
+                  </button>
+                  <button type="button" class="kidi-audio-btn kidi-audio-btn--turtle" data-kidi-turtle="${escapeHtml(msg.replyEn)}">
+                    ${SVG_ICONS.slow}<span>Chậm</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        })
+        .join('')}
+
+      ${
+        talkState.loading
+          ? `
+        <div class="chat-row chat-row--kidi">
+          <img src="/assets/images/minh-curious.jpg" alt="MinhStudy" class="chat-avatar chat-avatar--kidi" />
+          <div class="kidi-bubble kidi-typing">MinhStudy đang trả lời... ✨</div>
+        </div>
+      `
+          : ''
+      }
+    </div>
+
+    <!-- Bottom Speaking Practice Dock -->
+    <div class="talk-dock">
+      ${
+        suggestions.length > 0 && !talkState.loading
+          ? `
+        <div class="talk-sug-list">
+          ${suggestions
+            .map(
+              (sg, idx) => `
+            <div class="talk-sug-item">
+              <button type="button" class="talk-sug-listen" data-sug-listen="${escapeHtml(sg.en)}" title="Nghe mẫu">${SVG_ICONS.speaker}</button>
+              <button type="button" class="talk-sug-send" data-sug-idx="${idx}">
+                <span class="sug-emoji">${sg.emoji || '💬'}</span>
+                <span class="sug-texts">
+                  <strong>${escapeHtml(sg.en)}</strong>
+                  <small>${escapeHtml(sg.vi)}</small>
+                </span>
+              </button>
+            </div>
+          `
+            )
+            .join('')}
+        </div>
+      `
+          : ''
+      }
+
+      <div class="talk-mic-hint ${talkState.micHint ? '' : 'hidden'}" id="talk-mic-hint">${escapeHtml(talkState.micHint)}</div>
+
+      <div class="talk-input-bar">
+        ${
+          hasSpeechRec
+            ? `
+          <button
+            type="button"
+            id="btn-talk-mic"
+            class="btn-3d ${talkState.recording ? 'btn-coral is-holding' : 'btn-blue'} talk-mic-main btn-hold-mic"
+            ${talkState.loading ? 'disabled' : ''}
+          >
+            <span class="hold-mic-ico">${SVG_ICONS.mic}</span>
+            <span class="hold-mic-label">${talkState.recording ? 'Đang nghe... Thả để gửi' : 'GIỮ ĐỂ NÓI'}</span>
+          </button>
+        `
+            : `
+          <button type="button" id="btn-talk-kbd-open" class="btn-3d btn-blue talk-mic-main">
+            ⌨️ GÕ TIẾNG ANH
+          </button>
+        `
+        }
+        <button
+          type="button"
+          id="btn-talk-toggle-kbd"
+          class="talk-kbd-toggle ${talkState.showKeyboard ? 'active' : ''}"
+          title="Gõ bàn phím"
+        >⌨️</button>
+      </div>
+
+      ${
+        talkState.showKeyboard || !hasSpeechRec
+          ? `
+        <form class="talk-text-form" id="talk-text-form">
+          <input
+            type="text"
+            id="talk-text-input"
+            class="kid-input talk-text-input"
+            placeholder="I like dogs..."
+            autocomplete="off"
+          />
+          <button type="submit" class="btn-3d btn-green talk-send-btn" ${talkState.loading ? 'disabled' : ''}>Gửi</button>
+        </form>
+      `
+          : ''
+      }
+    </div>
+  `;
+
+  // Scroll chat to newest message
+  const scroller = document.getElementById('talk-chat-scroll');
+  if (scroller) {
+    scroller.scrollTop = scroller.scrollHeight;
+  }
+
+  // Bind Speed Presets
+  appRoot.querySelectorAll('[data-talk-speed]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.settings.talkSpeedId = btn.dataset.talkSpeed;
+      saveState(state);
+      sound.playTap();
+      renderTalkTab();
+      if (latestKidi?.replyEn) {
+        speakTeacherLine(latestKidi.replyEn);
+      }
+    });
+  });
+
+  document.getElementById('btn-toggle-autospeak')?.addEventListener('click', () => {
+    state.settings.talkAutoSpeak = state.settings.talkAutoSpeak === false;
+    saveState(state);
+    sound.playTap();
+    renderTalkTab();
+  });
+
+  document.getElementById('btn-talk-kidi-tap')?.addEventListener('click', () => {
+    if (latestKidi?.replyEn) speakTeacherLine(latestKidi.replyEn);
+  });
+
+  document.getElementById('btn-talk-voice-picker')?.addEventListener('click', () => {
+    sound.playTap();
+    openVoicePickerModal();
+  });
+
+  document.getElementById('btn-talk-restart')?.addEventListener('click', () => {
+    sound.playTap();
+    stopTalkMic();
+    initTalkTopic(talkState.topicId, { autoSpeak: true });
+    renderTalkTab();
+  });
+
+  appRoot.querySelectorAll('[data-talk-topic]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      sound.playTap();
+      stopTalkMic();
+      initTalkTopic(btn.dataset.talkTopic, { autoSpeak: true });
+      renderTalkTab();
+    });
+  });
+
+  appRoot.querySelectorAll('[data-kidi-speak]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      speakTeacherLine(btn.dataset.kidiSpeak);
+    });
+  });
+
+  appRoot.querySelectorAll('[data-kidi-turtle]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      speakTeacherLine(btn.dataset.kidiTurtle, { ultraSlow: true });
+    });
+  });
+
+  appRoot.querySelectorAll('[data-kidi-vi]').forEach((el) => {
+    el.addEventListener('click', () => {
+      sound.speakVi(el.dataset.kidiVi);
+    });
+  });
+
+  appRoot.querySelectorAll('[data-speak-kid]').forEach((el) => {
+    el.addEventListener('click', () => {
+      speakTeacherLine(el.dataset.speakKid);
+    });
+  });
+
+  appRoot.querySelectorAll('[data-sug-listen]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      speakTeacherLine(btn.dataset.sugListen);
+    });
+  });
+
+  appRoot.querySelectorAll('[data-sug-idx]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const sg = suggestions[Number(btn.dataset.sugIdx)];
+      if (!sg) return;
+      submitKidSpeech(sg.en);
+    });
+  });
+
+  document.getElementById('btn-talk-toggle-kbd')?.addEventListener('click', () => {
+    sound.playTap();
+    talkState.showKeyboard = !talkState.showKeyboard;
+    renderTalkTab();
+    if (talkState.showKeyboard) {
+      document.getElementById('talk-text-input')?.focus();
+    }
+  });
+
+  document.getElementById('btn-talk-kbd-open')?.addEventListener('click', () => {
+    talkState.showKeyboard = true;
+    renderTalkTab();
+    document.getElementById('talk-text-input')?.focus();
+  });
+
+  document.getElementById('talk-text-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const input = document.getElementById('talk-text-input');
+    const txt = input?.value.trim();
+    if (!txt) return;
+    submitKidSpeech(txt);
+  });
+
+  const talkMicBtn = document.getElementById('btn-talk-mic');
+  if (talkMicBtn) {
+    talkMicBtn.addEventListener('contextmenu', (e) => e.preventDefault());
+    talkMicBtn.addEventListener('pointerdown', (e) => {
+      if (e.button && e.button !== 0) return;
+      e.preventDefault();
+      try {
+        talkMicBtn.setPointerCapture(e.pointerId);
+      } catch {}
+      startHoldTalkMic();
+    });
+    const onRelease = (e) => {
+      if (!talkState.isHolding) return;
+      e.preventDefault();
+      releaseHoldTalkMic();
+    };
+    talkMicBtn.addEventListener('pointerup', onRelease);
+    talkMicBtn.addEventListener('pointercancel', onRelease);
+    talkMicBtn.addEventListener('lostpointercapture', onRelease);
+  }
+}
+
+function updateTalkMicVisual(isHolding, hintText = null) {
+  const btn = document.getElementById('btn-talk-mic');
+  if (btn) {
+    btn.classList.toggle('btn-coral', isHolding);
+    btn.classList.toggle('is-holding', isHolding);
+    btn.classList.toggle('btn-blue', !isHolding);
+    const lbl = btn.querySelector('.hold-mic-label');
+    if (lbl) lbl.textContent = isHolding ? 'Đang nghe... Thả để gửi' : 'GIỮ ĐỂ NÓI';
+  }
+  if (hintText !== null) {
+    talkState.micHint = hintText;
+    const hintEl = document.getElementById('talk-mic-hint');
+    if (hintEl) {
+      hintEl.textContent = hintText;
+      hintEl.classList.toggle('hidden', !hintText);
+    }
+  }
+}
+
+function stopTalkMic() {
+  talkState.isHolding = false;
+  talkState.recording = false;
+  if (talkState.activeRec) {
+    const rec = talkState.activeRec;
+    talkState.activeRec = null;
+    try {
+      rec.onend = null;
+      rec.onerror = null;
+      rec.onresult = null;
+      rec.abort();
+    } catch {}
+  }
+  updateTalkMicVisual(false);
+}
+
+function startHoldTalkMic() {
+  if (talkState.loading || talkState.isHolding) return;
+
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRec) {
+    talkState.showKeyboard = true;
+    talkState.micHint = 'Trình duyệt này chưa hỗ trợ Micro — bé hãy chạm câu gợi ý hoặc gõ nhé!';
+    renderTalkTab();
+    return;
+  }
+
+  sound.stopSpeech();
+  talkState.isHolding = true;
+  talkState.recording = true;
+  const holdStartedAt = Date.now();
+  let accumulatedFinal = '';
+  let latestInterim = '';
+  let hasFatalError = false;
+
+  updateTalkMicVisual(true, '🎙️ Đang nghe... Bé giữ nút và nói Tiếng Anh nhé!');
+
+  const launchRec = () => {
+    if (!talkState.isHolding) return;
+    try {
+      const rec = new SpeechRec();
+      rec.lang = 'en-US';
+      rec.continuous = true;
+      rec.interimResults = true;
+      rec.maxAlternatives = 1;
+      talkState.activeRec = rec;
+
+      rec.onresult = (event) => {
+        let sessionFinal = '';
+        let sessionInterim = '';
+        for (let i = 0; i < event.results.length; i++) {
+          const chunk = event.results[i][0].transcript;
+          if (event.results[i].isFinal) sessionFinal += ` ${chunk}`;
+          else sessionInterim += ` ${chunk}`;
+        }
+        latestInterim = `${sessionFinal} ${sessionInterim}`.trim();
+        const combined = `${accumulatedFinal} ${latestInterim}`.trim();
+        if (combined) {
+          updateTalkMicVisual(talkState.isHolding, `🎙️ Nghe thấy: "${combined}"`);
+        }
+      };
+
+      rec.onerror = (event) => {
+        const errCode = event?.error || '';
+        // Ignore harmless no-speech/aborted while user is still holding
+        if ((errCode === 'no-speech' || errCode === 'aborted') && talkState.isHolding) {
+          return;
+        }
+        hasFatalError = true;
+        talkState.isHolding = false;
+        talkState.recording = false;
+        talkState.activeRec = null;
+        updateTalkMicVisual(
+          false,
+          errCode === 'not-allowed' || errCode === 'service-not-allowed'
+            ? '🐥 Bé hãy cho phép quyền Micro trên trình duyệt, hoặc chạm câu gợi ý nhé!'
+            : '🐥 Không mở được Micro trên thiết bị này — bé chạm vào câu gợi ý bên trên để tập nói nha!'
+        );
+      };
+
+      rec.onend = () => {
+        if (talkState.activeRec === rec) talkState.activeRec = null;
+        if (hasFatalError) return;
+
+        // Flush this recognition segment's captured speech
+        if (latestInterim) {
+          accumulatedFinal = `${accumulatedFinal} ${latestInterim}`.trim();
+          latestInterim = '';
+        }
+
+        // Only stop recording when user unholds! If still holding, seamlessly keep listening
+        if (talkState.isHolding) {
+          setTimeout(() => {
+            if (talkState.isHolding) launchRec();
+          }, 60);
+          return;
+        }
+
+        talkState.recording = false;
+        const said = accumulatedFinal.trim();
+        const heldMs = Date.now() - holdStartedAt;
+        if (said) {
+          updateTalkMicVisual(false, '');
+          submitKidSpeech(said);
+        } else if (heldMs < 350) {
+          updateTalkMicVisual(false, '🎙️ Bé hãy GIỮ CHẶT nút trong lúc nói, nói xong rồi mới thả tay nha!');
+        } else {
+          updateTalkMicVisual(false, '🐥 MinhStudy chưa nghe rõ tiếng bé — bé giữ nút và nói gần hơn nhé!');
+        }
+      };
+
+      rec.start();
+    } catch {
+      hasFatalError = true;
+      talkState.isHolding = false;
+      talkState.recording = false;
+      talkState.activeRec = null;
+      updateTalkMicVisual(false, '🐥 Bé hãy chạm câu gợi ý để trò chuyện cùng MinhStudy nhé!');
+    }
+  };
+
+  launchRec();
+}
+
+function releaseHoldTalkMic() {
+  if (!talkState.isHolding) return;
+  talkState.isHolding = false;
+  updateTalkMicVisual(false);
+  if (talkState.activeRec) {
+    try {
+      talkState.activeRec.stop();
+    } catch {}
+  } else {
+    talkState.recording = false;
+  }
+}
+
+async function submitKidSpeech(userText) {
+  if (talkState.loading || !userText.trim()) return;
+  stopTalkMic();
+  sound.playCorrect();
+
+  const cleanText = userText.trim();
+  talkState.messages.push({ role: 'kid', text: cleanText });
+  talkState.loading = true;
+  talkState.micHint = '';
+  renderTalkTab();
+
+  // Award XP & track speaking progress
+  state.xp += 5;
+  state.todayXp += 5;
+  state.talkTurnsCount = (state.talkTurnsCount || 0) + 1;
+
+  let unlockedTalkSticker = false;
+  if (state.talkTurnsCount >= 3 && !state.unlockedStickers.includes('st_talk_buddy')) {
+    state.unlockedStickers.push('st_talk_buddy');
+    unlockedTalkSticker = true;
+  }
+  saveState(state);
+
+  try {
+    const history = talkState.messages.map((m) => ({
+      role: m.role,
+      text: m.role === 'kid' ? m.text : m.replyEn,
+    }));
+
+    const data = await sendTalkTurn({
+      topicId: talkState.topicId,
+      userText: cleanText,
+      turnIndex: talkState.turnIndex,
+      history,
+      kidName: state.kidName,
+      apiKey: state.settings.geminiApiKey || '',
+    });
+
+    talkState.turnIndex += 1;
+    talkState.loading = false;
+    talkState.messages.push({
+      role: 'kidi',
+      ...data.reply,
+    });
+
+    renderTalkTab();
+
+    if (unlockedTalkSticker) {
+      sound.playCelebration();
+      launchConfetti(2200);
+    }
+
+    if (state.settings.talkAutoSpeak !== false && data.reply?.replyEn) {
+      setTimeout(() => speakTeacherLine(data.reply.replyEn), 120);
+    }
+    // Prefetch suggestion replies in background so tapping speaker is 0ms instant!
+    if (Array.isArray(data.reply?.suggestions)) {
+      sound.prefetchEnglish(
+        data.reply.suggestions.map((s) => s.en),
+        null,
+        { allowCloud: true }
+      );
+    }
+  } catch (err) {
+    talkState.loading = false;
+    talkState.micHint = `⚠️ ${err.message}`;
+    renderTalkTab();
+  }
+}
+
+// ============================================================
+// 3. AI Photo-to-Lesson Studio Tab (📸 AI Ảnh)
+// ============================================================
+function renderAiPhotoTab() {
+  const hasRealAi = Boolean(serverHasGeminiKey || state.settings.geminiApiKey);
+  const savedLessons = state.aiLessons || [];
+
+  appRoot.innerHTML = `
+    <header class="sub-header sub-header--ai sub-header--row">
+      <h1 class="sub-header-title">📸 Học từ ảnh AI</h1>
+      <button class="ai-key-mini-btn" id="btn-open-gemini-key">
+        ${hasRealAi ? '🟢 Gemini' : '🔑 Gắn Key'}
+      </button>
+    </header>
+
+    <div class="page-scroll ai-photo-page">
+      <div class="ai-studio-card polaroid-studio">
+        <input type="file" id="ai-photo-file-input" accept="image/*" class="hidden" />
+
+        ${
+          aiDraft.photoDataUrl
+            ? `
+          <div class="polaroid-frame">
+            <img src="${aiDraft.photoDataUrl}" alt="Ảnh bé chọn" class="ai-photo-preview-img" />
+            <div class="ai-photo-preview-bar">
+              <span>✨ Ảnh của bé</span>
+              <button type="button" class="ai-change-photo-btn" id="btn-pick-photo">📷 Đổi</button>
+            </div>
+          </div>
+        `
+            : `
+          <button type="button" class="ai-dropzone polaroid-dropzone" id="btn-pick-photo">
+            <span class="polaroid-lens">📷</span>
+            <strong>Chụp hoặc chọn ảnh</strong>
+          </button>
+        `
+        }
+
+        <div class="ai-samples-wrap">
+          <div class="ai-samples-row">
+            ${SAMPLE_PHOTOS.map(
+              (sp) => `
+              <button
+                type="button"
+                class="ai-sample-btn ${aiDraft.sampleKey === sp.key ? 'selected' : ''}"
+                data-sample-key="${sp.key}"
+              >
+                <img src="${sp.src}" alt="${escapeHtml(sp.label)}" />
+                <span>${sp.emoji} ${escapeHtml(sp.label)}</span>
+              </button>
+            `
+            ).join('')}
+          </div>
+        </div>
+
+        <!-- Compact 3-Column Difficulty Picker -->
+        <div class="ai-level-row">
+          ${AI_LEVELS.map(
+            (lv) => `
+            <button
+              type="button"
+              class="ai-level-pill-card ${aiDraft.level === lv.id ? 'selected' : ''}"
+              data-ai-level="${lv.id}"
+              style="--lv-color:${lv.color}; --lv-bg:${lv.bg}"
+            >
+              <span class="ai-lv-icon">${lv.icon}</span>
+              <strong>${escapeHtml(lv.label)}</strong>
+              <small>${escapeHtml(lv.age)}</small>
+            </button>
+          `
+          ).join('')}
+        </div>
+
+        <input
+          type="text"
+          id="ai-hint-input"
+          class="kid-input"
+          style="margin-top:12px"
+          maxlength="80"
+          placeholder="Gợi ý ngắn (VD: Gia đình, cún con...)"
+          value="${escapeHtml(aiDraft.hint)}"
+        />
+
+        ${aiDraft.error ? `<div class="ai-error-box">⚠️ ${escapeHtml(aiDraft.error)}</div>` : ''}
+
+        <div style="margin-top:12px">
+          ${
+            aiDraft.loading
+              ? `
+            <div class="ai-loading-box">
+              <img src="/assets/images/minh-think.jpg" alt="MinhStudy" class="ai-loading-mascot bounce-slow" />
+              <strong>MinhStudy AI đang tạo bài... ✨</strong>
+            </div>
+          `
+              : `
+            <button
+              type="button"
+              id="btn-analyze-photo"
+              class="btn-3d btn-purple btn-lg btn-block"
+              ${!aiDraft.photoDataUrl ? 'disabled' : ''}
+            >
+              ✨ TẠO BÀI HỌC
+            </button>
+          `
+          }
+        </div>
+      </div>
+
+      ${aiDraft.lastResult ? renderGeneratedLessonResultCard(aiDraft.lastResult) : ''}
+
+      ${
+        savedLessons.length > 0
+          ? `
+        <div class="ai-library-section">
+          <h2 class="section-heading">📚 Đã tạo (${savedLessons.length})</h2>
+          <div class="ai-saved-list">
+            ${savedLessons
+              .map((ls) => {
+                const done = state.completedLessons[ls.id];
+                const lvMeta = AI_LEVELS.find((l) => l.id === ls.level) || AI_LEVELS[0];
+                return `
+                <div class="ai-saved-card">
+                  <img src="${ls.photoUrl || '/assets/images/unit-family.jpg'}" alt="${escapeHtml(ls.title)}" class="ai-saved-thumb" />
+                  <div class="ai-saved-info">
+                    <div class="ai-saved-badges">
+                      <span class="ai-lv-pill" style="background:${lvMeta.bg}; color:${lvMeta.color}">${lvMeta.icon} ${escapeHtml(lvMeta.label)}</span>
+                      ${done ? `<span class="ai-saved-stars">${'⭐'.repeat(done.stars || 3)}</span>` : ''}
+                    </div>
+                    <strong>${escapeHtml(ls.title)}</strong>
+                  </div>
+                  <div class="ai-saved-actions">
+                    <button class="ai-play-mini" data-play-ai="${ls.id}" title="Học">▶</button>
+                    <button class="ai-del-mini" data-del-ai="${ls.id}" title="Xóa">🗑️</button>
+                  </div>
+                </div>
+              `;
+              })
+              .join('')}
+          </div>
+        </div>
+      `
+          : ''
+      }
+    </div>
+  `;
+
+  // Bind AI Studio events
+  document.getElementById('btn-open-gemini-key')?.addEventListener('click', () => {
+    sound.playTap();
+    openGeminiKeyModal();
+  });
+
+  const fileInput = document.getElementById('ai-photo-file-input');
+  document.getElementById('btn-pick-photo')?.addEventListener('click', () => {
+    sound.playTap();
+    fileInput?.click();
+  });
+
+  fileInput?.addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    aiDraft.error = '';
+    try {
+      const compressed = await compressImageFile(file);
+      aiDraft.photoDataUrl = compressed.dataUrl;
+      aiDraft.thumbUrl = compressed.thumbUrl;
+      aiDraft.base64 = compressed.base64;
+      aiDraft.mimeType = compressed.mimeType;
+      aiDraft.fileName = compressed.fileName;
+      aiDraft.sampleKey = '';
+      aiDraft.lastResult = null;
+      sound.playMatch();
+      renderAiPhotoTab();
+    } catch (err) {
+      aiDraft.error = err.message || 'Không thể đọc ảnh đã chọn.';
+      renderAiPhotoTab();
+    }
+  });
+
+  appRoot.querySelectorAll('[data-sample-key]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const sample = SAMPLE_PHOTOS.find((s) => s.key === btn.dataset.sampleKey);
+      if (!sample) return;
+      sound.playTap();
+      aiDraft.error = '';
+      try {
+        const loaded = await loadSamplePhotoAsBase64(sample);
+        aiDraft.photoDataUrl = loaded.dataUrl;
+        aiDraft.thumbUrl = loaded.thumbUrl;
+        aiDraft.base64 = loaded.base64;
+        aiDraft.mimeType = loaded.mimeType;
+        aiDraft.fileName = loaded.fileName;
+        aiDraft.sampleKey = sample.key;
+        aiDraft.hint = sample.hint;
+        aiDraft.lastResult = null;
+        renderAiPhotoTab();
+      } catch (err) {
+        aiDraft.error = 'Không tải được ảnh mẫu.';
+        renderAiPhotoTab();
+      }
+    });
+  });
+
+  appRoot.querySelectorAll('[data-ai-level]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      sound.playTap();
+      aiDraft.level = btn.dataset.aiLevel;
+      renderAiPhotoTab();
+    });
+  });
+
+  document.getElementById('ai-hint-input')?.addEventListener('input', (e) => {
+    aiDraft.hint = e.target.value;
+  });
+
+  document.getElementById('btn-analyze-photo')?.addEventListener('click', handleAnalyzePhotoClick);
+
+  // Result card buttons
+  document.getElementById('btn-start-generated-ai')?.addEventListener('click', () => {
+    if (!aiDraft.lastResult?.lesson) return;
+    sound.playTap();
+    startCustomLesson(aiDraft.lastResult.lesson);
+  });
+
+  appRoot.querySelectorAll('[data-preview-speak]').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      chip.classList.add('pulse-pop');
+      setTimeout(() => chip.classList.remove('pulse-pop'), 260);
+      sound.speak(chip.dataset.previewSpeak);
+    });
+  });
+
+  // Saved lessons list buttons
+  appRoot.querySelectorAll('[data-play-ai]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const found = (state.aiLessons || []).find((l) => l.id === btn.dataset.playAi);
+      if (found) {
+        sound.playTap();
+        startCustomLesson(found);
+      }
+    });
+  });
+
+  appRoot.querySelectorAll('[data-del-ai]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      sound.playTap();
+      const id = btn.dataset.delAi;
+      state.aiLessons = (state.aiLessons || []).filter((l) => l.id !== id);
+      if (aiDraft.lastResult?.lesson?.id === id) aiDraft.lastResult = null;
+      saveState(state);
+      renderAiPhotoTab();
+    });
+  });
+}
+
+function renderGeneratedLessonResultCard(result) {
+  const { lesson } = result;
+  const lvMeta = AI_LEVELS.find((l) => l.id === lesson.level) || AI_LEVELS[0];
+  const words = lesson.wordIds.map((id) => lesson.customWords[id]).filter(Boolean);
+
+  return `
+    <div class="ai-result-card" id="ai-result-card">
+      <div class="ai-result-top">
+        <h3 class="ai-result-title" style="margin:0">${lesson.icon} ${escapeHtml(lesson.title)}</h3>
+        <span class="ai-lv-pill" style="background:${lvMeta.bg}; color:${lvMeta.color}">
+          ${lvMeta.icon} ${escapeHtml(lvMeta.label)}
+        </span>
+      </div>
+
+      <div class="ai-result-word-chips" style="margin-top:10px">
+        ${words
+          .map(
+            (w) => `
+          <button type="button" class="ai-word-chip" data-preview-speak="${escapeHtml(w.en)}" style="background:${w.bg}">
+            <span>${w.emoji}</span>
+            <strong>${escapeHtml(w.en)}</strong>
+            <small>${escapeHtml(w.vi)}</small>
+          </button>
+        `
+          )
+          .join('')}
+      </div>
+
+      <button type="button" id="btn-start-generated-ai" class="btn-3d btn-green btn-lg btn-block" style="margin-top:12px">
+        🚀 HỌC NGAY
+      </button>
+    </div>
+  `;
+}
+
+async function handleAnalyzePhotoClick() {
+  if (!aiDraft.photoDataUrl || aiDraft.loading) return;
+  sound.playTap();
+  aiDraft.loading = true;
+  aiDraft.error = '';
+  renderAiPhotoTab();
+
+  try {
+    const result = await requestAiPhotoLesson({
+      imageBase64: aiDraft.base64,
+      mimeType: aiDraft.mimeType,
+      level: aiDraft.level,
+      hint: aiDraft.hint,
+      fileName: aiDraft.fileName,
+      sampleKey: aiDraft.sampleKey,
+      kidName: state.kidName,
+      apiKey: state.settings.geminiApiKey || '',
+    });
+
+    // Attach lightweight photo preview to saved lesson
+    result.lesson.photoUrl = aiDraft.thumbUrl || aiDraft.photoDataUrl;
+
+    // Save to history (keep newest 12 lessons)
+    state.aiLessons = [result.lesson, ...(state.aiLessons || [])].slice(0, 12);
+    saveState(state);
+
+    aiDraft.lastResult = result;
+    aiDraft.loading = false;
+    sound.playCelebration();
+    renderAiPhotoTab();
+
+    // Smoothly scroll result card into view
+    setTimeout(() => {
+      document.getElementById('ai-result-card')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }, 80);
+  } catch (err) {
+    aiDraft.loading = false;
+    aiDraft.error = err.message || 'Có lỗi xảy ra khi phân tích ảnh.';
+    sound.playWrong();
+    renderAiPhotoTab();
+  }
+}
+
+function openGeminiKeyModal() {
+  modalOverlay.classList.remove('hidden');
+  modalOverlay.innerHTML = `
+    <div class="modal-sheet">
+      <div class="modal-emoji">🔑</div>
+      <h3 class="modal-title">Kết nối Gemini Vision AI thật</h3>
+      <p class="modal-body" style="text-align:left">
+        Khi gắn <strong>Gemini API Key</strong> (miễn phí tại <em>aistudio.google.com</em>), MinhStudy sẽ dùng AI thị giác thật để nhìn chính xác từng người, đồ vật, màu sắc trong ảnh chụp của bé và tự soạn bài học Tiếng Anh!
+      </p>
+      <label class="field-label" for="gemini-key-input">Dán Gemini API Key của bạn (lưu riêng trên máy này):</label>
+      <input
+        id="gemini-key-input"
+        class="kid-input"
+        type="password"
+        placeholder="AIzaSy..."
+        value="${escapeHtml(state.settings.geminiApiKey || '')}"
+      />
+      <p class="pwa-note" style="margin:10px 0 14px">
+        💡 Hoặc đặt <code>GEMINI_API_KEY=...</code> trong biến môi trường Vercel / file <code>.env</code> của MinhStudy.
+      </p>
+      <div class="modal-actions">
+        <button class="btn-3d btn-green btn-block" id="btn-save-gemini-key">LƯU API KEY ✓</button>
+        ${
+          state.settings.geminiApiKey
+            ? `<button class="btn-3d btn-coral btn-block" id="btn-clear-gemini-key">XÓA KEY (DÙNG CHẾ ĐỘ MẪU)</button>`
+            : ''
+        }
+        <button class="btn-3d btn-ghost btn-block" id="btn-close-gemini-key">ĐÓNG</button>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('btn-save-gemini-key').addEventListener('click', () => {
+    const val = document.getElementById('gemini-key-input').value.trim();
+    state.settings.geminiApiKey = val;
+    sound.setConfig(state.settings);
+    saveState(state);
+    sound.playCorrect();
+    closeModal();
+    render();
+  });
+
+  document.getElementById('btn-clear-gemini-key')?.addEventListener('click', () => {
+    state.settings.geminiApiKey = '';
+    sound.setConfig(state.settings);
+    saveState(state);
+    sound.playTap();
+    closeModal();
+    render();
+  });
+
+  document.getElementById('btn-close-gemini-key').addEventListener('click', closeModal);
+}
+
+// ============================================================
+// Chests, Locked Lesson & Guidebook Modals
+// ============================================================
+function handleChestClick(unitId) {
+  const unit = UNITS.find((u) => u.id === unitId);
+  if (!unit) return;
+  if (state.openedChests.includes(unitId)) {
+    sound.playTap();
+    showSimpleModal({
+      emoji: '🎊',
+      title: 'Bé đã mở rương này rồi!',
+      body: `Bé đã nhận kho báu của <strong>${escapeHtml(unit.shortTitle)}</strong>. Hãy xem bộ sưu tập sticker trong mục <strong>Thưởng</strong> nhé!`,
+      buttonText: 'XEM STICKER 🏆',
+      onAction: () => {
+        closeModal();
+        currentTab = 'rewards';
+        render();
+      },
+    });
+    return;
+  }
+
+  const unitDone = isUnitCompleted(unit);
+  if (!unitDone && !state.settings.unlockAllMode) {
+    sound.playWrong();
+    showSimpleModal({
+      emoji: '🎁',
+      title: 'Rương Kho Báu bí mật!',
+      body: `Bé hãy hoàn thành tất cả bài học trong <strong>${escapeHtml(unit.shortTitle)}</strong> để mở rương nhận <strong>+30 XP</strong> và <strong>Sticker đặc biệt</strong> nhé!`,
+      buttonText: 'BÉ HIỂU RỒI 💪',
+    });
+    return;
+  }
+
+  state.openedChests.push(unitId);
+  state.xp += 30;
+  state.todayXp += 30;
+  const sticker = STICKERS.find((s) => s.id === unit.chestStickerId);
+  if (sticker && !state.unlockedStickers.includes(sticker.id)) {
+    state.unlockedStickers.push(sticker.id);
+  }
+  saveState(state);
+  sound.playChest();
+  launchConfetti(2600);
+  if (sticker) sound.speak(sticker.en);
+
+  showSimpleModal({
+    emoji: sticker ? sticker.emoji : '🎁',
+    title: 'Mở rương thành công! 🎉',
+    body: `
+      <div class="chest-reward-box">
+        <div class="reward-pill">+30 XP ⭐</div>
+        ${
+          sticker
+            ? `<p style="margin-top:10px">Bé nhận được Sticker mới: <strong>${escapeHtml(sticker.name)}</strong> (${escapeHtml(sticker.en)})!</p>`
+            : ''
+        }
+      </div>
+    `,
+    buttonText: 'TUYỆT VỜI! 🌟',
+    onAction: () => {
+      closeModal();
+      render();
+    },
+  });
+}
+
+function openLockedLessonModal(lessonId) {
+  const lesson = getLessonById(lessonId);
+  if (!lesson) return;
+  modalOverlay.classList.remove('hidden');
+  modalOverlay.innerHTML = `
+    <div class="modal-sheet">
+      <div class="modal-emoji">🔒</div>
+      <h3 class="modal-title">${escapeHtml(lesson.title)}</h3>
+      <p class="modal-body">
+        Bài học này sẽ mở khóa khi bé hoàn thành các bài trước đó!
+        <br/><br/>
+        Nếu ba mẹ muốn xem thử ngay bài học này, hãy nhấn nút bên dưới nhé:
+      </p>
+      <div class="modal-actions">
+        <button class="btn-3d btn-green btn-block" id="modal-try-now">🔓 MỞ HỌC THỬ NGAY</button>
+        <button class="btn-3d btn-ghost btn-block" id="modal-close-btn">ĐÓNG LẠI</button>
+      </div>
+    </div>
+  `;
+  document.getElementById('modal-try-now').addEventListener('click', () => {
+    closeModal();
+    startLesson(lessonId);
+  });
+  document.getElementById('modal-close-btn').addEventListener('click', closeModal);
+}
+
+function openUnitGuideModal(unitId) {
+  const unit = UNITS.find((u) => u.id === unitId);
+  if (!unit) return;
+  const words = getUnitWords(unit);
+  modalOverlay.classList.remove('hidden');
+  modalOverlay.innerHTML = `
+    <div class="modal-sheet modal-sheet--tall">
+      <div class="modal-sheet-header" style="background:${unit.colorSoft}">
+        <div>
+          <span class="guide-badge" style="background:${unit.color}">Sổ tay từ vựng</span>
+          <h3 class="modal-title" style="text-align:left; margin:6px 0 2px">${escapeHtml(unit.shortTitle)}</h3>
+          <p class="guide-sub">Chạm vào từ bất kỳ để nghe phát âm Tiếng Anh chuẩn nhé! 🔊</p>
+        </div>
+        <button class="icon-close-btn" id="guide-close">✕</button>
+      </div>
+      <div class="guide-word-list">
+        ${words
+          .map(
+            (w) => `
+          <div class="guide-word-row" data-speak-word="${escapeHtml(w.en)}">
+            ${renderWordVisual(w, 'sm')}
+            <div class="guide-word-info">
+              <div class="guide-word-en">${escapeHtml(w.en)} <span class="guide-word-phonetic">(${escapeHtml(w.phonetic)})</span></div>
+              <div class="guide-word-vi">${escapeHtml(w.vi)}</div>
+              <div class="guide-word-ex">💬 ${escapeHtml(w.exampleEn)} — <em>${escapeHtml(w.exampleVi)}</em></div>
+            </div>
+            <div class="guide-audio-btns">
+              <button class="mini-audio-btn" data-play="${escapeHtml(w.en)}" title="Nghe">${SVG_ICONS.speaker}</button>
+              <button class="mini-audio-btn mini-audio-slow" data-play-slow="${escapeHtml(w.en)}" title="Nghe chậm">${SVG_ICONS.slow}</button>
+            </div>
+          </div>
+        `
+          )
+          .join('')}
+      </div>
+    </div>
+  `;
+
+  document.getElementById('guide-close').addEventListener('click', closeModal);
+  modalOverlay.querySelectorAll('[data-play]').forEach((b) => {
+    b.addEventListener('click', (e) => {
+      e.stopPropagation();
+      sound.speak(b.dataset.play);
+    });
+  });
+  modalOverlay.querySelectorAll('[data-play-slow]').forEach((b) => {
+    b.addEventListener('click', (e) => {
+      e.stopPropagation();
+      sound.speak(b.dataset.playSlow, { slow: true });
+    });
+  });
+  modalOverlay.querySelectorAll('.guide-word-row').forEach((row) => {
+    row.addEventListener('click', () => {
+      row.classList.add('pulse-pop');
+      setTimeout(() => row.classList.remove('pulse-pop'), 260);
+      sound.speak(row.dataset.speakWord);
+    });
+  });
+}
+
+// ============================================================
+// 4. Vocab Tab — Visual Picture Dictionary
+// ============================================================
+function renderVocabTab() {
+  const unitsToShow =
+    vocabUnitFilter === 'all' ? UNITS : UNITS.filter((u) => u.id === vocabUnitFilter);
+
+  const seen = new Set();
+  const wordList = [];
+  for (const unit of unitsToShow) {
+    for (const w of getUnitWords(unit)) {
+      if (!seen.has(w.id)) {
+        seen.add(w.id);
+        wordList.push({ word: w, unit });
+      }
+    }
+  }
+
+  appRoot.innerHTML = `
+    <header class="sub-header sub-header--row">
+      <h1 class="sub-header-title">📖 Từ vựng</h1>
+      <span class="header-count-pill">⭐ ${state.learnedWordIds.length}/${Object.keys(WORDS).length}</span>
+    </header>
+
+    <div class="page-scroll vocab-page">
+      <div class="filter-chips">
+        <button class="chip ${vocabUnitFilter === 'all' ? 'active' : ''}" data-filter="all">Tất cả</button>
+        ${UNITS.map(
+          (u) => `
+          <button class="chip ${vocabUnitFilter === u.id ? 'active' : ''}" data-filter="${u.id}">
+            ${escapeHtml(u.shortTitle)}
+          </button>
+        `
+        ).join('')}
+      </div>
+
+      <div class="vocab-grid">
+        ${wordList
+          .map(({ word }) => {
+            const learned = state.learnedWordIds.includes(word.id);
+            return `
+            <div class="vocab-card ${learned ? 'learned' : ''}" data-vocab-en="${escapeHtml(word.en)}">
+              ${learned ? `<span class="vocab-learned-badge" title="Bé đã học">⭐</span>` : ''}
+              ${renderWordVisual(word, 'md')}
+              <div class="vocab-en">${escapeHtml(word.en)}</div>
+              <div class="vocab-vi">${escapeHtml(word.vi)}</div>
+              <div class="vocab-card-actions">
+                <button class="vocab-speak-btn" data-speak="${escapeHtml(word.en)}" aria-label="Nghe">${SVG_ICONS.speaker}<span>Nghe</span></button>
+                <button class="vocab-slow-btn" data-speak-slow="${escapeHtml(word.en)}" title="Nghe chậm" aria-label="Nghe chậm">${SVG_ICONS.slow}</button>
+              </div>
+            </div>
+          `;
+          })
+          .join('')}
+      </div>
+    </div>
+  `;
+
+  appRoot.querySelectorAll('.chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      sound.playTap();
+      vocabUnitFilter = chip.dataset.filter;
+      renderVocabTab();
+    });
+  });
+
+  appRoot.querySelectorAll('.vocab-card').forEach((card) => {
+    card.addEventListener('click', () => {
+      card.classList.add('pulse-pop');
+      setTimeout(() => card.classList.remove('pulse-pop'), 260);
+      sound.speak(card.dataset.vocabEn);
+    });
+  });
+
+  appRoot.querySelectorAll('[data-speak]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      sound.speak(btn.dataset.speak);
+    });
+  });
+
+  appRoot.querySelectorAll('[data-speak-slow]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      sound.speak(btn.dataset.speakSlow, { slow: true });
+    });
+  });
+}
+
+// ============================================================
+// 5. Rewards Tab — Sticker Album & Achievements
+// ============================================================
+function renderRewardsTab() {
+  const unlockedCount = state.unlockedStickers.length;
+  const totalLessons = getAllLessonsFlat().length;
+  const doneCoreLessons = getAllLessonsFlat().filter((l) => state.completedLessons[l.id]).length;
+  const dailyPct = Math.min(100, Math.round((state.todayXp / state.dailyGoalXp) * 100));
+
+  appRoot.innerHTML = `
+    <header class="sub-header">
+      <div>
+        <h1 class="sub-header-title">🏆 Bộ sưu tập của bé</h1>
+        <p class="sub-header-sub">Học chăm chỉ để sưu tầm trọn bộ ${STICKERS.length} Sticker dễ thương!</p>
+      </div>
+    </header>
+
+    <div class="page-scroll rewards-page">
+      <div class="reward-hero-card">
+        <img src="/assets/images/minh-jump.jpg" alt="MinhStudy chúc mừng" class="reward-hero-img" />
+        <div class="reward-hero-info">
+          <div class="reward-hero-badge">⭐ ${state.xp} XP tổng cộng</div>
+          <h3>Hôm nay: ${state.todayXp}/${state.dailyGoalXp} XP</h3>
+          <div class="daily-bar-track" style="margin:6px 0">
+            <div class="daily-bar-fill" style="width:${dailyPct}%"></div>
+          </div>
+          <p>Đã hoàn thành <strong>${doneCoreLessons}/${totalLessons}</strong> bài lộ trình</p>
+        </div>
+      </div>
+
+      <h2 class="section-heading">✨ Album Sticker (${unlockedCount}/${STICKERS.length})</h2>
+      <p class="section-sub">Chạm vào Sticker đã mở để nghe phát âm Tiếng Anh nhé!</p>
+
+      <div class="sticker-grid">
+        ${STICKERS.map((st) => {
+          const unlocked = state.unlockedStickers.includes(st.id);
+          return `
+            <button
+              class="sticker-tile ${unlocked ? 'unlocked' : 'locked'}"
+              style="--st-bg:${st.color}"
+              data-sticker-id="${st.id}"
+            >
+              <span class="sticker-emoji">${unlocked ? st.emoji : '❓'}</span>
+              <span class="sticker-name">${unlocked ? escapeHtml(st.name) : st.id === 'st_photo_ai' ? 'AI Ảnh' : `Chặng ${st.unlockUnit}`}</span>
+              <span class="sticker-en">${unlocked ? escapeHtml(st.en) : 'Chưa mở'}</span>
+            </button>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  `;
+
+  appRoot.querySelectorAll('.sticker-tile').forEach((tile) => {
+    tile.addEventListener('click', () => {
+      const st = STICKERS.find((s) => s.id === tile.dataset.stickerId);
+      if (!st) return;
+      if (state.unlockedStickers.includes(st.id)) {
+        tile.classList.add('pulse-pop');
+        setTimeout(() => tile.classList.remove('pulse-pop'), 300);
+        sound.playMatch();
+        sound.speak(st.en);
+      } else {
+        sound.playWrong();
+        const isAiSt = st.id === 'st_photo_ai';
+        showSimpleModal({
+          emoji: '🔒',
+          title: 'Sticker đang chờ bé!',
+          body: isAiSt
+            ? 'Bé hãy vào mục <strong>📸 AI Ảnh</strong>, chọn một bức ảnh và hoàn thành bài học AI để mở khóa Sticker đặc biệt này nhé! 🌟'
+            : `Bé hãy học các bài trong <strong>Chặng ${st.unlockUnit}</strong> để mở khóa Sticker bí mật này nhé! 🌟`,
+          buttonText: isAiSt ? 'TẠO BÀI TỪ ẢNH 📸' : 'ĐI HỌC NGAY 🚀',
+          onAction: () => {
+            closeModal();
+            currentTab = isAiSt ? 'ai_photo' : 'learn';
+            render();
+          },
+        });
+      }
+    });
+  });
+}
+
+// ============================================================
+// 6. Profile Tab — Kid Profile, Settings & PWA Guide
+// ============================================================
+function renderProfileTab() {
+  const avatar = getAvatar(state.avatarId);
+  const doneCoreLessons = getAllLessonsFlat().filter((l) => state.completedLessons[l.id]).length;
+  const totalLessons = getAllLessonsFlat().length;
+  const hasRealAi = Boolean(serverHasGeminiKey || state.settings.geminiApiKey);
+  const unlockedCount = state.unlockedStickers.length;
+  const dailyPct = Math.min(100, Math.round((state.todayXp / state.dailyGoalXp) * 100));
+
+  appRoot.innerHTML = `
+    <header class="sub-header">
+      <h1 class="sub-header-title">🐥 Bé yêu</h1>
+      <div class="profile-subtabs">
+        <button class="subtab-btn ${profileSubTab === 'profile' ? 'active' : ''}" data-psub="profile">⚙️ Cài đặt</button>
+        <button class="subtab-btn ${profileSubTab === 'rewards' ? 'active' : ''}" data-psub="rewards">🏆 Sticker (${unlockedCount}/${STICKERS.length})</button>
+      </div>
+    </header>
+
+    ${
+      profileSubTab === 'rewards'
+        ? `
+      <div class="page-scroll rewards-page">
+        <div class="reward-hero-card">
+          <img src="/assets/images/minh-jump.jpg" alt="MinhStudy" class="reward-hero-img" />
+          <div class="reward-hero-info">
+            <div class="reward-hero-badge">⭐ ${state.xp} XP</div>
+            <h3>${state.todayXp}/${state.dailyGoalXp} XP hôm nay</h3>
+            <div class="daily-bar-track" style="margin:6px 0 0">
+              <div class="daily-bar-fill" style="width:${dailyPct}%"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sticker-grid">
+          ${STICKERS.map((st) => {
+            const unlocked = state.unlockedStickers.includes(st.id);
+            const lockHint =
+              st.id === 'st_photo_ai'
+                ? 'AI Ảnh'
+                : st.id === 'st_talk_buddy'
+                ? 'Tập nói'
+                : `Chặng ${st.unlockUnit}`;
+            return `
+              <button
+                class="sticker-tile ${unlocked ? 'unlocked' : 'locked'}"
+                style="--st-bg:${st.color}"
+                data-sticker-id="${st.id}"
+              >
+                <span class="sticker-emoji">${unlocked ? st.emoji : '❓'}</span>
+                <span class="sticker-name">${unlocked ? escapeHtml(st.name) : lockHint}</span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `
+        : `
+      <div class="page-scroll profile-page">
+        <div class="profile-card">
+          <div class="profile-avatar-big" style="background:${avatar.bg}">${renderAvatarContent(avatar)}</div>
+          <div class="profile-identity">
+            <div class="profile-name-row">
+              <h2>${escapeHtml(state.kidName)}</h2>
+              <button class="btn-edit-mini" id="btn-edit-profile">✏️ Đổi</button>
+            </div>
+            <p class="profile-level">🔥 ${state.streak} ngày • ⭐ ${state.xp} XP • 📚 ${doneCoreLessons}/${totalLessons}</p>
+          </div>
+        </div>
+
+        <!-- Voice Persona Picker Card (Boy / Girl / Teacher • EN & Southern VI) -->
+        <div class="voice-card-section">
+          <h3 class="settings-title">🎙️ Giọng đọc Miền Nam & Tiếng Anh</h3>
+          <div class="voice-persona-grid">
+            ${VOICE_PERSONAS.map((vp) => {
+              const active = (state.settings.voicePersona || 'baby_girl') === vp.id;
+              return `
+                <div
+                  class="voice-persona-card ${active ? 'selected' : ''}"
+                  data-pick-persona="${vp.id}"
+                  style="--vp-bg:${vp.bg}; --vp-color:${vp.color}"
+                >
+                  <div class="vp-top">
+                    <span class="vp-emoji">${vp.emoji}</span>
+                    <button type="button" class="vp-preview-btn" data-preview-persona="${vp.id}">🔊</button>
+                  </div>
+                  <strong>${escapeHtml(vp.name)}</strong>
+                </div>
+              `;
+            }).join('')}
+          </div>
+          <div class="setting-row" style="margin-top:10px">
+            <strong>🇻🇳 Đọc lời khen Tiếng Việt</strong>
+            <label class="switch">
+              <input type="checkbox" id="toggle-vi-voice" ${state.settings.viVoiceEnabled !== false ? 'checked' : ''} />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Settings Card -->
+        <div class="settings-card">
+          <h3 class="settings-title">⚙️ Cài đặt</h3>
+
+          <div class="setting-row">
+            <strong>🔊 Âm thanh vui nhộn</strong>
+            <label class="switch">
+              <input type="checkbox" id="toggle-sfx" ${state.settings.sfxEnabled ? 'checked' : ''} />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <strong>🐢 Đọc chậm</strong>
+            <label class="switch">
+              <input type="checkbox" id="toggle-slow-voice" ${state.settings.voiceRate <= 0.78 ? 'checked' : ''} />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <strong>🔓 Mở tất cả bài học</strong>
+            <label class="switch">
+              <input type="checkbox" id="toggle-unlock-all" ${state.settings.unlockAllMode ? 'checked' : ''} />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <strong>🔑 Gemini AI Key (${hasRealAi ? 'Đã bật' : 'Mẫu'})</strong>
+            <button class="btn-edit-mini" id="btn-profile-gemini-key">Cài đặt</button>
+          </div>
+
+          <div class="setting-row">
+            <strong>📱 Ghim App lên điện thoại</strong>
+            <button class="btn-edit-mini" id="btn-pwa-guide">Xem</button>
+          </div>
+
+          <button class="btn-danger-outline" id="btn-reset-progress">
+            🔄 Đặt lại từ đầu
+          </button>
+        </div>
+      </div>
+    `
+    }
+  `;
+
+  appRoot.querySelectorAll('[data-psub]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      sound.playTap();
+      profileSubTab = btn.dataset.psub;
+      renderProfileTab();
+    });
+  });
+
+  if (profileSubTab === 'rewards') {
+    appRoot.querySelectorAll('.sticker-tile').forEach((tile) => {
+      tile.addEventListener('click', () => {
+        const st = STICKERS.find((s) => s.id === tile.dataset.stickerId);
+        if (!st) return;
+        if (state.unlockedStickers.includes(st.id)) {
+          tile.classList.add('pulse-pop');
+          setTimeout(() => tile.classList.remove('pulse-pop'), 300);
+          sound.playMatch();
+          sound.speak(st.en);
+        } else {
+          sound.playWrong();
+          const isAiSt = st.id === 'st_photo_ai';
+          const isTalkSt = st.id === 'st_talk_buddy';
+          showSimpleModal({
+            emoji: '🔒',
+            title: 'Sticker đang chờ bé!',
+            body: isAiSt
+              ? 'Bé hãy vào mục <strong>📸 AI Ảnh</strong>, chọn một bức ảnh và hoàn thành bài học AI để mở khóa Sticker này nhé! 🌟'
+              : isTalkSt
+              ? 'Bé hãy vào mục <strong>🗣️ Tập nói</strong> và trò chuyện 3 câu cùng MinhStudy để nhận Sticker này nhé! 🎙️'
+              : `Bé hãy học các bài trong <strong>Chặng ${st.unlockUnit}</strong> để mở khóa Sticker bí mật này nhé! 🌟`,
+            buttonText: isAiSt ? 'TẠO BÀI TỪ ẢNH 📸' : isTalkSt ? 'NÓI CHUYỆN CÙNG MINHSTUDY 🗣️' : 'ĐI HỌC NGAY 🚀',
+            onAction: () => {
+              closeModal();
+              currentTab = isAiSt ? 'ai_photo' : isTalkSt ? 'talk' : 'learn';
+              render();
+            },
+          });
+        }
+      });
+    });
+    return;
+  }
+
+  document.getElementById('btn-edit-profile').addEventListener('click', openEditProfileModal);
+
+  appRoot.querySelectorAll('[data-pick-persona]').forEach((card) => {
+    card.addEventListener('click', () => {
+      const id = card.dataset.pickPersona;
+      state.settings.voicePersona = id;
+      sound.setConfig(state.settings);
+      saveState(state);
+      sound.playMatch();
+      sound.previewPersona(id);
+      renderProfileTab();
+    });
+  });
+
+  appRoot.querySelectorAll('[data-preview-persona]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      sound.previewPersona(btn.dataset.previewPersona);
+    });
+  });
+
+  document.getElementById('toggle-vi-voice')?.addEventListener('change', (e) => {
+    state.settings.viVoiceEnabled = e.target.checked;
+    sound.setConfig(state.settings);
+    saveState(state);
+    if (e.target.checked) {
+      sound.speakVi('Xin chào bé yêu! MinhStudy sẽ đọc Tiếng Việt cùng bé nhé!');
+    }
+  });
+  document.getElementById('btn-profile-gemini-key').addEventListener('click', () => {
+    sound.playTap();
+    openGeminiKeyModal();
+  });
+
+  document.getElementById('toggle-sfx').addEventListener('change', (e) => {
+    state.settings.sfxEnabled = e.target.checked;
+    sound.setConfig(state.settings);
+    saveState(state);
+    if (state.settings.sfxEnabled) sound.playCorrect();
+  });
+
+  document.getElementById('toggle-slow-voice').addEventListener('change', (e) => {
+    state.settings.voiceRate = e.target.checked ? 0.72 : 0.88;
+    sound.setConfig(state.settings);
+    saveState(state);
+    sound.speak('Hello! Welcome to MinhStudy!');
+  });
+
+  document.getElementById('toggle-unlock-all').addEventListener('change', (e) => {
+    state.settings.unlockAllMode = e.target.checked;
+    saveState(state);
+    sound.playMatch();
+  });
+
+  document.getElementById('btn-pwa-guide').addEventListener('click', async () => {
+    sound.playTap();
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      return;
+    }
+    openPwaGuideModal();
+  });
+
+  document.getElementById('btn-reset-progress').addEventListener('click', () => {
+    sound.playTap();
+    modalOverlay.classList.remove('hidden');
+    modalOverlay.innerHTML = `
+      <div class="modal-sheet">
+        <div class="modal-emoji">🔄</div>
+        <h3 class="modal-title">Đặt lại từ đầu?</h3>
+        <p class="modal-body">Toàn bộ điểm XP, bài đã học và Sticker của bé sẽ trở về ban đầu. Ba mẹ có chắc chắn không?</p>
+        <div class="modal-actions">
+          <button class="btn-3d btn-coral btn-block" id="confirm-reset">ĐẶT LẠI NGAY</button>
+          <button class="btn-3d btn-ghost btn-block" id="cancel-reset">HỦY BỎ</button>
+        </div>
+      </div>
+    `;
+    document.getElementById('confirm-reset').addEventListener('click', () => {
+      state = resetState();
+      sound.setConfig(state.settings);
+      closeModal();
+      currentTab = 'learn';
+      render();
+    });
+    document.getElementById('cancel-reset').addEventListener('click', closeModal);
+  });
+}
+
+function openVoicePickerModal() {
+  const currentId = state.settings.voicePersona || 'baby_girl';
+  modalOverlay.classList.remove('hidden');
+  modalOverlay.innerHTML = `
+    <div class="modal-sheet">
+      <h3 class="modal-title">🎙️ Chọn giọng Miền Nam</h3>
+      <div class="voice-persona-grid" style="margin-top:10px">
+        ${VOICE_PERSONAS.map((vp) => {
+          const active = currentId === vp.id;
+          return `
+            <div
+              class="voice-persona-card ${active ? 'selected' : ''}"
+              data-modal-persona="${vp.id}"
+              style="--vp-bg:${vp.bg}; --vp-color:${vp.color}"
+            >
+              <div class="vp-top">
+                <span class="vp-emoji">${vp.emoji}</span>
+                <button type="button" class="vp-preview-btn" data-modal-preview="${vp.id}">🔊</button>
+              </div>
+              <strong>${escapeHtml(vp.name)}</strong>
+            </div>
+          `;
+        }).join('')}
+      </div>
+      <div class="setting-row" style="margin:12px 0 14px">
+        <strong>🇻🇳 Đọc lời khen Tiếng Việt</strong>
+        <label class="switch">
+          <input type="checkbox" id="modal-toggle-vi-voice" ${state.settings.viVoiceEnabled !== false ? 'checked' : ''} />
+          <span class="slider"></span>
+        </label>
+      </div>
+      <button class="btn-3d btn-green btn-block" id="btn-close-voice-modal">XONG ✓</button>
+    </div>
+  `;
+
+  modalOverlay.querySelectorAll('[data-modal-persona]').forEach((card) => {
+    card.addEventListener('click', () => {
+      const id = card.dataset.modalPersona;
+      state.settings.voicePersona = id;
+      sound.setConfig(state.settings);
+      saveState(state);
+      sound.previewPersona(id);
+      modalOverlay.querySelectorAll('[data-modal-persona]').forEach((c) =>
+        c.classList.toggle('selected', c.dataset.modalPersona === id)
+      );
+    });
+  });
+
+  modalOverlay.querySelectorAll('[data-modal-preview]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      sound.previewPersona(btn.dataset.modalPreview);
+    });
+  });
+
+  document.getElementById('modal-toggle-vi-voice')?.addEventListener('change', (e) => {
+    state.settings.viVoiceEnabled = e.target.checked;
+    sound.setConfig(state.settings);
+    saveState(state);
+  });
+
+  document.getElementById('btn-close-voice-modal').addEventListener('click', () => {
+    closeModal();
+    render();
+  });
+}
+
+function openEditProfileModal() {
+  let tempAvatar = state.avatarId;
+  modalOverlay.classList.remove('hidden');
+  modalOverlay.innerHTML = `
+    <div class="modal-sheet">
+      <h3 class="modal-title">✏️ Chỉnh sửa hồ sơ bé</h3>
+      <label class="field-label" for="edit-kid-name">Tên của bé:</label>
+      <input id="edit-kid-name" class="kid-input" type="text" maxlength="20" value="${escapeHtml(state.kidName)}" />
+      <div class="field-label" style="margin-top:12px;">Chọn hình đại diện:</div>
+      <div class="avatar-grid">
+        ${AVATARS.map(
+          (av) => `
+          <button type="button" class="avatar-choice ${av.id === tempAvatar ? 'selected' : ''}" data-edit-av="${av.id}" style="--av-bg:${av.bg}">
+            <span class="avatar-choice-media">${renderAvatarContent(av, 'avatar-choice-photo')}</span>
+            <span class="avatar-choice-name">${av.label}</span>
+          </button>
+        `
+        ).join('')}
+      </div>
+      <div class="modal-actions" style="margin-top:16px">
+        <button class="btn-3d btn-green btn-block" id="save-profile-btn">LƯU THAY ĐỔI ✓</button>
+        <button class="btn-3d btn-ghost btn-block" id="cancel-profile-btn">ĐÓNG</button>
+      </div>
+    </div>
+  `;
+  modalOverlay.querySelectorAll('[data-edit-av]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      sound.playTap();
+      tempAvatar = btn.dataset.editAv;
+      modalOverlay.querySelectorAll('[data-edit-av]').forEach((b) =>
+        b.classList.toggle('selected', b.dataset.editAv === tempAvatar)
+      );
+    });
+  });
+  document.getElementById('save-profile-btn').addEventListener('click', () => {
+    const val = document.getElementById('edit-kid-name').value.trim();
+    state.kidName = val || 'Bé Yêu';
+    state.avatarId = tempAvatar;
+    saveState(state);
+    sound.playCorrect();
+    closeModal();
+    render();
+  });
+  document.getElementById('cancel-profile-btn').addEventListener('click', closeModal);
+}
+
+function openPwaGuideModal() {
+  modalOverlay.classList.remove('hidden');
+  modalOverlay.innerHTML = `
+    <div class="modal-sheet">
+      <div class="modal-emoji">📱</div>
+      <h3 class="modal-title">Mở MinhStudy như App thực thụ!</h3>
+      <div class="pwa-steps">
+        <div class="pwa-step">
+          <strong>🍎 Trên iPhone / iPad (Safari):</strong>
+          <p>1. Nhấn nút <strong>Chia sẻ (⬆️)</strong> ở thanh dưới cùng.</p>
+          <p>2. Chọn <strong>"Thêm vào MH chính" (Add to Home Screen)</strong> → Nhấn <strong>Thêm</strong>.</p>
+        </div>
+        <div class="pwa-step">
+          <strong>🤖 Trên Android (Chrome):</strong>
+          <p>1. Nhấn dấu <strong>3 chấm (⋮)</strong> ở góc trên bên phải.</p>
+          <p>2. Chọn <strong>"Thêm vào màn hình chính"</strong> hoặc <strong>"Cài đặt ứng dụng"</strong>.</p>
+        </div>
+        <p class="pwa-note">✨ Bé cũng có thể học trực tiếp trên trình duyệt web luôn mà không cần cài đặt gì cả!</p>
+      </div>
+      <button class="btn-3d btn-green btn-block" id="close-pwa-guide">TUYỆT VỜI, ĐÃ HIỂU! 👍</button>
+    </div>
+  `;
+  document.getElementById('close-pwa-guide').addEventListener('click', closeModal);
+}
+
+function showSimpleModal({ emoji, title, body, buttonText = 'ĐÓNG', onAction = null }) {
+  modalOverlay.classList.remove('hidden');
+  modalOverlay.innerHTML = `
+    <div class="modal-sheet">
+      <div class="modal-emoji">${emoji}</div>
+      <h3 class="modal-title">${escapeHtml(title)}</h3>
+      <div class="modal-body">${body}</div>
+      <div class="modal-actions">
+        <button class="btn-3d btn-green btn-block" id="simple-modal-ok">${escapeHtml(buttonText)}</button>
+      </div>
+    </div>
+  `;
+  document.getElementById('simple-modal-ok').addEventListener('click', () => {
+    if (onAction) onAction();
+    else closeModal();
+  });
+}
+
+function closeModal() {
+  modalOverlay.classList.add('hidden');
+  modalOverlay.innerHTML = '';
+}
+
+modalOverlay.addEventListener('click', (e) => {
+  if (e.target === modalOverlay) closeModal();
+});
+
+// ============================================================
+// 7. Interactive Lesson Player (Supports Standard & AI Photo Lessons)
+// ============================================================
+function startLesson(lessonId) {
+  const lesson = getLessonById(lessonId);
+  if (!lesson) return;
+  startCustomLesson(lesson);
+}
+
+function startCustomLesson(lesson) {
+  const exercises = buildLessonExercises(lesson);
+  const wordMap = { ...WORDS, ...(lesson.customWords || {}) };
+
+  session = {
+    lesson,
+    wordMap,
+    exercises,
+    index: 0,
+    initialCount: exercises.length,
+    totalGraded: 0,
+    correctGraded: 0,
+    selectedOption: null,
+    checked: false,
+    matchLeft: [],
+    matchRight: [],
+    selectedLeft: null,
+    selectedRight: null,
+    matchedIds: new Set(),
+    bankPool: [],
+    bankSelected: [],
+    speakDone: false,
+  };
+
+  lessonOverlay.classList.remove('hidden');
+  sound.prefetchEnglish(lesson.wordIds.map((id) => wordMap[id]?.en).filter(Boolean));
+  renderLessonExercise();
+}
+
+function exitLesson() {
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  session = null;
+  lessonOverlay.classList.add('hidden');
+  lessonOverlay.innerHTML = '';
+  render();
+}
+
+function renderLessonExercise() {
+  if (!session) return;
+  if (session.index >= session.exercises.length) {
+    renderLessonComplete();
+    return;
+  }
+
+  const ex = session.exercises[session.index];
+  session.selectedOption = null;
+  session.checked = false;
+
+  const pct = Math.round((session.index / session.exercises.length) * 100);
+  const isAi = Boolean(session.lesson.isAiLesson && session.lesson.photoUrl);
+
+  const aiPhotoBannerHtml = isAi
+    ? `
+      <div class="lesson-photo-ref">
+        <img src="${session.lesson.photoUrl}" alt="Ảnh bài học" />
+        <div>
+          <span class="lpr-tag">📸 Bài học AI • ${escapeHtml(session.lesson.levelIcon || '✨')} ${escapeHtml(session.lesson.levelLabel || '')}</span>
+          <strong>${escapeHtml(session.lesson.title)}</strong>
+        </div>
+      </div>
+    `
+    : '';
+
+  let bodyHtml = '';
+  let footerHtml = '';
+
+  // --- Exercise Type 1: Intro New Word Flashcard ---
+  if (ex.type === 'intro') {
+    const word = getSessionWord(ex.wordId);
+    bodyHtml = `
+      <h2 class="ex-heading ex-heading--center ex-heading--svg">Từ mới ${SVG_ICONS.sparkle}</h2>
+      <div class="intro-flashcard" id="intro-card">
+        ${renderWordVisual(word, 'xl')}
+        <div class="intro-word-en">${escapeHtml(word.en)}</div>
+        <div class="intro-word-vi">${escapeHtml(word.vi)}</div>
+        <div class="intro-audio-row">
+          <button class="btn-audio-big" id="btn-play-normal">
+            ${SVG_ICONS.speaker}<span>Nghe</span>
+          </button>
+          <button class="btn-audio-slow" id="btn-play-slow" title="Nghe chậm">
+            ${SVG_ICONS.slow}<span>Chậm</span>
+          </button>
+        </div>
+      </div>
+    `;
+    footerHtml = `
+      <button class="btn-3d btn-green btn-lg btn-block btn-with-svg" id="btn-intro-next">
+        <span>TIẾP TỤC</span> ${SVG_ICONS.arrowRight}
+      </button>
+    `;
+  }
+
+  // --- Exercise Type 2: Listen & Pick Picture ---
+  else if (ex.type === 'listen_pic') {
+    const target = getSessionWord(ex.wordId);
+    bodyHtml = `
+      <h2 class="ex-heading ex-heading--center ex-heading--svg">Nghe và chọn hình ${SVG_ICONS.headphones}</h2>
+      <div class="listen-speaker-stage">
+        <button class="big-speaker-orb" id="btn-play-normal" aria-label="Nghe">
+          <span class="speaker-icon">${SVG_ICONS.speaker}</span>
+          <span class="speaker-wave"></span>
+        </button>
+        <button class="slow-turtle-pill" id="btn-play-slow">${SVG_ICONS.slow}<span>Chậm</span></button>
+      </div>
+      <div class="pic-options-grid">
+        ${ex.optionIds
+          .map((id) => {
+            const w = getSessionWord(id);
+            return `
+            <button class="pic-option-card ${w.photo ? 'pic-option-card--photo' : ''}" data-opt-id="${id}">
+              ${renderWordVisual(w, 'md')}
+              <span class="pic-option-vi">${escapeHtml(w.vi)}</span>
+            </button>
+          `;
+          })
+          .join('')}
+      </div>
+    `;
+    footerHtml = `
+      <button class="btn-3d btn-green btn-lg btn-block btn-with-svg" id="btn-check-answer" disabled>
+        <span>KIỂM TRA</span> ${SVG_ICONS.sparkle}
+      </button>
+    `;
+    setTimeout(() => sound.speak(target.en), 220);
+  }
+
+  // --- Exercise Type 3: Picture -> Pick English Word ---
+  else if (ex.type === 'pic_to_word') {
+    const target = getSessionWord(ex.wordId);
+    bodyHtml = `
+      <h2 class="ex-heading ex-heading--center ex-heading--svg">Chọn từ đúng ${SVG_ICONS.sparkle}</h2>
+      <div class="prompt-visual-box">
+        ${renderWordVisual(target, 'lg')}
+        <div class="prompt-vi-label">${escapeHtml(target.vi)}</div>
+      </div>
+      <div class="word-options-grid">
+        ${ex.optionIds
+          .map((id) => {
+            const w = getSessionWord(id);
+            return `
+            <button class="word-option-btn" data-opt-id="${id}" data-speak-en="${escapeHtml(w.en)}">
+              <span class="word-opt-en">${escapeHtml(w.en)}</span>
+            </button>
+          `;
+          })
+          .join('')}
+      </div>
+    `;
+    footerHtml = `
+      <button class="btn-3d btn-green btn-lg btn-block btn-with-svg" id="btn-check-answer" disabled>
+        <span>KIỂM TRA</span> ${SVG_ICONS.sparkle}
+      </button>
+    `;
+  }
+
+  // --- Exercise Type 4: Word -> Pick Picture ---
+  else if (ex.type === 'word_to_pic') {
+    const target = getSessionWord(ex.wordId);
+    bodyHtml = `
+      <h2 class="ex-heading ex-heading--center ex-heading--svg">Chọn hình đúng ${SVG_ICONS.sparkle}</h2>
+      <div class="word-prompt-banner" id="btn-play-normal">
+        <span class="wp-speaker">${SVG_ICONS.speaker}</span>
+        <div class="wp-en">${escapeHtml(target.en)}</div>
+      </div>
+      <div class="pic-options-grid">
+        ${ex.optionIds
+          .map((id) => {
+            const w = getSessionWord(id);
+            return `
+            <button class="pic-option-card ${w.photo ? 'pic-option-card--photo' : ''}" data-opt-id="${id}">
+              ${renderWordVisual(w, 'md')}
+              <span class="pic-option-vi">${escapeHtml(w.vi)}</span>
+            </button>
+          `;
+          })
+          .join('')}
+      </div>
+    `;
+    footerHtml = `
+      <button class="btn-3d btn-green btn-lg btn-block btn-with-svg" id="btn-check-answer" disabled>
+        <span>KIỂM TRA</span> ${SVG_ICONS.sparkle}
+      </button>
+    `;
+    setTimeout(() => sound.speak(target.en), 220);
+  }
+
+  // --- Exercise Type 5: Match Pairs ---
+  else if (ex.type === 'match_pairs') {
+    session.matchLeft = shuffle(ex.wordIds);
+    session.matchRight = shuffle(ex.wordIds);
+    session.selectedLeft = null;
+    session.selectedRight = null;
+    session.matchedIds = new Set();
+
+    bodyHtml = `
+      <h2 class="ex-heading ex-heading--center ex-heading--svg">Nối cặp giống nhau ${SVG_ICONS.sparkle}</h2>
+      <div class="match-columns">
+        <div class="match-col" id="match-col-left">
+          ${session.matchLeft
+            .map((id) => {
+              const w = getSessionWord(id);
+              return `
+              <button class="match-tile match-tile--en" data-match-left="${id}">
+                <span class="match-speaker-ico">${SVG_ICONS.speaker}</span>
+                <strong>${escapeHtml(w.en)}</strong>
+              </button>
+            `;
+            })
+            .join('')}
+        </div>
+        <div class="match-col" id="match-col-right">
+          ${session.matchRight
+            .map((id) => {
+              const w = getSessionWord(id);
+              const thumbHtml = w.photo
+                ? `<img src="${w.photo}" alt="${escapeHtml(w.en)}" class="match-photo-thumb" loading="lazy" />`
+                : w.swatch
+                ? `<span class="mini-swatch" style="background:${w.swatch}; ${w.swatchBorder ? `border:2px solid ${w.swatchBorder}` : ''}"></span>`
+                : `<span class="match-emoji">${w.emoji}</span>`;
+              return `
+              <button class="match-tile match-tile--vi" data-match-right="${id}">
+                ${thumbHtml}
+                <span>${escapeHtml(w.vi)}</span>
+              </button>
+            `;
+            })
+            .join('')}
+        </div>
+      </div>
+    `;
+    footerHtml = `
+      <div class="match-hint-bar" id="match-status-bar">Nối ${ex.wordIds.length} cặp nhé! ✨</div>
+    `;
+  }
+
+  // --- Exercise Type 6: Word Bank Sentence Builder ---
+  else if (ex.type === 'word_bank') {
+    const phrase = ex.phrase;
+    session.bankPool = shuffle([
+      ...phrase.tokens.map((t, idx) => ({ id: `t_${idx}`, text: t })),
+      ...(phrase.distractors || []).map((t, idx) => ({ id: `d_${idx}`, text: t })),
+    ]);
+    session.bankSelected = [];
+
+    bodyHtml = `
+      <h2 class="ex-heading ex-heading--center ex-heading--svg">Ghép câu ${SVG_ICONS.sparkle}</h2>
+      <div class="phrase-prompt-card">
+        <span class="phrase-emoji">${phrase.emoji || '✨'}</span>
+        <div>
+          <div class="phrase-vi-ask">“${escapeHtml(phrase.vi)}”</div>
+          <button class="phrase-hint-audio" id="btn-play-normal">${SVG_ICONS.speaker}<span>Nghe</span></button>
+        </div>
+      </div>
+
+      <div class="answer-tray" id="answer-tray">
+        <span class="tray-placeholder">Chạm từ bên dưới...</span>
+      </div>
+
+      <div class="word-bank-pool" id="word-bank-pool">
+        ${session.bankPool
+          .map(
+            (item) => `
+          <button class="bank-chip" data-chip-id="${item.id}">${escapeHtml(item.text)}</button>
+        `
+          )
+          .join('')}
+      </div>
+    `;
+    footerHtml = `
+      <button class="btn-3d btn-green btn-lg btn-block btn-with-svg" id="btn-check-answer" disabled>
+        <span>KIỂM TRA</span> ${SVG_ICONS.sparkle}
+      </button>
+    `;
+    setTimeout(() => sound.speak(phrase.tokens.join(' ')), 240);
+  }
+
+  // --- Exercise Type 7: Speak Along Practice ---
+  else if (ex.type === 'speak') {
+    const word = getSessionWord(ex.wordId);
+    session.speakDone = false;
+    const hasSpeechRec =
+      Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
+
+    bodyHtml = `
+      <h2 class="ex-heading ex-heading--center ex-heading--svg">Đọc to cùng MinhStudy ${SVG_ICONS.mic}</h2>
+      <div class="speak-card">
+        ${renderWordVisual(word, 'lg')}
+        <div class="intro-word-en">${escapeHtml(word.en)}</div>
+        <div class="intro-word-vi">${escapeHtml(word.vi)}</div>
+        <button class="slow-turtle-pill" id="btn-play-normal" style="margin-top:8px">${SVG_ICONS.speaker}<span>Nghe mẫu</span></button>
+      </div>
+      <div class="speak-mic-area">
+        ${
+          hasSpeechRec
+            ? `<button class="mic-orb-btn btn-hold-mic" id="btn-mic-record" type="button">
+                 <span class="mic-icon">${SVG_ICONS.mic}</span>
+                 <span id="mic-label">Giữ để đọc</span>
+               </button>`
+            : ''
+        }
+        <button class="btn-3d btn-blue btn-block btn-with-svg" id="btn-speak-manual" style="margin-top:10px">
+          ${SVG_ICONS.sparkle}<span>BÉ ĐÃ ĐỌC RỒI!</span>
+        </button>
+        <div class="speak-feedback-note" id="speak-status"></div>
+      </div>
+    `;
+    footerHtml = `
+      <button class="btn-3d btn-ghost btn-block" id="btn-speak-skip">Bỏ qua</button>
+    `;
+    setTimeout(() => sound.speak(word.en), 220);
+  }
+
+  lessonOverlay.innerHTML = `
+    <div class="lesson-shell">
+      <div class="lesson-topbar">
+        <button class="lesson-close-btn" id="btn-lesson-exit" aria-label="Thoát bài học">✕</button>
+        <div class="lesson-progress-track">
+          <div class="lesson-progress-fill" style="width:${Math.max(8, pct)}%">
+            <span class="progress-shine"></span>
+          </div>
+        </div>
+        <div class="lesson-hearts">${SVG_ICONS.heart}</div>
+      </div>
+
+      <div class="lesson-body">
+        ${aiPhotoBannerHtml}
+        ${bodyHtml}
+      </div>
+
+      <div class="lesson-footer" id="lesson-footer">
+        ${footerHtml}
+      </div>
+
+      <div class="feedback-drawer hidden" id="feedback-drawer"></div>
+    </div>
+  `;
+
+  bindExerciseEvents(ex);
+}
+
+function bindExerciseEvents(ex) {
+  document.getElementById('btn-lesson-exit').addEventListener('click', () => {
+    sound.playTap();
+    exitLesson();
+  });
+
+  const playNormal = document.getElementById('btn-play-normal');
+  const playSlow = document.getElementById('btn-play-slow');
+  if (playNormal) {
+    playNormal.addEventListener('click', () => {
+      const text = ex.wordId ? getSessionWord(ex.wordId).en : ex.phrase.tokens.join(' ');
+      playNormal.classList.add('speaking');
+      sound.speak(text, { onEnd: () => playNormal.classList.remove('speaking') });
+    });
+  }
+  if (playSlow && ex.wordId) {
+    playSlow.addEventListener('click', () => {
+      sound.speak(getSessionWord(ex.wordId).en, { slow: true });
+    });
+  }
+
+  if (ex.type === 'intro') {
+    const word = getSessionWord(ex.wordId);
+    setTimeout(() => sound.speak(word.en), 220);
+    document.getElementById('intro-card')?.addEventListener('click', (e) => {
+      if (e.target.closest('button')) return;
+      sound.speak(word.en);
+    });
+    document.getElementById('btn-intro-next').addEventListener('click', () => {
+      sound.playCorrect();
+      session.index++;
+      renderLessonExercise();
+    });
+  }
+
+  if (ex.type === 'listen_pic' || ex.type === 'pic_to_word' || ex.type === 'word_to_pic') {
+    const checkBtn = document.getElementById('btn-check-answer');
+    lessonOverlay.querySelectorAll('[data-opt-id]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (session.checked) return;
+        sound.playTap();
+        session.selectedOption = btn.dataset.optId;
+        if (btn.dataset.speakEn) {
+          sound.speak(btn.dataset.speakEn);
+        }
+        lessonOverlay.querySelectorAll('[data-opt-id]').forEach((b) =>
+          b.classList.toggle('selected', b.dataset.optId === session.selectedOption)
+        );
+        checkBtn.disabled = false;
+      });
+    });
+
+    checkBtn.addEventListener('click', () => {
+      if (!session.selectedOption || session.checked) return;
+      session.checked = true;
+      session.totalGraded++;
+      const isCorrect = session.selectedOption === ex.wordId;
+      const target = getSessionWord(ex.wordId);
+
+      lessonOverlay.querySelectorAll('[data-opt-id]').forEach((b) => {
+        if (b.dataset.optId === ex.wordId) b.classList.add('correct');
+        else if (b.dataset.optId === session.selectedOption && !isCorrect) b.classList.add('wrong');
+      });
+
+      if (isCorrect) {
+        session.correctGraded++;
+        sound.playCorrect();
+        setTimeout(() => sound.speak(target.en), 250);
+        showFeedbackDrawer({
+          correct: true,
+          title: PRAISE_MESSAGES[Math.floor(Math.random() * PRAISE_MESSAGES.length)],
+          detail: `${target.en} (${target.phonetic}) = ${target.vi}`,
+        });
+      } else {
+        sound.playWrong();
+        if (!ex._retried) {
+          session.exercises.push({ ...ex, _retried: true });
+        }
+        showFeedbackDrawer({
+          correct: false,
+          title: ENCOURAGE_MESSAGES[Math.floor(Math.random() * ENCOURAGE_MESSAGES.length)],
+          detail: `Đáp án đúng là: ${target.en} (${target.vi})`,
+        });
+      }
+    });
+  }
+
+  if (ex.type === 'match_pairs') {
+    const tryMatch = () => {
+      if (!session.selectedLeft || !session.selectedRight) return;
+      const leftId = session.selectedLeft;
+      const rightId = session.selectedRight;
+      const leftBtn = lessonOverlay.querySelector(`[data-match-left="${leftId}"]`);
+      const rightBtn = lessonOverlay.querySelector(`[data-match-right="${rightId}"]`);
+
+      if (leftId === rightId) {
+        sound.playMatch();
+        session.matchedIds.add(leftId);
+        leftBtn.classList.remove('selected');
+        rightBtn.classList.remove('selected');
+        leftBtn.classList.add('matched');
+        rightBtn.classList.add('matched');
+        leftBtn.disabled = true;
+        rightBtn.disabled = true;
+        session.selectedLeft = null;
+        session.selectedRight = null;
+
+        const remaining = ex.wordIds.length - session.matchedIds.size;
+        const bar = document.getElementById('match-status-bar');
+        if (remaining > 0) {
+          bar.textContent = `🎉 Giỏi quá! Còn ${remaining} cặp nữa thôi!`;
+        } else {
+          session.totalGraded++;
+          session.correctGraded++;
+          sound.playCorrect();
+          showFeedbackDrawer({
+            correct: true,
+            title: 'Bé nối đúng hết tất cả rồi! 🧩🌟',
+            detail: 'Trí nhớ của bé siêu đỉnh luôn!',
+          });
+        }
+      } else {
+        sound.playWrong();
+        leftBtn.classList.add('wrong-shake');
+        rightBtn.classList.add('wrong-shake');
+        setTimeout(() => {
+          leftBtn.classList.remove('wrong-shake', 'selected');
+          rightBtn.classList.remove('wrong-shake', 'selected');
+        }, 420);
+        session.selectedLeft = null;
+        session.selectedRight = null;
+      }
+    };
+
+    lessonOverlay.querySelectorAll('[data-match-left]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.matchLeft;
+        if (session.matchedIds.has(id)) return;
+        sound.speak(getSessionWord(id).en);
+        session.selectedLeft = id;
+        lessonOverlay.querySelectorAll('[data-match-left]').forEach((b) =>
+          b.classList.toggle('selected', b.dataset.matchLeft === id)
+        );
+        tryMatch();
+      });
+    });
+
+    lessonOverlay.querySelectorAll('[data-match-right]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.matchRight;
+        if (session.matchedIds.has(id)) return;
+        sound.playTap();
+        session.selectedRight = id;
+        lessonOverlay.querySelectorAll('[data-match-right]').forEach((b) =>
+          b.classList.toggle('selected', b.dataset.matchRight === id)
+        );
+        tryMatch();
+      });
+    });
+  }
+
+  if (ex.type === 'word_bank') {
+    const tray = document.getElementById('answer-tray');
+    const pool = document.getElementById('word-bank-pool');
+    const checkBtn = document.getElementById('btn-check-answer');
+
+    const renderTray = () => {
+      if (session.bankSelected.length === 0) {
+        tray.innerHTML = `<span class="tray-placeholder">Chạm vào các từ bên dưới để ghép câu...</span>`;
+        checkBtn.disabled = true;
+      } else {
+        tray.innerHTML = session.bankSelected
+          .map(
+            (item) =>
+              `<button class="bank-chip bank-chip--tray" data-remove-id="${item.id}">${escapeHtml(item.text)}</button>`
+          )
+          .join('');
+        checkBtn.disabled = false;
+        tray.querySelectorAll('[data-remove-id]').forEach((b) => {
+          b.addEventListener('click', () => {
+            if (session.checked) return;
+            sound.playTap();
+            const id = b.dataset.removeId;
+            session.bankSelected = session.bankSelected.filter((i) => i.id !== id);
+            pool.querySelector(`[data-chip-id="${id}"]`)?.classList.remove('used');
+            renderTray();
+          });
+        });
+      }
+    };
+
+    pool.querySelectorAll('[data-chip-id]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (session.checked || btn.classList.contains('used')) return;
+        const item = session.bankPool.find((i) => i.id === btn.dataset.chipId);
+        if (!item) return;
+        sound.speak(item.text);
+        btn.classList.add('used');
+        session.bankSelected.push(item);
+        renderTray();
+      });
+    });
+
+    checkBtn.addEventListener('click', () => {
+      if (session.checked || session.bankSelected.length === 0) return;
+      session.checked = true;
+      session.totalGraded++;
+      const built = session.bankSelected.map((i) => i.text).join(' ');
+      const target = ex.phrase.tokens.join(' ');
+      const isCorrect = built.toLowerCase() === target.toLowerCase();
+
+      if (isCorrect) {
+        session.correctGraded++;
+        sound.playCorrect();
+        setTimeout(() => sound.speak(target), 240);
+        showFeedbackDrawer({
+          correct: true,
+          title: 'Bé ghép câu chuẩn quá đi! 🧱🎉',
+          detail: `${target} — ${ex.phrase.vi}`,
+        });
+      } else {
+        sound.playWrong();
+        if (!ex._retried) session.exercises.push({ ...ex, _retried: true });
+        showFeedbackDrawer({
+          correct: false,
+          title: 'Sắp đúng rồi bé ơi! Xem câu chuẩn nhé 💪',
+          detail: `Câu đúng là: ${target}`,
+        });
+      }
+    });
+  }
+
+  if (ex.type === 'speak') {
+    const word = getSessionWord(ex.wordId);
+    const finishSpeak = (msg) => {
+      if (session.speakDone) return;
+      session.speakDone = true;
+      session.totalGraded++;
+      session.correctGraded++;
+      sound.playCorrect();
+      showFeedbackDrawer({
+        correct: true,
+        title: msg || 'Bé phát âm to và rõ lắm! 🎤🌟',
+        detail: `${word.en} (${word.phonetic}) — ${word.vi}`,
+      });
+    };
+
+    document.getElementById('btn-speak-manual')?.addEventListener('click', () => {
+      finishSpeak('Hoan hô bé đã tự tin đọc to! 🌟');
+    });
+
+    document.getElementById('btn-speak-skip')?.addEventListener('click', () => {
+      sound.playTap();
+      session.index++;
+      renderLessonExercise();
+    });
+
+    const micBtn = document.getElementById('btn-mic-record');
+    if (micBtn) {
+      let lessonHolding = false;
+      let lessonRec = null;
+      let lessonFinal = '';
+      let lessonInterim = '';
+      let lessonFatal = false;
+      let holdStart = 0;
+
+      const statusEl = document.getElementById('speak-status');
+      const labelEl = document.getElementById('mic-label');
+
+      const launchLessonRec = () => {
+        if (!lessonHolding || session?.speakDone) return;
+        const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRec) {
+          finishSpeak();
+          return;
+        }
+        try {
+          const rec = new SpeechRec();
+          rec.lang = 'en-US';
+          rec.continuous = true;
+          rec.interimResults = true;
+          rec.maxAlternatives = 3;
+          lessonRec = rec;
+
+          rec.onresult = (event) => {
+            let seg = '';
+            for (let i = 0; i < event.results.length; i++) {
+              const alts = Array.from(event.results[i]).map((r) => r.transcript).join(' ');
+              seg += ` ${alts}`;
+            }
+            lessonInterim = seg.trim();
+            const firstBest = event.results[event.results.length - 1]?.[0]?.transcript || '';
+            if (firstBest && statusEl) {
+              statusEl.textContent = `🎙️ Nghe thấy: "${firstBest}"`;
+            }
+          };
+
+          rec.onerror = (event) => {
+            const errCode = event?.error || '';
+            if ((errCode === 'no-speech' || errCode === 'aborted') && lessonHolding) return;
+            lessonFatal = true;
+            lessonHolding = false;
+            lessonRec = null;
+            micBtn.classList.remove('recording', 'is-holding');
+            if (labelEl) labelEl.textContent = 'Giữ để đọc';
+            if (statusEl) {
+              statusEl.textContent = 'Không sao đâu! Bé hãy đọc to rồi bấm nút xanh "Bé đã đọc rồi" nhé 🐥';
+            }
+          };
+
+          rec.onend = () => {
+            if (lessonRec === rec) lessonRec = null;
+            if (lessonFatal || session?.speakDone) return;
+            if (lessonInterim) {
+              lessonFinal = `${lessonFinal} ${lessonInterim}`.trim();
+              lessonInterim = '';
+            }
+            if (lessonHolding) {
+              setTimeout(() => {
+                if (lessonHolding) launchLessonRec();
+              }, 60);
+              return;
+            }
+            micBtn.classList.remove('recording', 'is-holding');
+            if (labelEl) labelEl.textContent = 'Giữ để đọc';
+            const said = lessonFinal.toLowerCase().trim();
+            const targetClean = word.en.toLowerCase();
+            if (!said) {
+              if (statusEl) {
+                statusEl.textContent =
+                  Date.now() - holdStart < 350
+                    ? `🎙️ Bé hãy GIỮ CHẶT nút và đọc "${word.en}" rồi mới thả tay nha!`
+                    : `🐥 MinhStudy chưa nghe rõ — bé giữ nút và đọc to "${word.en}" lại nhé!`;
+              }
+              return;
+            }
+            if (said.includes(targetClean) || targetClean.includes(said)) {
+              finishSpeak(`Xuất sắc! MinhStudy nghe rõ bé đọc "${word.en}"! 🎤🎉`);
+            } else {
+              if (statusEl) {
+                statusEl.textContent = `MinhStudy nghe thấy "${lessonFinal.trim()}". Bé giữ nút đọc lại "${word.en}" hoặc bấm nút xanh bên dưới nhé! 🐥`;
+              }
+              sound.speak(word.en, { slow: true });
+            }
+          };
+
+          rec.start();
+        } catch {
+          lessonFatal = true;
+          lessonHolding = false;
+          micBtn.classList.remove('recording', 'is-holding');
+          finishSpeak();
+        }
+      };
+
+      micBtn.addEventListener('contextmenu', (e) => e.preventDefault());
+      micBtn.addEventListener('pointerdown', (e) => {
+        if (e.button && e.button !== 0) return;
+        if (lessonHolding || session?.speakDone) return;
+        e.preventDefault();
+        try {
+          micBtn.setPointerCapture(e.pointerId);
+        } catch {}
+        sound.stopSpeech();
+        lessonHolding = true;
+        lessonFatal = false;
+        lessonFinal = '';
+        lessonInterim = '';
+        holdStart = Date.now();
+        micBtn.classList.add('recording', 'is-holding');
+        if (labelEl) labelEl.textContent = 'Đang nghe... Thả ra';
+        if (statusEl) statusEl.textContent = `Giữ nút và đọc to: "${word.en}" nhé!`;
+        launchLessonRec();
+      });
+
+      const releaseLessonMic = (e) => {
+        if (!lessonHolding) return;
+        e.preventDefault();
+        lessonHolding = false;
+        micBtn.classList.remove('recording', 'is-holding');
+        if (labelEl) labelEl.textContent = 'Giữ để đọc';
+        if (lessonRec) {
+          try {
+            lessonRec.stop();
+          } catch {}
+        }
+      };
+      micBtn.addEventListener('pointerup', releaseLessonMic);
+      micBtn.addEventListener('pointercancel', releaseLessonMic);
+      micBtn.addEventListener('lostpointercapture', releaseLessonMic);
+    }
+  }
+}
+
+function showFeedbackDrawer({ correct, title, detail }) {
+  const drawer = document.getElementById('feedback-drawer');
+  const footer = document.getElementById('lesson-footer');
+  if (footer) footer.classList.add('hidden');
+  drawer.classList.remove('hidden');
+  drawer.className = `feedback-drawer ${correct ? 'feedback-correct' : 'feedback-wrong'}`;
+  drawer.innerHTML = `
+    <div class="feedback-content">
+      <img src="${correct ? '/assets/images/minh-laugh.jpg' : '/assets/images/minh-think.jpg'}" alt="MinhStudy" class="feedback-avatar" />
+      <div>
+        <div class="feedback-title">${escapeHtml(title)}</div>
+        <div class="feedback-detail">${escapeHtml(detail)}</div>
+      </div>
+    </div>
+    <button class="btn-3d ${correct ? 'btn-green' : 'btn-coral'} btn-lg btn-block" id="btn-feedback-continue">
+      TIẾP TỤC 👉
+    </button>
+  `;
+  document.getElementById('btn-feedback-continue').addEventListener('click', () => {
+    sound.playTap();
+    session.index++;
+    renderLessonExercise();
+  });
+}
+
+function renderLessonComplete() {
+  const { lesson, totalGraded, correctGraded } = session;
+  const accuracy = totalGraded > 0 ? Math.round((correctGraded / totalGraded) * 100) : 100;
+  const stars = accuracy >= 85 ? 3 : accuracy >= 60 ? 2 : 1;
+
+  const prev = state.completedLessons[lesson.id];
+  const isFirstTime = !prev;
+  const earnedXp = isFirstTime ? lesson.xp : Math.round(lesson.xp * 0.5);
+
+  state.xp += earnedXp;
+  state.todayXp += earnedXp;
+  state.completedLessons[lesson.id] = {
+    stars: Math.max(stars, prev?.stars || 0),
+    bestAccuracy: Math.max(accuracy, prev?.bestAccuracy || 0),
+    count: (prev?.count || 0) + 1,
+  };
+
+  for (const wId of lesson.wordIds) {
+    if (WORDS[wId] && !state.learnedWordIds.includes(wId)) {
+      state.learnedWordIds.push(wId);
+    }
+  }
+
+  let newSticker = null;
+  if (lesson.stickerId && !state.unlockedStickers.includes(lesson.stickerId)) {
+    state.unlockedStickers.push(lesson.stickerId);
+    newSticker = STICKERS.find((s) => s.id === lesson.stickerId) || null;
+  }
+
+  saveState(state);
+  sound.playCelebration();
+  launchConfetti(3000);
+  setTimeout(() => sound.speak('Good job! Amazing!'), 450);
+
+  lessonOverlay.innerHTML = `
+    <div class="complete-screen">
+      <div class="complete-hero">
+        <img src="/assets/images/minh-jump.jpg" alt="MinhStudy chúc mừng bé" class="complete-mascot bounce-slow" />
+        <h1 class="complete-title">Hoàn thành bài học! 🎉</h1>
+        <p class="complete-sub">Bé <strong>${escapeHtml(state.kidName)}</strong> siêu giỏi luôn!</p>
+        <div class="complete-stars">${'⭐'.repeat(stars)}</div>
+      </div>
+
+      <div class="complete-stats">
+        <div class="c-stat c-stat--xp">
+          <span>Điểm thưởng</span>
+          <strong>+${earnedXp} XP ⭐</strong>
+        </div>
+        <div class="c-stat c-stat--acc">
+          <span>Chính xác</span>
+          <strong>${accuracy}% 🎯</strong>
+        </div>
+      </div>
+
+      ${
+        newSticker
+          ? `
+        <div class="new-sticker-banner" style="background:${newSticker.color}">
+          <span class="ns-emoji">${newSticker.emoji}</span>
+          <div>
+            <div class="ns-tag">✨ STICKER MỚI ĐƯỢC MỞ KHÓA!</div>
+            <strong>${escapeHtml(newSticker.name)}</strong> (${escapeHtml(newSticker.en)})
+          </div>
+        </div>
+      `
+          : ''
+      }
+
+      <div class="complete-words-summary">
+        <div class="cw-title">Từ vựng bé vừa học:</div>
+        <div class="cw-pills">
+          ${lesson.wordIds
+            .map((id) => {
+              const w = getSessionWord(id);
+              if (!w) return '';
+              const ico = w.photo
+                ? `<img src="${w.photo}" alt="${escapeHtml(w.en)}" class="cw-pill-photo" />`
+                : `<span>${w.emoji}</span>`;
+              return `<button class="cw-pill" data-cw-speak="${escapeHtml(w.en)}">${ico} <span>${escapeHtml(w.en)}</span></button>`;
+            })
+            .join('')}
+        </div>
+      </div>
+
+      <button class="btn-3d btn-green btn-lg btn-block" id="btn-complete-home">
+        ${lesson.isAiLesson ? 'VỀ STUDIO ẢNH AI 📸' : 'VỀ LỘ TRÌNH HỌC 🏠'}
+      </button>
+    </div>
+  `;
+
+  lessonOverlay.querySelectorAll('[data-cw-speak]').forEach((btn) => {
+    btn.addEventListener('click', () => sound.speak(btn.dataset.cwSpeak));
+  });
+
+  document.getElementById('btn-complete-home').addEventListener('click', () => {
+    sound.playTap();
+    exitLesson();
+  });
+}
+
+// ============================================================
+// Bottom Nav Events & Boot
+// ============================================================
+window.addEventListener('blur', () => {
+  if (talkState.isHolding) releaseHoldTalkMic();
+});
+
+document.querySelectorAll('#bottom-nav .nav-item').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const tab = btn.dataset.tab;
+    if (tab === currentTab) return;
+    stopTalkMic();
+    sound.playTap();
+    currentTab = tab;
+    render();
+  });
+});
+
+render();

@@ -1,0 +1,40 @@
+{
+  "id": "https://minhstudy.com/",
+  "name": "MinhStudy — Học Tiếng Anh Vui Cùng Bé",
+  "short_name": "MinhStudy",
+  "description": "MinhStudy — Ứng dụng học Tiếng Anh thân thiện cho bé Việt Nam từ trình độ mới bắt đầu.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#E7F6FF",
+  "theme_color": "#58CC02",
+  "lang": "vi",
+  "categories": ["education", "kids"],
+  "icons": [
+    {
+      "src": "/assets/images/minh-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/images/minh-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/assets/images/minh-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/images/minh-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

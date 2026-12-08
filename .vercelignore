@@ -1,0 +1,6 @@
+.env
+.env.local
+.DS_Store
+server.js
+README.md
+DEPLOY.md

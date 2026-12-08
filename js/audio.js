@@ -1,0 +1,581 @@
+// ============================================================
+// MinhStudy Ultra-Fast Audio Engine (4-Layer Speed Optimization)
+// Layer 0: Static Pre-generated M4A Baby Packs (/assets/audio/en_girl & en_boy) -> ~10ms, 0 API quota, Offline!
+// Layer 1: RAM Decoded AudioBuffer Cache -> 0ms instant replay!
+// Layer 2: Persistent Browser Cache API (minhstudy-audio-v1) -> <10ms across reloads!
+// Layer 3: Vercel Edge CDN-cached GET /api/tts-en & /api/tts-vi (s-maxage=1yr)
+// Layer 4: Fast 1.8s timeout fallback -> browser SpeechSynthesis (never hangs!)
+// ============================================================
+
+export const VOICE_PERSONAS = [
+  {
+    id: 'baby_girl',
+    emoji: '👧',
+    name: 'Bé Gái Cute',
+    shortName: 'Bé Gái',
+    desc: 'Bé gái dễ thương (Ana Neural & Miền Nam)',
+    bg: '#FFE5F1',
+    color: '#E11D74',
+    staticPack: 'en_girl',
+    staticExt: 'mp3',
+    viStaticPack: 'vi_girl',
+    enServerVoice: 'Ana',
+    enBaseWpm: 136,
+    enPlaybackRate: 1.0,
+    enPitch: 1.52,
+    enRateFactor: 0.94,
+    viRateWpm: 126,
+    viPlaybackRate: 1.28,
+    viFallbackPitch: 1.48,
+    enPreferred: ['Samantha', 'Superstar', 'Karen', 'Google US English'],
+    gender: 'female',
+  },
+  {
+    id: 'teacher_female',
+    emoji: '👩‍🏫',
+    name: 'Cô Giáo',
+    shortName: 'Cô Giáo',
+    desc: 'Cô giáo Mỹ & Miền Nam dịu dàng',
+    bg: '#E8FAD8',
+    color: '#46A302',
+    staticPack: 'en_teacher',
+    staticExt: 'mp3',
+    viStaticPack: 'vi_nam',
+    enServerVoice: 'Jenny',
+    enBaseWpm: 144,
+    enPlaybackRate: 1.0,
+    enPitch: 1.04,
+    enRateFactor: 1.0,
+    viRateWpm: 162,
+    viPlaybackRate: 1.0,
+    viFallbackPitch: 1.02,
+    enPreferred: ['Samantha', 'Google US English', 'Karen', 'Moira'],
+    gender: 'female',
+  },
+];
+
+export function getVoicePersona(id) {
+  return VOICE_PERSONAS.find((p) => p.id === id) || VOICE_PERSONAS[0];
+}
+
+const AUDIO_CACHE_NAME = 'minhstudy-audio-v2';
+const NORTHERN_VI_BLOCKLIST = ['google tiếng việt', 'hoaimy', 'namminh', 'microsoft'];
+
+function slugifyEn(s) {
+  return String(s || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_|_$/g, '');
+}
+
+function slugifyVi(s) {
+  return String(s || '')
+    .replace(/[\p{Emoji_Presentation}\p{Extended_Pictographic}]/gu, ' ')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_|_$/g, '')
+    .slice(0, 72);
+}
+
+class SoundEngine {
+  constructor() {
+    this.ctx = null;
+    this.voices = [];
+    this.sfxEnabled = true;
+    this.voiceRate = 0.88;
+    this.voicePersona = 'baby_girl';
+    this.viVoiceEnabled = true;
+    this.geminiApiKey = '';
+    this._seqTimer = null;
+    this._activeSource = null;
+    this._activeAbort = null;
+    this._decodedCache = new Map();
+    this._inFlight = new Map();
+    this._staticSlugs = new Set();
+    this._staticViSlugs = new Set();
+    this._staticIndexLoaded = this._loadStaticAudioIndex();
+    this._initVoices();
+  }
+
+  async _loadStaticAudioIndex() {
+    try {
+      const [enRes, viRes] = await Promise.all([
+        fetch('/assets/audio/index.json').catch(() => null),
+        fetch('/assets/audio/vi_index.json').catch(() => null),
+      ]);
+      if (enRes?.ok) {
+        const list = await enRes.json();
+        if (Array.isArray(list)) list.forEach((s) => this._staticSlugs.add(s));
+      }
+      if (viRes?.ok) {
+        const viList = await viRes.json();
+        if (Array.isArray(viList)) viList.forEach((s) => this._staticViSlugs.add(s));
+      }
+    } catch {}
+  }
+
+  _initVoices() {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    const load = () => {
+      this.voices = window.speechSynthesis.getVoices() || [];
+    };
+    load();
+    window.speechSynthesis.onvoiceschanged = load;
+  }
+
+  _ensureCtx({ ignoreSfxMute = false } = {}) {
+    if (!ignoreSfxMute && !this.sfxEnabled) return null;
+    try {
+      if (!this.ctx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return null;
+        this.ctx = new AudioCtx();
+      }
+      if (this.ctx.state === 'suspended') {
+        this.ctx.resume();
+      }
+      return this.ctx;
+    } catch {
+      return null;
+    }
+  }
+
+  setConfig({ sfxEnabled, voiceRate, voicePersona, viVoiceEnabled, geminiApiKey } = {}) {
+    if (typeof sfxEnabled === 'boolean') this.sfxEnabled = sfxEnabled;
+    if (typeof voiceRate === 'number') this.voiceRate = voiceRate;
+    if (typeof voicePersona === 'string') this.voicePersona = voicePersona;
+    if (typeof viVoiceEnabled === 'boolean') this.viVoiceEnabled = viVoiceEnabled;
+    if (typeof geminiApiKey === 'string') this.geminiApiKey = geminiApiKey;
+  }
+
+  _refreshVoices() {
+    if (!this.voices.length && typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      this.voices = window.speechSynthesis.getVoices() || [];
+    }
+    return this.voices;
+  }
+
+  _pickEnglishVoice(persona) {
+    const voices = this._refreshVoices();
+    const enVoices = voices.filter((v) => (v.lang || '').toLowerCase().startsWith('en'));
+    for (const name of persona.enPreferred) {
+      const hit = enVoices.find((v) => v.name.toLowerCase().includes(name.toLowerCase()));
+      if (hit) return hit;
+    }
+    return enVoices.find((v) => v.lang === 'en-US') || enVoices[0] || null;
+  }
+
+  _pickSouthernViBrowserVoice() {
+    const voices = this._refreshVoices();
+    const viVoices = voices.filter((v) => (v.lang || '').toLowerCase().startsWith('vi'));
+    const linh = viVoices.find((v) => v.name.toLowerCase().includes('linh'));
+    if (linh) return linh;
+    return (
+      viVoices.find(
+        (v) => !NORTHERN_VI_BLOCKLIST.some((bad) => v.name.toLowerCase().includes(bad))
+      ) || null
+    );
+  }
+
+  _emitSpeaking(isSpeaking) {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('kidigo:speaking', { detail: { speaking: isSpeaking } }));
+    }
+  }
+
+  stopSpeech() {
+    if (this._seqTimer) {
+      clearTimeout(this._seqTimer);
+      this._seqTimer = null;
+    }
+    if (this._activeAbort) {
+      try {
+        this._activeAbort.abort();
+      } catch {}
+      this._activeAbort = null;
+    }
+    if (this._activeSource) {
+      try {
+        this._activeSource.onended = null;
+        this._activeSource.stop();
+      } catch {}
+      this._activeSource = null;
+    }
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    this._emitSpeaking(false);
+  }
+
+  _resolveEnglishAudioUrl(cleanEn, persona) {
+    const slug = slugifyEn(cleanEn);
+    if (persona.staticPack && this._staticSlugs.has(slug)) {
+      const ext = persona.staticExt || 'mp3';
+      return `/assets/audio/${persona.staticPack}/${slug}.${ext}`;
+    }
+    const qs = new URLSearchParams({
+      voice: persona.enServerVoice,
+      text: cleanEn,
+      rateWpm: String(persona.enBaseWpm),
+    });
+    return `/api/tts-en?${qs.toString()}`;
+  }
+
+  _resolveViAudioUrl(cleanVi, persona) {
+    const qs = new URLSearchParams({
+      text: cleanVi,
+      rateWpm: String(persona.viRateWpm),
+    });
+    return `/api/tts-vi?${qs.toString()}`;
+  }
+
+  // Fetch & decode audio with RAM cache + Persistent Browser Cache API + deduplication
+  async _loadAudioBuffer(url, { timeoutMs = 2000, silent = false } = {}) {
+    if (this._decodedCache.has(url)) {
+      return this._decodedCache.get(url);
+    }
+
+    const ctx = this._ensureCtx({ ignoreSfxMute: true });
+    if (!ctx) return null;
+
+    if (this._inFlight.has(url)) {
+      return this._inFlight.get(url);
+    }
+
+    const loadPromise = (async () => {
+      try {
+        let response = null;
+
+        // 1. Check persistent Browser Cache API first (< 5ms offline!)
+        if ('caches' in window) {
+          try {
+            const cache = await caches.open(AUDIO_CACHE_NAME);
+            response = await cache.match(url);
+          } catch {}
+        }
+
+        // 2. Fetch from Vercel Edge CDN / static asset if not cached
+        if (!response) {
+          const controller = new AbortController();
+          if (!silent) this._activeAbort = controller;
+          const timer = setTimeout(() => controller.abort(), timeoutMs);
+          try {
+            const headers = {};
+            if (url.startsWith('/api/') && this.geminiApiKey) {
+              headers['x-gemini-api-key'] = this.geminiApiKey;
+            }
+            const fetched = await fetch(url, { headers, signal: controller.signal });
+            clearTimeout(timer);
+            if (!fetched.ok) return null;
+            response = fetched;
+            // Persist in Browser Cache API for instant future loads
+            if ('caches' in window) {
+              const copy = fetched.clone();
+              caches
+                .open(AUDIO_CACHE_NAME)
+                .then((c) => c.put(url, copy))
+                .catch(() => {});
+            }
+          } finally {
+            clearTimeout(timer);
+            if (!silent && this._activeAbort === controller) this._activeAbort = null;
+          }
+        }
+
+        const arrBuf = await response.arrayBuffer();
+        const audioBuffer = await ctx.decodeAudioData(arrBuf);
+        if (this._decodedCache.size > 120) {
+          const first = this._decodedCache.keys().next().value;
+          this._decodedCache.delete(first);
+        }
+        this._decodedCache.set(url, audioBuffer);
+        return audioBuffer;
+      } catch {
+        return null;
+      } finally {
+        this._inFlight.delete(url);
+      }
+    })();
+
+    this._inFlight.set(url, loadPromise);
+    return loadPromise;
+  }
+
+  _playDecodedBuffer(audioBuffer, playbackRate = 1.0, onEnd = null) {
+    const ctx = this._ensureCtx({ ignoreSfxMute: true });
+    if (!ctx || !audioBuffer) return false;
+    const source = ctx.createBufferSource();
+    source.buffer = audioBuffer;
+    source.playbackRate.value = playbackRate;
+    source.connect(ctx.destination);
+    this._activeSource = source;
+    this._emitSpeaking(true);
+    source.onended = () => {
+      if (this._activeSource === source) this._activeSource = null;
+      this._emitSpeaking(false);
+      if (onEnd) onEnd();
+    };
+    source.start(0);
+    return true;
+  }
+
+  // Background preloader for upcoming lesson words / talk phrases (zero lag when tapped!)
+  async prefetchEnglish(texts = [], personaId = null, { allowCloud = false } = {}) {
+    await this._staticIndexLoaded;
+    const persona = getVoicePersona(personaId || this.voicePersona);
+    const unique = [...new Set(texts.filter(Boolean))].slice(0, 6);
+    for (const raw of unique) {
+      const cleanEn = String(raw)
+        .replace(/[\p{Emoji_Presentation}\p{Extended_Pictographic}]/gu, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (!cleanEn) continue;
+      const url = this._resolveEnglishAudioUrl(cleanEn, persona);
+      if (url.startsWith('/assets/audio/') || allowCloud) {
+        this._loadAudioBuffer(url, { timeoutMs: 5500, silent: true });
+      }
+    }
+  }
+
+  // Phát giọng Tiếng Anh (ưu tiên Static Ana/Jenny MP3 <15ms -> Cache API -> Edge Neural CDN -> Verified EN fallback)
+  async speak(text, { slow = false, rate = null, personaId = null, lang = 'en', onEnd = null } = {}) {
+    if (lang === 'vi') {
+      this.speakVi(text, { personaId, onEnd });
+      return;
+    }
+    const cleanEn = String(text || '')
+      .replace(/[\p{Emoji_Presentation}\p{Extended_Pictographic}]/gu, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!cleanEn) {
+      if (onEnd) onEnd();
+      return;
+    }
+
+    this.stopSpeech();
+    await this._staticIndexLoaded;
+
+    const persona = getVoicePersona(personaId || this.voicePersona);
+    const desiredRate = typeof rate === 'number' ? rate : slow ? 0.58 : this.voiceRate;
+    const isSlow = slow || desiredRate <= 0.65;
+    const finalPlaybackRate = Number(
+      ((persona.enPlaybackRate || 1.0) * (isSlow ? 0.84 : 1.0)).toFixed(2)
+    );
+
+    const url = this._resolveEnglishAudioUrl(cleanEn, persona);
+    const isStatic = url.startsWith('/assets/audio/');
+
+    // Generous 5.5s timeout for first-hit Edge Neural cloud TTS (instant <15ms once cached in Cache API / CDN!)
+    const audioBuffer = await this._loadAudioBuffer(url, {
+      timeoutMs: isStatic ? 4000 : 5500,
+    });
+
+    if (audioBuffer) {
+      this._playDecodedBuffer(audioBuffer, finalPlaybackRate, onEnd);
+      return;
+    }
+
+    // Verified English-only browser fallback (NEVER allow Vietnamese voice to spell English words!)
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try {
+        const voice = this._pickEnglishVoice(persona);
+        if (voice && (voice.lang || '').toLowerCase().startsWith('en')) {
+          const utter = new SpeechSynthesisUtterance(cleanEn);
+          utter.voice = voice;
+          utter.lang = 'en-US';
+          utter.rate = Math.max(0.55, Math.min(1.1, Number((desiredRate * persona.enRateFactor).toFixed(2))));
+          utter.pitch = persona.enPitch;
+          utter.volume = 1;
+          utter.onstart = () => this._emitSpeaking(true);
+          const finish = () => {
+            this._emitSpeaking(false);
+            if (onEnd) onEnd();
+          };
+          utter.onend = finish;
+          utter.onerror = finish;
+          window.speechSynthesis.speak(utter);
+          return;
+        }
+      } catch {}
+    }
+
+    if (onEnd) onEnd();
+  }
+
+  // Phát giọng Tiếng Việt MIỀN NAM chuẩn 100% (Ưu tiên Static Apple Linh -> Native Apple Linh trên iOS/Mac -> Server Linh)
+  async speakVi(text, { personaId = null, onEnd = null } = {}) {
+    const cleanVi = String(text || '')
+      .replace(/[\p{Emoji_Presentation}\p{Extended_Pictographic}]/gu, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!cleanVi) {
+      if (onEnd) onEnd();
+      return;
+    }
+
+    this.stopSpeech();
+    await this._staticIndexLoaded;
+    const persona = getVoicePersona(personaId || this.voicePersona);
+
+    // 1. Static Pre-generated Apple Linh (Giọng Miền Nam Sài Gòn thật 100%, <15ms trên mọi máy!)
+    const viSlug = slugifyVi(cleanVi);
+    if (this._staticViSlugs.has(viSlug)) {
+      const viDir = persona.viStaticPack || 'vi_nam';
+      const staticUrl = `/assets/audio/${viDir}/${viSlug}.m4a`;
+      const staticBuf = await this._loadAudioBuffer(staticUrl, { timeoutMs: 4000 });
+      if (staticBuf) {
+        this._playDecodedBuffer(staticBuf, persona.viPlaybackRate || 1.0, onEnd);
+        return;
+      }
+    }
+
+    // 2. Native Apple Linh on iPhone/iPad/Mac (0ms, giọng Miền Nam chuẩn, KHÔNG đọc sai dấu!)
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      const southernVoice = this._pickSouthernViBrowserVoice();
+      if (southernVoice) {
+        try {
+          const utter = new SpeechSynthesisUtterance(cleanVi);
+          utter.voice = southernVoice;
+          utter.lang = 'vi-VN';
+          utter.rate = 0.94;
+          utter.pitch = persona.viFallbackPitch || 1.05;
+          utter.onstart = () => this._emitSpeaking(true);
+          const finish = () => {
+            this._emitSpeaking(false);
+            if (onEnd) onEnd();
+          };
+          utter.onend = finish;
+          utter.onerror = finish;
+          window.speechSynthesis.speak(utter);
+          return;
+        } catch {}
+      }
+    }
+
+    // 3. Server Southern TTS (works on local Mac Linh or Azure VN if configured)
+    const url = this._resolveViAudioUrl(cleanVi, persona);
+    const audioBuffer = await this._loadAudioBuffer(url, { timeoutMs: 2000 });
+    if (audioBuffer) {
+      this._playDecodedBuffer(audioBuffer, persona.viPlaybackRate || 1.0, onEnd);
+      return;
+    }
+
+    if (onEnd) onEnd();
+  }
+
+  speakBilingual(viText, enText, { enRate = 0.74, personaId = null } = {}) {
+    if (!this.viVoiceEnabled || !viText) {
+      this.speak(enText, { rate: enRate, personaId, lang: 'en' });
+      return;
+    }
+    this.speakVi(viText, {
+      personaId,
+      onEnd: () => {
+        if (!enText) return;
+        this._seqTimer = setTimeout(() => {
+          this.speak(enText, { rate: enRate, personaId, lang: 'en' });
+        }, 160);
+      },
+    });
+  }
+
+  previewPersona(personaId) {
+    const persona = getVoicePersona(personaId);
+    const enLine =
+      persona.id === 'baby_girl'
+        ? 'Hi! I am a cute little girl! Let us learn English!'
+        : 'Hello! Let us learn English together slowly!';
+
+    const viLine =
+      persona.id === 'baby_girl'
+        ? 'Xin chào! Mình là bé gái Bông nè!'
+        : 'Chào bé yêu nha! Cô MinhStudy đọc chậm cho bé nghe nè!';
+
+    this.speak(enLine, {
+      rate: 0.78,
+      personaId: persona.id,
+      lang: 'en',
+      onEnd: () => {
+        this._seqTimer = setTimeout(() => {
+          this.speakVi(viLine, { personaId: persona.id });
+        }, 160);
+      },
+    });
+  }
+
+  // --- Synthesized Duolingo-like playful SFX ---
+  _tone(freq, startTime, duration, type = 'sine', gainVal = 0.14) {
+    const ctx = this._ensureCtx();
+    if (!ctx) return;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, startTime);
+    gain.gain.setValueAtTime(0.001, startTime);
+    gain.gain.exponentialRampToValueAtTime(gainVal, startTime + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(startTime);
+    osc.stop(startTime + duration + 0.02);
+  }
+
+  playTap() {
+    const ctx = this._ensureCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    this._tone(520, now, 0.06, 'sine', 0.08);
+  }
+
+  playCorrect() {
+    const ctx = this._ensureCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    this._tone(523.25, now, 0.12, 'triangle', 0.15);
+    this._tone(659.25, now + 0.09, 0.14, 'triangle', 0.16);
+    this._tone(783.99, now + 0.18, 0.24, 'sine', 0.17);
+  }
+
+  playWrong() {
+    const ctx = this._ensureCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    this._tone(310, now, 0.14, 'sine', 0.12);
+    this._tone(245, now + 0.12, 0.22, 'sine', 0.12);
+  }
+
+  playMatch() {
+    const ctx = this._ensureCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    this._tone(587.33, now, 0.1, 'sine', 0.12);
+    this._tone(880, now + 0.08, 0.18, 'triangle', 0.14);
+  }
+
+  playCelebration() {
+    const ctx = this._ensureCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+    const times = [0, 0.1, 0.2, 0.3, 0.46, 0.56];
+    const durs = [0.12, 0.12, 0.12, 0.18, 0.12, 0.36];
+    notes.forEach((n, i) => {
+      this._tone(n, now + times[i], durs[i], 'triangle', 0.16);
+    });
+  }
+
+  playChest() {
+    const ctx = this._ensureCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    [440, 554.37, 659.25, 880, 1108.73].forEach((n, i) => {
+      this._tone(n, now + i * 0.08, 0.22, 'sine', 0.14);
+    });
+  }
+}
+
+export const sound = new SoundEngine();
