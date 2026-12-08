@@ -1,5 +1,5 @@
 // ============================================================
-// MinhStudy — Chương trình học Tiếng Anh từ mới bắt đầu cho bé Việt
+// Mình Study — Chương trình học Tiếng Anh từ mới bắt đầu cho bé Việt
 // 16 Chặng (Units) • 50 Bài học • 141 Từ vựng & Mẫu câu cơ bản
 // ============================================================
 
@@ -15,7 +15,7 @@ export const AVATARS = [
 export const STICKERS = [
   { id: 'st_hello', emoji: '👋', name: 'Bé Chào Ngoan', en: 'Hello!', unlockUnit: 1, color: '#E8FAD8' },
   { id: 'st_abc', emoji: '🔤', name: 'Ngôi Sao ABC', en: 'A B C', unlockUnit: 1, color: '#FFF4CC' },
-  { id: 'st_duck', emoji: '⭐', name: 'Bạn Thân MinhStudy', en: 'Good friend', unlockUnit: 1, color: '#FFF3C4' },
+  { id: 'st_duck', emoji: '⭐', name: 'Bạn Thân Mình Study', en: 'Good friend', unlockUnit: 1, color: '#FFF3C4' },
   { id: 'st_rainbow', emoji: '🌈', name: 'Cầu Vồng Rực Rỡ', en: 'Rainbow', unlockUnit: 2, color: '#DFF6FF' },
   { id: 'st_palette', emoji: '🎨', name: 'Họa Sĩ Nhí', en: 'Colors', unlockUnit: 2, color: '#FFE4EC' },
   { id: 'st_count', emoji: '🖐️', name: 'Siêu Đếm Số', en: '1 2 3 4 5', unlockUnit: 2, color: '#EDE7FF' },
@@ -28,7 +28,7 @@ export const STICKERS = [
   { id: 'st_cake', emoji: '🧁', name: 'Bánh Kem Thơm Ngon', en: 'Yummy!', unlockUnit: 5, color: '#F4E8FF' },
   { id: 'st_book', emoji: '📚', name: 'Bé Chăm Đọc Sách', en: 'Book', unlockUnit: 6, color: '#DFFCF3' },
   { id: 'st_sun', emoji: '☀️', name: 'Mặt Trời Tỏa Nắng', en: 'Sun', unlockUnit: 6, color: '#FFF7CC' },
-  { id: 'st_trophy', emoji: '🏆', name: 'Quán Quân MinhStudy', en: 'Good job!', unlockUnit: 6, color: '#FFF3C4' },
+  { id: 'st_trophy', emoji: '🏆', name: 'Quán Quân Mình Study', en: 'Good job!', unlockUnit: 6, color: '#FFF3C4' },
   { id: 'st_photo_ai', emoji: '📸', name: 'Nhà Thám Hiểm Ảnh', en: 'Nice photo!', unlockUnit: 1, color: '#EDE7FF' },
   { id: 'st_talk_buddy', emoji: '🗣️', name: 'Bé Tự Tin Nói', en: 'Hello, MinhStudy!', unlockUnit: 1, color: '#DFFCF3' },
   // --- STICKERS CHẶNG 7 -> 16 ---
@@ -47,7 +47,7 @@ export const STICKERS = [
   { id: 'st_carrot', emoji: '🥕', name: 'Bé Ăn Rau Giỏi', en: 'Yummy carrot', unlockUnit: 13, color: '#E8FAD8' },
   { id: 'st_icecream', emoji: '🍦', name: 'Cây Kem Ngọt Lành', en: 'Sweet ice cream', unlockUnit: 13, color: '#FFE5F1' },
   { id: 'st_jump', emoji: '🤸', name: 'Bé Năng Động', en: 'I can jump', unlockUnit: 14, color: '#FFE4E8' },
-  { id: 'st_sing', emoji: '🎤', name: 'Ca Sĩ Nhí MinhStudy', en: 'I love to sing', unlockUnit: 14, color: '#FFF4CC' },
+  { id: 'st_sing', emoji: '🎤', name: 'Ca Sĩ Nhí Mình Study', en: 'I love to sing', unlockUnit: 14, color: '#FFF4CC' },
   { id: 'st_dolphin', emoji: '🐬', name: 'Bạn Cá Heo Xanh', en: 'Cute dolphin', unlockUnit: 15, color: '#DFF8FF' },
   { id: 'st_whale', emoji: '🐳', name: 'Thám Hiểm Đại Dương', en: 'Big blue whale', unlockUnit: 15, color: '#DFFCF3' },
   { id: 'st_doctor', emoji: '🩺', name: 'Bác Sĩ Tí Hon', en: 'Kind doctor', unlockUnit: 16, color: '#EDE7FF' },
@@ -59,7 +59,7 @@ export const WORDS = {
   hello: {
     id: 'hello', en: 'Hello', vi: 'Xin chào', phonetic: 'hê-lô', ipa: '/həˈloʊ/',
     photo: '/assets/words/hello.jpg?v=26', emoji: '👋', bg: '#E8FAD8', tip: 'Vẫy tay chào bạn mới nhé!',
-    exampleEn: 'Hello, MinhStudy!', exampleVi: 'Xin chào MinhStudy!'
+    exampleEn: 'Hello, MinhStudy!', exampleVi: 'Xin chào Mình Study!'
   },
   bye: {
     id: 'bye', en: 'Bye', vi: 'Tạm biệt', phonetic: 'bai', ipa: '/baɪ/',
@@ -103,7 +103,7 @@ export const WORDS = {
   },
   duck: {
     id: 'duck', en: 'Duck', vi: 'Con vịt', phonetic: 'đắc', ipa: '/dʌk/',
-    photo: '/assets/words/duck.jpg', emoji: '🦆', letter: 'D', bg: '#E8FAD8', tip: 'Quạc quạc! Giống bạn MinhStudy nè!',
+    photo: '/assets/words/duck.jpg', emoji: '🦆', letter: 'D', bg: '#E8FAD8', tip: 'Quạc quạc! Giống bạn Mình Study nè!',
     exampleEn: 'Yellow duck', exampleVi: 'Chú vịt màu vàng'
   },
   frog: {
@@ -125,7 +125,7 @@ export const WORDS = {
   },
   yellow: {
     id: 'yellow', en: 'Yellow', vi: 'Màu vàng', phonetic: 'dê-lâu', ipa: '/ˈjɛl.oʊ/',
-    emoji: '💛', swatch: '#FFC800', bg: '#FFF7D6', tip: 'Vàng tươi như bạn MinhStudy!',
+    emoji: '💛', swatch: '#FFC800', bg: '#FFF7D6', tip: 'Vàng tươi như bạn Mình Study!',
     exampleEn: 'Yellow sun', exampleVi: 'Mặt trời màu vàng'
   },
   green: {
@@ -353,7 +353,7 @@ export const WORDS = {
   },
   sad: {
     id: 'sad', en: 'Sad', vi: 'Buồn', phonetic: 'xát', ipa: '/sæd/',
-    photo: '/assets/words/sad.jpg', emoji: '😢', bg: '#E0F5FF', tip: 'Đừng buồn nhé, có MinhStudy ở đây!',
+    photo: '/assets/words/sad.jpg', emoji: '😢', bg: '#E0F5FF', tip: 'Đừng buồn nhé, có Mình Study ở đây!',
     exampleEn: 'Don’t be sad', exampleVi: 'Đừng buồn nhé'
   },
   sleepy: {
@@ -809,7 +809,7 @@ export const UNITS = [
         stickerId: 'st_hello',
         wordIds: ['hello', 'bye', 'thank_you', 'good_job'],
         phrases: [
-          { vi: 'Xin chào MinhStudy!', tokens: ['Hello', 'MinhStudy'], distractors: ['Bye', 'Cat'], emoji: '👋✨' },
+          { vi: 'Xin chào Mình Study!', tokens: ['Hello', 'Mình Study'], distractors: ['Bye', 'Cat'], emoji: '👋✨' },
         ],
       },
       {
@@ -1484,7 +1484,7 @@ export const UNITS = [
       },
       {
         id: 'u16_l3',
-        title: 'Tốt nghiệp Siêu sao MinhStudy!',
+        title: 'Tốt nghiệp Siêu sao Mình Study!',
         icon: '🎓',
         isReview: true,
         xp: 40,

@@ -1,5 +1,5 @@
 // ============================================================
-// MinhStudy Lesson Exercise Generator & Visual Helpers
+// Mình Study Lesson Exercise Generator & Visual Helpers
 // Hỗ trợ cả bài học chuẩn và bài học AI tạo động từ ảnh của bé!
 // ============================================================
 
@@ -195,7 +195,7 @@ export const PRAISE_MESSAGES = [
   'Xuất sắc luôn! 🎉',
   'Đúng rồi, bé siêu quá! ✨',
   'Tuyệt vời ông mặt trời! ☀️',
-  'MinhStudy khen bé nè! 💖',
+  'Mình Study khen bé nè! 💖',
   'Chính xác 100%! 🏆',
 ];
 

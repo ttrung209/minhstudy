@@ -1,5 +1,5 @@
 // ============================================================
-// MinhStudy Feature #5: Shareable Zalo / Facebook Certificate Generator
+// Mình Study Feature #5: Shareable Zalo / Facebook Certificate Generator
 // Renders a crisp 1080x1350 PNG "Giấy Khen Bé Giỏi Tiếng Anh" on HTML5 Canvas
 // ============================================================
 
@@ -29,7 +29,7 @@ function drawRoundedRect(ctx, x, y, w, h, r) {
 }
 
 function getRankTitle(xp, completedCount) {
-  if (completedCount >= 25 || xp >= 800) return '👑 Đại Sứ Tiếng Anh Nhí MinhStudy';
+  if (completedCount >= 25 || xp >= 800) return '👑 Đại Sứ Tiếng Anh Nhí Mình Study';
   if (completedCount >= 12 || xp >= 350) return '🌟 Ngôi Sao Tiếng Anh Xuất Sắc';
   if (completedCount >= 4 || xp >= 100) return '🚀 Nhà Thám Hiểm Tiếng Anh Siêu Giỏi';
   return '🐣 Bé Yêu Chăm Học Tiếng Anh';
@@ -116,7 +116,7 @@ export async function renderCertificateDataUrl({
   ctx.font = '800 30px "Baloo 2", "Nunito", -apple-system, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('✨ MINHSTUDY.COM ✨', W / 2, 136);
+  ctx.fillText('✨ MÌNH STUDY ✨', W / 2, 136);
 
   // 4. Certificate Heading
   ctx.fillStyle = '#D97706';
@@ -242,7 +242,7 @@ export async function renderCertificateDataUrl({
 }
 
 export async function shareOrDownloadCertificate(dataUrl, kidName = 'BeYeu') {
-  const safeName = String(kidName || 'MinhStudy')
+  const safeName = String(kidName || 'Mình Study')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-zA-Z0-9]+/g, '_');
@@ -254,8 +254,8 @@ export async function shareOrDownloadCertificate(dataUrl, kidName = 'BeYeu') {
     const file = new File([blob], fileName, { type: 'image/png' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       await navigator.share({
-        title: `Giấy Khen Tiếng Anh của ${kidName} — MinhStudy`,
-        text: `🎉 Khoe Giấy Khen học Tiếng Anh siêu giỏi của ${kidName} trên MinhStudy (https://minhstudy.com)!`,
+        title: `Giấy Khen Tiếng Anh của ${kidName} — Mình Study`,
+        text: `🎉 Khoe Giấy Khen học Tiếng Anh siêu giỏi của ${kidName} trên Mình Study (https://minhstudy.com)!`,
         files: [file],
       });
       return 'shared';

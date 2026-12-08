@@ -1,5 +1,5 @@
 // ============================================================
-// MinhStudy Speaking Practice — 10 Chủ đề linh hoạt & 35+ câu mở đầu
+// Mình Study Speaking Practice — 10 Chủ đề linh hoạt & 35+ câu mở đầu
 // Phong cách thầy cô dạy bé Việt Nam: chậm, rõ, linh hoạt, khích lệ!
 // ============================================================
 
@@ -61,11 +61,11 @@ export const TALK_TOPICS = [
           suggestions: [
             { en: 'Playing with my toys!', vi: 'Chơi với đồ chơi của bé!', emoji: '🎮' },
             { en: 'Eating yummy fruit!', vi: 'Ăn trái cây ngon lắm!', emoji: '🍓' },
-            { en: 'Learning English with you!', vi: 'Học Tiếng Anh cùng MinhStudy!', emoji: '⭐' },
+            { en: 'Learning English with you!', vi: 'Học Tiếng Anh cùng Mình Study!', emoji: '⭐' },
           ],
         },
         {
-          praiseVi: `MinhStudy thích nghe ${kidName} kể chuyện lắm! 🌈`,
+          praiseVi: `Mình Study thích nghe ${kidName} kể chuyện lắm! 🌈`,
           replyEn: 'Yay! What is your favorite thing in the world?',
           replyVi: 'Hoan hô! Thứ bé yêu thích nhất trên đời là gì nè?',
           suggestions: [
@@ -97,7 +97,7 @@ export const TALK_TOPICS = [
       const nameSug =
         enName !== 'my friend'
           ? { en: `My name is ${enName}!`, vi: `Tên bé là ${kidName}!`, emoji: '👋' }
-          : { en: 'Hello, MinhStudy!', vi: 'Xin chào MinhStudy!', emoji: '👋' };
+          : { en: 'Hello, MinhStudy!', vi: 'Xin chào Mình Study!', emoji: '👋' };
       return pickFreshOpening('greetings', [
         {
           praiseVi: `Chào ${kidName} nha! 🌟`,
@@ -106,7 +106,7 @@ export const TALK_TOPICS = [
           suggestions: [
             nameSug,
             { en: 'I am happy to see you!', vi: 'Bé vui khi gặp bạn!', emoji: '😄' },
-            { en: 'Good morning, MinhStudy!', vi: 'Chào buổi sáng MinhStudy!', emoji: '☀️' },
+            { en: 'Good morning, MinhStudy!', vi: 'Chào buổi sáng Mình Study!', emoji: '☀️' },
           ],
         },
         {
@@ -462,7 +462,7 @@ export async function sendTalkTurn({ topicId, userText, turnIndex, history, kidN
 
   const data = await res.json();
   if (!res.ok) {
-    throw new Error(data.error || 'MinhStudy đang bận xíu, bé thử lại nhé!');
+    throw new Error(data.error || 'Mình Study đang bận xíu, bé thử lại nhé!');
   }
   return data;
 }

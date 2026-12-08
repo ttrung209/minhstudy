@@ -373,6 +373,7 @@ class SoundEngine {
     }
     const cleanEn = String(text || '')
       .replace(/[\p{Emoji_Presentation}\p{Extended_Pictographic}]/gu, ' ')
+      .replace(/Mình\s+Study/gi, 'MinhStudy')
       .replace(/\bB[eé]\s+Th[oỏ]\b/gi, 'Little Bunny')
       .replace(/\bB[eé]\s+Y[eê]u\b/gi, 'Sweetie')
       .replace(/\bB[eé]\s+B[oô]ng\b/gi, 'Fluffy')

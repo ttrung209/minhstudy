@@ -1,5 +1,5 @@
 // ============================================================
-// MinhStudy — Main Application Controller
+// Mình Study — Main Application Controller
 // Duolingo-style English Learning PWA + AI Photo-to-Lesson
 // ============================================================
 
@@ -88,7 +88,7 @@ const confettiCanvas = document.getElementById('confetti-canvas');
 // --- Initialize Audio & Server AI Status ---
 sound.setConfig(state.settings);
 
-// Live speaking animation sync for MinhStudy mascot avatars
+// Live speaking animation sync for Mình Study mascot avatars
 window.addEventListener('kidigo:speaking', (e) => {
   const speaking = Boolean(e.detail?.speaking);
   document.querySelectorAll('.kidi-live-avatar').forEach((el) => {
@@ -222,7 +222,7 @@ function renderAvatarContent(avatar, extraClass = '') {
   if (avatar?.emoji) {
     return `<span class="avatar-emoji-span ${extraClass}">${avatar.emoji}</span>`;
   }
-  return `<img src="/assets/images/minh-laugh.jpg" alt="MinhStudy" class="avatar-photo ${extraClass}" />`;
+  return `<img src="/assets/images/minh-laugh.jpg" alt="Mình Study" class="avatar-photo ${extraClass}" />`;
 }
 
 function getUnlockedLessonIds() {
@@ -371,9 +371,9 @@ function renderOnboarding() {
     <div class="onboarding-screen">
       <div class="onboarding-hero">
         <div class="mascot-stage">
-          <img src="/assets/images/minh-laugh.jpg" alt="MinhStudy" class="mascot-hero-img bounce-slow" />
+          <img src="/assets/images/minh-laugh.jpg" alt="Mình Study" class="mascot-hero-img bounce-slow" />
         </div>
-        <h1 class="onboarding-title">Chào bé! Chào mừng đến <span>MinhStudy</span> ✨</h1>
+        <h1 class="onboarding-title">Chào bé! Chào mừng đến <span>Mình Study</span> ✨</h1>
       </div>
 
       <div class="onboarding-card">
@@ -412,7 +412,7 @@ function renderOnboarding() {
         ${
           !isInstalledPwa()
             ? `<button id="btn-onboarding-install" type="button" class="btn-install-landing">
-                 📲 Cài App MinhStudy (Miễn phí)
+                 📲 Cài App Mình Study (Miễn phí)
                </button>`
             : ''
         }
@@ -461,7 +461,7 @@ function renderLearnTab() {
           ${renderAvatarContent(avatar)}
         </button>
         <div class="top-greeting">
-          <span class="top-app-name">MinhStudy</span>
+          <span class="top-app-name">Mình Study</span>
           <span class="top-kid-name">${escapeHtml(state.kidName)}</span>
         </div>
       </div>
@@ -485,20 +485,20 @@ function renderLearnTab() {
         <span class="cloud cloud-2"></span>
       </div>
 
-      <!-- Fabulous MinhStudy Magic Island Hero -->
+      <!-- Fabulous Mình Study Magic Island Hero -->
       <div class="hero-island">
         <div class="hero-island-glow" aria-hidden="true"></div>
         <div class="hero-island-top">
           <div class="hero-island-info">
             <div class="hero-chip-row">
-              <span class="hero-chip"><img src="/assets/images/minh-laugh.jpg" alt="" class="hero-chip-img" /> MinhStudy</span>
+              <span class="hero-chip"><img src="/assets/images/minh-laugh.jpg" alt="" class="hero-chip-img" /> Mình Study</span>
               ${
                 !isInstalledPwa()
                   ? `<button type="button" class="hero-install-pill" id="btn-home-install">📲 Cài App</button>`
                   : ''
               }
             </div>
-            <h2 class="hero-hello">Chơi & Học cùng MinhStudy!</h2>
+            <h2 class="hero-hello">Chơi & Học cùng Mình Study!</h2>
             <div class="hero-xp-row">
               <div class="hero-xp-track">
                 <div class="hero-xp-fill" style="width:${Math.max(8, dailyPct)}%"></div>
@@ -506,16 +506,16 @@ function renderLearnTab() {
               <span class="hero-xp-num">⭐ ${state.todayXp}/${state.dailyGoalXp}</span>
             </div>
           </div>
-          <button class="hero-mascot-btn kidi-live-avatar" id="btn-kidi-hi" title="Chạm MinhStudy nè!">
+          <button class="hero-mascot-btn kidi-live-avatar" id="btn-kidi-hi" title="Chạm Mình Study nè!">
             <span class="mascot-ring"></span>
-            <img src="/assets/images/minh-laugh.jpg" alt="MinhStudy" />
+            <img src="/assets/images/minh-laugh.jpg" alt="Mình Study" />
           </button>
         </div>
 
         <div class="hero-launchers">
           <button class="quick-duo-card hero-pill hero-pill--talk" id="btn-home-talk">
             <span class="hero-pill-icon">🗣️</span>
-            <strong>Nói cùng MinhStudy</strong>
+            <strong>Nói cùng Mình Study</strong>
           </button>
           <button class="quick-duo-card hero-pill hero-pill--ai" id="btn-home-ai-photo">
             <span class="hero-pill-icon">📸</span>
@@ -524,7 +524,7 @@ function renderLearnTab() {
         </div>
       </div>
 
-      <!-- MinhStudy 3.0 Magic Playground Hub (#1 Săn đồ, #2 Thú cưng, #3 Truyện ngủ, #4 Phonics, #5 Giấy khen) -->
+      <!-- Mình Study 3.0 Magic Playground Hub (#1 Săn đồ, #2 Thú cưng, #3 Truyện ngủ, #4 Phonics, #5 Giấy khen) -->
       ${(() => {
         const petMeta = getPetMeta(state.pet?.species);
         return `
@@ -621,7 +621,7 @@ function renderLearnTab() {
                         ${
                           showMascot
                             ? `<div class="path-mascot path-mascot--${mascotSide} kidi-live-avatar" data-kidi-cheer="1">
-                                 <img src="/assets/images/minh-cheer.jpg" alt="MinhStudy cổ vũ" />
+                                 <img src="/assets/images/minh-cheer.jpg" alt="Mình Study cổ vũ" />
                                </div>`
                             : ''
                         }
@@ -801,7 +801,7 @@ function renderLearnTab() {
 }
 
 // ============================================================
-// 2b. Talk Practice Tab — Luyện nói Tiếng Anh chậm & rõ cùng MinhStudy
+// 2b. Talk Practice Tab — Luyện nói Tiếng Anh chậm & rõ cùng Mình Study
 // ============================================================
 function getTalkSpeedRate() {
   const found = SPEAK_SPEEDS.find((s) => s.id === state.settings.talkSpeedId) || SPEAK_SPEEDS[1];
@@ -858,12 +858,12 @@ function renderTalkTab() {
     <header class="talk-header">
       <div class="talk-header-top">
         <div class="talk-teacher-id">
-          <div class="talk-live-orb kidi-live-avatar" id="btn-talk-kidi-tap" title="Chạm MinhStudy để nghe lại">
+          <div class="talk-live-orb kidi-live-avatar" id="btn-talk-kidi-tap" title="Chạm Mình Study để nghe lại">
             <span class="live-wave live-wave-1"></span>
             <span class="live-wave live-wave-2"></span>
-            <img src="/assets/images/minh-curious.jpg" alt="MinhStudy" class="talk-teacher-avatar" />
+            <img src="/assets/images/minh-curious.jpg" alt="Mình Study" class="talk-teacher-avatar" />
           </div>
-          <h1 class="talk-title">Nói cùng MinhStudy</h1>
+          <h1 class="talk-title">Nói cùng Mình Study</h1>
         </div>
         <div class="talk-header-actions">
           <button
@@ -937,7 +937,7 @@ function renderTalkTab() {
           }
           return `
             <div class="chat-row chat-row--kidi">
-              <img src="/assets/images/minh-curious.jpg" alt="MinhStudy" class="chat-avatar chat-avatar--kidi" />
+              <img src="/assets/images/minh-curious.jpg" alt="Mình Study" class="chat-avatar chat-avatar--kidi" />
               <div class="kidi-bubble">
                 <div class="kidi-en">${escapeHtml(msg.replyEn)}</div>
                 <div class="kidi-vi kidi-vi--clickable" data-kidi-vi="${escapeHtml(msg.replyVi)}" title="Nghe Tiếng Việt">${escapeHtml(msg.replyVi)} <span class="inline-svg-ico">${SVG_ICONS.speaker}</span></div>
@@ -959,8 +959,8 @@ function renderTalkTab() {
         talkState.loading
           ? `
         <div class="chat-row chat-row--kidi">
-          <img src="/assets/images/minh-curious.jpg" alt="MinhStudy" class="chat-avatar chat-avatar--kidi" />
-          <div class="kidi-bubble kidi-typing">MinhStudy đang trả lời... ✨</div>
+          <img src="/assets/images/minh-curious.jpg" alt="Mình Study" class="chat-avatar chat-avatar--kidi" />
+          <div class="kidi-bubble kidi-typing">Mình Study đang trả lời... ✨</div>
         </div>
       `
           : ''
@@ -1252,7 +1252,7 @@ function startHoldTalkMic() {
         } else if (heldMs < 350) {
           updateTalkMicVisual(false, '🎙️ Bé hãy GIỮ CHẶT nút trong lúc nói, nói xong rồi mới thả tay nha!');
         } else {
-          updateTalkMicVisual(false, '✨ MinhStudy chưa nghe rõ tiếng bé — bé giữ nút và nói gần hơn nhé!');
+          updateTalkMicVisual(false, '✨ Mình Study chưa nghe rõ tiếng bé — bé giữ nút và nói gần hơn nhé!');
         }
       };
 
@@ -1262,7 +1262,7 @@ function startHoldTalkMic() {
       talkState.isHolding = false;
       talkState.recording = false;
       talkState.activeRec = null;
-      updateTalkMicVisual(false, '✨ Bé hãy chạm câu gợi ý để trò chuyện cùng MinhStudy nhé!');
+      updateTalkMicVisual(false, '✨ Bé hãy chạm câu gợi ý để trò chuyện cùng Mình Study nhé!');
     }
   };
 
@@ -1451,8 +1451,8 @@ function renderAiPhotoTab() {
             aiDraft.loading
               ? `
             <div class="ai-loading-box">
-              <img src="/assets/images/minh-think.jpg" alt="MinhStudy" class="ai-loading-mascot bounce-slow" />
-              <strong>MinhStudy AI đang tạo bài... ✨</strong>
+              <img src="/assets/images/minh-think.jpg" alt="Mình Study" class="ai-loading-mascot bounce-slow" />
+              <strong>Mình Study AI đang tạo bài... ✨</strong>
             </div>
           `
               : `
@@ -1706,7 +1706,7 @@ function openGeminiKeyModal() {
       <div class="modal-emoji">🔑</div>
       <h3 class="modal-title">Kết nối Gemini Vision AI thật</h3>
       <p class="modal-body" style="text-align:left">
-        Khi gắn <strong>Gemini API Key</strong> (miễn phí tại <em>aistudio.google.com</em>), MinhStudy sẽ dùng AI thị giác thật để nhìn chính xác từng người, đồ vật, màu sắc trong ảnh chụp của bé và tự soạn bài học Tiếng Anh!
+        Khi gắn <strong>Gemini API Key</strong> (miễn phí tại <em>aistudio.google.com</em>), Mình Study sẽ dùng AI thị giác thật để nhìn chính xác từng người, đồ vật, màu sắc trong ảnh chụp của bé và tự soạn bài học Tiếng Anh!
       </p>
       <label class="field-label" for="gemini-key-input">Dán Gemini API Key của bạn (lưu riêng trên máy này):</label>
       <input
@@ -1717,7 +1717,7 @@ function openGeminiKeyModal() {
         value="${escapeHtml(state.settings.geminiApiKey || '')}"
       />
       <p class="pwa-note" style="margin:10px 0 14px">
-        💡 Hoặc đặt <code>GEMINI_API_KEY=...</code> trong biến môi trường Vercel / file <code>.env</code> của MinhStudy.
+        💡 Hoặc đặt <code>GEMINI_API_KEY=...</code> trong biến môi trường Vercel / file <code>.env</code> của Mình Study.
       </p>
       <div class="modal-actions">
         <button class="btn-3d btn-green btn-block" id="btn-save-gemini-key">LƯU API KEY ✓</button>
@@ -2028,7 +2028,7 @@ function renderRewardsTab() {
 
     <div class="page-scroll rewards-page">
       <div class="reward-hero-card">
-        <img src="/assets/images/minh-jump.jpg" alt="MinhStudy chúc mừng" class="reward-hero-img" />
+        <img src="/assets/images/minh-jump.jpg" alt="Mình Study chúc mừng" class="reward-hero-img" />
         <div class="reward-hero-info">
           <div class="reward-hero-badge">⭐ ${state.xp} XP tổng cộng</div>
           <h3>Hôm nay: ${state.todayXp}/${state.dailyGoalXp} XP</h3>
@@ -2104,7 +2104,7 @@ function renderProfileTab() {
 
   appRoot.innerHTML = `
     <header class="sub-header">
-      <h1 class="sub-header-title"><img src="/assets/images/minh-laugh.jpg" alt="MinhStudy" class="inline-brand-ico" /> Bé yêu</h1>
+      <h1 class="sub-header-title"><img src="/assets/images/minh-laugh.jpg" alt="Mình Study" class="inline-brand-ico" /> Bé yêu</h1>
       <div class="profile-subtabs">
         <button class="subtab-btn ${profileSubTab === 'profile' ? 'active' : ''}" data-psub="profile">⚙️ Cài đặt</button>
         <button class="subtab-btn ${profileSubTab === 'rewards' ? 'active' : ''}" data-psub="rewards">🏆 Sticker (${unlockedCount}/${STICKERS.length})</button>
@@ -2116,7 +2116,7 @@ function renderProfileTab() {
         ? `
       <div class="page-scroll rewards-page">
         <div class="reward-hero-card">
-          <img src="/assets/images/minh-jump.jpg" alt="MinhStudy" class="reward-hero-img" />
+          <img src="/assets/images/minh-jump.jpg" alt="Mình Study" class="reward-hero-img" />
           <div class="reward-hero-info">
             <div class="reward-hero-badge">⭐ ${state.xp} XP</div>
             <h3>${state.todayXp}/${state.dailyGoalXp} XP hôm nay</h3>
@@ -2277,7 +2277,7 @@ function renderProfileTab() {
             body: isAiSt
               ? 'Bé hãy vào mục <strong>📸 AI Ảnh</strong>, chọn một bức ảnh và hoàn thành bài học AI để mở khóa Sticker này nhé! 🌟'
               : isTalkSt
-              ? 'Bé hãy vào mục <strong>🗣️ Tập nói</strong> và trò chuyện 3 câu cùng MinhStudy để nhận Sticker này nhé! 🎙️'
+              ? 'Bé hãy vào mục <strong>🗣️ Tập nói</strong> và trò chuyện 3 câu cùng Mình Study để nhận Sticker này nhé! 🎙️'
               : `Bé hãy học các bài trong <strong>Chặng ${st.unlockUnit}</strong> để mở khóa Sticker bí mật này nhé! 🌟`,
             buttonText: isAiSt ? 'TẠO BÀI TỪ ẢNH 📸' : isTalkSt ? 'NÓI CHUYỆN CÙNG MINHSTUDY 🗣️' : 'ĐI HỌC NGAY 🚀',
             onAction: () => {
@@ -2322,7 +2322,7 @@ function renderProfileTab() {
     sound.setConfig(state.settings);
     saveState(state);
     if (e.target.checked) {
-      sound.speakVi('Xin chào bé yêu! MinhStudy sẽ đọc Tiếng Việt cùng bé nhé!');
+      sound.speakVi('Xin chào bé yêu! Mình Study sẽ đọc Tiếng Việt cùng bé nhé!');
     }
   });
   document.getElementById('btn-profile-gemini-key').addEventListener('click', () => {
@@ -2504,7 +2504,7 @@ function openPwaGuideModal() {
   modalOverlay.innerHTML = `
     <div class="modal-sheet">
       <div class="modal-emoji">📱</div>
-      <h3 class="modal-title">Mở MinhStudy như App thực thụ!</h3>
+      <h3 class="modal-title">Mở Mình Study như App thực thụ!</h3>
       <div class="pwa-steps">
         <div class="pwa-step">
           <strong>🍎 Trên iPhone / iPad (Safari):</strong>
@@ -2844,7 +2844,7 @@ function renderLessonExercise() {
       Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
 
     bodyHtml = `
-      <h2 class="ex-heading ex-heading--center ex-heading--svg">Đọc to cùng MinhStudy ${SVG_ICONS.mic}</h2>
+      <h2 class="ex-heading ex-heading--center ex-heading--svg">Đọc to cùng Mình Study ${SVG_ICONS.mic}</h2>
       <div class="speak-card">
         ${renderWordVisual(word, 'lg')}
         <div class="intro-word-en">${escapeHtml(word.en)}</div>
@@ -3232,15 +3232,15 @@ function bindExerciseEvents(ex) {
                 statusEl.textContent =
                   Date.now() - holdStart < 350
                     ? `🎙️ Bé hãy GIỮ CHẶT nút và đọc "${word.en}" rồi mới thả tay nha!`
-                    : `✨ MinhStudy chưa nghe rõ — bé giữ nút và đọc to "${word.en}" lại nhé!`;
+                    : `✨ Mình Study chưa nghe rõ — bé giữ nút và đọc to "${word.en}" lại nhé!`;
               }
               return;
             }
             if (said.includes(targetClean) || targetClean.includes(said)) {
-              finishSpeak(`Xuất sắc! MinhStudy nghe rõ bé đọc "${word.en}"! 🎤🎉`);
+              finishSpeak(`Xuất sắc! Mình Study nghe rõ bé đọc "${word.en}"! 🎤🎉`);
             } else {
               if (statusEl) {
-                statusEl.textContent = `MinhStudy nghe thấy "${lessonFinal.trim()}". Bé giữ nút đọc lại "${word.en}" hoặc bấm nút xanh bên dưới nhé! 🌟`;
+                statusEl.textContent = `Mình Study nghe thấy "${lessonFinal.trim()}". Bé giữ nút đọc lại "${word.en}" hoặc bấm nút xanh bên dưới nhé! 🌟`;
               }
               sound.speak(word.en, { slow: true });
             }
@@ -3302,7 +3302,7 @@ function showFeedbackDrawer({ correct, title, detail }) {
   drawer.className = `feedback-drawer ${correct ? 'feedback-correct' : 'feedback-wrong'}`;
   drawer.innerHTML = `
     <div class="feedback-content">
-      <img src="${correct ? '/assets/images/minh-laugh.jpg' : '/assets/images/minh-think.jpg'}" alt="MinhStudy" class="feedback-avatar" />
+      <img src="${correct ? '/assets/images/minh-laugh.jpg' : '/assets/images/minh-think.jpg'}" alt="Mình Study" class="feedback-avatar" />
       <div>
         <div class="feedback-title">${escapeHtml(title)}</div>
         <div class="feedback-detail">${escapeHtml(detail)}</div>
@@ -3357,7 +3357,7 @@ function renderLessonComplete() {
   lessonOverlay.innerHTML = `
     <div class="complete-screen">
       <div class="complete-hero">
-        <img src="/assets/images/minh-jump.jpg" alt="MinhStudy chúc mừng bé" class="complete-mascot bounce-slow" />
+        <img src="/assets/images/minh-jump.jpg" alt="Mình Study chúc mừng bé" class="complete-mascot bounce-slow" />
         <h1 class="complete-title">Hoàn thành bài học! 🎉</h1>
         <p class="complete-sub">Bé <strong>${escapeHtml(state.kidName)}</strong> siêu giỏi luôn!</p>
         <div class="complete-stars">${'⭐'.repeat(stars)}</div>
@@ -3438,7 +3438,7 @@ function renderLessonComplete() {
 
 // ============================================================
 // Android / Mobile Hardware Back Button Navigation Guard
-// Prevents Android Back from exiting MinhStudy immediately:
+// Prevents Android Back from exiting Mình Study immediately:
 // Modal -> Lesson/Studio Overlay -> Previous/Home Tab -> Double-Back Toast to Exit
 // ============================================================
 const backNav = {
@@ -3452,7 +3452,7 @@ const backNav = {
   overlayWasOpen: false,
 };
 
-function showExitToast(msg = 'Bấm quay lại thêm lần nữa để thoát MinhStudy') {
+function showExitToast(msg = 'Bấm quay lại thêm lần nữa để thoát Mình Study') {
   let toast = document.getElementById('back-exit-toast');
   if (!toast) {
     toast = document.createElement('div');
@@ -3589,7 +3589,7 @@ function initAndroidBackNavigation() {
       // 4. Already on Home tab: Double-Back-to-Exit with toast so Android never exits accidentally!
       if (!backNav.exitConfirmPending) {
         backNav.exitConfirmPending = true;
-        showExitToast('👆 Bấm quay lại lần nữa để thoát MinhStudy');
+        showExitToast('👆 Bấm quay lại lần nữa để thoát Mình Study');
         clearTimeout(backNav.exitTimer);
         backNav.exitTimer = setTimeout(() => {
           backNav.exitConfirmPending = false;

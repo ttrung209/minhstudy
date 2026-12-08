@@ -1,5 +1,5 @@
 // ============================================================
-// MinhStudy 3.0 Wonderland Studios
+// Mình Study 3.0 Wonderland Studios
 // #1 Camera AI Scavenger Hunt
 // #2 Virtual Pet Care & Dress-Up Shop
 // #3 Personalized AI Bilingual Bedtime Story
@@ -79,7 +79,7 @@ export function openPetStudio({ state, saveState, sound, launchConfetti, overlay
       <div class="lesson-shell wonderland-shell">
         <div class="wl-topbar">
           <button class="lesson-close-btn" id="wl-close">✕</button>
-          <div class="wl-topbar-title">🐾 Thú Cưng MinhStudy</div>
+          <div class="wl-topbar-title">🐾 Thú Cưng Mình Study</div>
           <div class="wl-coin-pill">🪙 <strong>${state.coins || 0}</strong></div>
         </div>
 
@@ -351,8 +351,8 @@ export function openScavengerHuntStudio({ state, saveState, sound, launchConfett
               loading
                 ? `
               <div class="ai-loading-box" style="margin-top:14px">
-                <img src="/assets/images/minh-think.jpg" alt="MinhStudy AI" class="ai-loading-mascot bounce-slow" />
-                <strong>MinhStudy AI đang soi ảnh của bé... 🔍✨</strong>
+                <img src="/assets/images/minh-think.jpg" alt="Mình Study AI" class="ai-loading-mascot bounce-slow" />
+                <strong>Mình Study AI đang soi ảnh của bé... 🔍✨</strong>
               </div>
             `
                 : `
@@ -695,7 +695,7 @@ export function openBedtimeStoryStudio({
             <div class="story-loading-card">
               <div class="story-moon-spin">🌙✨</div>
               <h3>Đang viết truyện cổ tích cho ${escapeHtml(state.kidName)}...</h3>
-              <p>Chờ MinhStudy một xíu nha bé yêu!</p>
+              <p>Chờ Mình Study một xíu nha bé yêu!</p>
             </div>
           `
               : (() => {
@@ -1337,7 +1337,7 @@ export async function openCertificateModal({ state, avatar, sound, launchConfett
 
   const wrap = document.getElementById('cert-preview-wrap');
   if (wrap) {
-    wrap.innerHTML = `<img src="${dataUrl}" alt="Giấy Khen MinhStudy" class="cert-preview-img" />`;
+    wrap.innerHTML = `<img src="${dataUrl}" alt="Giấy Khen Mình Study" class="cert-preview-img" />`;
   }
   const shareBtn = document.getElementById('btn-cert-share');
   const dlBtn = document.getElementById('btn-cert-download');
