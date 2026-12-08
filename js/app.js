@@ -2759,10 +2759,12 @@ function renderLessonExercise() {
     session.selectedLeft = null;
     session.selectedRight = null;
     session.matchedIds = new Set();
+    session.matchedPairs = [];
 
     bodyHtml = `
       <h2 class="ex-heading ex-heading--center ex-heading--svg">Nối cặp giống nhau ${SVG_ICONS.sparkle}</h2>
-      <div class="match-columns">
+      <div class="match-columns" id="match-columns">
+        <svg class="match-lines-svg" id="match-lines-svg" aria-hidden="true"></svg>
         <div class="match-col" id="match-col-left">
           ${session.matchLeft
             .map((id) => {
@@ -2770,7 +2772,8 @@ function renderLessonExercise() {
               return `
               <button class="match-tile match-tile--en" data-match-left="${id}">
                 <span class="match-speaker-ico">${SVG_ICONS.speaker}</span>
-                <strong>${escapeHtml(w.en)}</strong>
+                <strong class="match-tile-text">${escapeHtml(w.en)}</strong>
+                <span class="match-anchor-dot match-anchor-dot--right" aria-hidden="true"></span>
               </button>
             `;
             })
@@ -2787,8 +2790,9 @@ function renderLessonExercise() {
                 : `<span class="match-emoji">${w.emoji}</span>`;
               return `
               <button class="match-tile match-tile--vi" data-match-right="${id}">
+                <span class="match-anchor-dot match-anchor-dot--left" aria-hidden="true"></span>
                 ${thumbHtml}
-                <span>${escapeHtml(w.vi)}</span>
+                <span class="match-tile-text">${escapeHtml(w.vi)}</span>
               </button>
             `;
             })
@@ -2797,7 +2801,7 @@ function renderLessonExercise() {
       </div>
     `;
     footerHtml = `
-      <div class="match-hint-bar" id="match-status-bar">Nối ${ex.wordIds.length} cặp nhé! ✨</div>
+      <div class="match-hint-bar" id="match-status-bar">Chạm 2 cột để kéo dây nối ${ex.wordIds.length} cặp nhé! ✨</div>
     `;
   }
 
@@ -3000,6 +3004,129 @@ function bindExerciseEvents(ex) {
   }
 
   if (ex.type === 'match_pairs') {
+    const PAIR_PALETTES = [
+      { stroke: '#22C55E', bg: '#ECFDF5', ink: '#15803D' }, // Emerald Green
+      { stroke: '#0EA5E9', bg: '#F0F9FF', ink: '#0369A1' }, // Sky Blue
+      { stroke: '#F97316', bg: '#FFF7ED', ink: '#C2410C' }, // Warm Orange
+      { stroke: '#A855F7', bg: '#FAF5FF', ink: '#7E22CE' }, // Playful Purple
+    ];
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+    const matchBoard = document.getElementById('match-columns');
+    const matchSvg = document.getElementById('match-lines-svg');
+    let wrongLineTimer = null;
+    let activeWrongPair = null;
+
+    const getAnchorCoords = (btn, dotSelector) => {
+      if (!matchBoard || !btn) return null;
+      const boardRect = matchBoard.getBoundingClientRect();
+      const dot = btn.querySelector(dotSelector);
+      const rect = (dot || btn).getBoundingClientRect();
+      return {
+        x: rect.left - boardRect.left + rect.width / 2,
+        y: rect.top - boardRect.top + rect.height / 2,
+      };
+    };
+
+    const buildBezierPath = (p1, p2) => {
+      const dx = Math.max(24, Math.abs(p2.x - p1.x) * 0.56);
+      return `M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} C ${(p1.x + dx).toFixed(1)} ${p1.y.toFixed(1)}, ${(p2.x - dx).toFixed(1)} ${p2.y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+    };
+
+    const renderMatchLines = (animateId = null) => {
+      if (!matchBoard || !matchSvg) return;
+      const w = matchBoard.clientWidth;
+      const h = matchBoard.clientHeight;
+      if (!w || !h) return;
+
+      matchSvg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+      matchSvg.innerHTML = '';
+
+      // 1. Draw all confirmed pairs with crisp white separation halo + colorful Bezier string
+      for (const pair of session.matchedPairs) {
+        const leftBtn = matchBoard.querySelector(`[data-match-left="${pair.id}"]`);
+        const rightBtn = matchBoard.querySelector(`[data-match-right="${pair.id}"]`);
+        const p1 = getAnchorCoords(leftBtn, '.match-anchor-dot--right');
+        const p2 = getAnchorCoords(rightBtn, '.match-anchor-dot--left');
+        if (!p1 || !p2) continue;
+
+        const d = buildBezierPath(p1, p2);
+        const group = document.createElementNS(SVG_NS, 'g');
+        group.setAttribute('class', 'match-line-group');
+
+        const halo = document.createElementNS(SVG_NS, 'path');
+        halo.setAttribute('d', d);
+        halo.setAttribute('class', 'match-line-halo');
+
+        const strokePath = document.createElementNS(SVG_NS, 'path');
+        strokePath.setAttribute('d', d);
+        strokePath.setAttribute('class', 'match-line-path');
+        strokePath.setAttribute('stroke', pair.palette.stroke);
+
+        const dotStart = document.createElementNS(SVG_NS, 'circle');
+        dotStart.setAttribute('cx', p1.x.toFixed(1));
+        dotStart.setAttribute('cy', p1.y.toFixed(1));
+        dotStart.setAttribute('r', '5.5');
+        dotStart.setAttribute('fill', pair.palette.stroke);
+        dotStart.setAttribute('stroke', '#ffffff');
+        dotStart.setAttribute('stroke-width', '2.2');
+
+        const dotEnd = document.createElementNS(SVG_NS, 'circle');
+        dotEnd.setAttribute('cx', p2.x.toFixed(1));
+        dotEnd.setAttribute('cy', p2.y.toFixed(1));
+        dotEnd.setAttribute('r', '5.5');
+        dotEnd.setAttribute('fill', pair.palette.stroke);
+        dotEnd.setAttribute('stroke', '#ffffff');
+        dotEnd.setAttribute('stroke-width', '2.2');
+
+        group.appendChild(halo);
+        group.appendChild(strokePath);
+        group.appendChild(dotStart);
+        group.appendChild(dotEnd);
+        matchSvg.appendChild(group);
+
+        if (animateId === pair.id) {
+          const len = strokePath.getTotalLength();
+          halo.style.strokeDasharray = `${len}`;
+          halo.style.strokeDashoffset = `${len}`;
+          strokePath.style.strokeDasharray = `${len}`;
+          strokePath.style.strokeDashoffset = `${len}`;
+          requestAnimationFrame(() => {
+            halo.style.transition = 'stroke-dashoffset 0.36s cubic-bezier(0.22, 1, 0.36, 1)';
+            strokePath.style.transition = 'stroke-dashoffset 0.36s cubic-bezier(0.22, 1, 0.36, 1)';
+            halo.style.strokeDashoffset = '0';
+            strokePath.style.strokeDashoffset = '0';
+          });
+        }
+      }
+
+      // 2. Draw temporary dashed red curve when the user taps a mismatched pair
+      if (activeWrongPair) {
+        const leftBtn = matchBoard.querySelector(`[data-match-left="${activeWrongPair.leftId}"]`);
+        const rightBtn = matchBoard.querySelector(`[data-match-right="${activeWrongPair.rightId}"]`);
+        const p1 = getAnchorCoords(leftBtn, '.match-anchor-dot--right');
+        const p2 = getAnchorCoords(rightBtn, '.match-anchor-dot--left');
+        if (p1 && p2) {
+          const d = buildBezierPath(p1, p2);
+          const wrongHalo = document.createElementNS(SVG_NS, 'path');
+          wrongHalo.setAttribute('d', d);
+          wrongHalo.setAttribute('class', 'match-line-halo match-line-halo--wrong');
+
+          const wrongPath = document.createElementNS(SVG_NS, 'path');
+          wrongPath.setAttribute('d', d);
+          wrongPath.setAttribute('class', 'match-line-wrong');
+
+          matchSvg.appendChild(wrongHalo);
+          matchSvg.appendChild(wrongPath);
+        }
+      }
+    };
+
+    if (matchBoard && typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(() => renderMatchLines());
+      ro.observe(matchBoard);
+      matchBoard._ro = ro;
+    }
+
     const tryMatch = () => {
       if (!session.selectedLeft || !session.selectedRight) return;
       const leftId = session.selectedLeft;
@@ -3009,15 +3136,26 @@ function bindExerciseEvents(ex) {
 
       if (leftId === rightId) {
         sound.playMatch();
+        const palette = PAIR_PALETTES[session.matchedPairs.length % PAIR_PALETTES.length];
         session.matchedIds.add(leftId);
+        session.matchedPairs.push({ id: leftId, palette });
+
         leftBtn.classList.remove('selected');
         rightBtn.classList.remove('selected');
         leftBtn.classList.add('matched');
         rightBtn.classList.add('matched');
-        leftBtn.disabled = true;
-        rightBtn.disabled = true;
+        [leftBtn, rightBtn].forEach((el) => {
+          el.style.setProperty('--pair-color', palette.stroke);
+          el.style.setProperty('--pair-bg', palette.bg);
+          el.style.setProperty('--pair-ink', palette.ink);
+          el.disabled = true;
+        });
+
         session.selectedLeft = null;
         session.selectedRight = null;
+        activeWrongPair = null;
+        clearTimeout(wrongLineTimer);
+        renderMatchLines(leftId);
 
         const remaining = ex.wordIds.length - session.matchedIds.size;
         const bar = document.getElementById('match-status-bar');
@@ -3027,20 +3165,28 @@ function bindExerciseEvents(ex) {
           session.totalGraded++;
           session.correctGraded++;
           sound.playCorrect();
-          showFeedbackDrawer({
-            correct: true,
-            title: 'Bé nối đúng hết tất cả rồi! 🧩🌟',
-            detail: 'Trí nhớ của bé siêu đỉnh luôn!',
-          });
+          setTimeout(() => {
+            showFeedbackDrawer({
+              correct: true,
+              title: 'Bé nối đúng hết tất cả rồi! 🧩🌟',
+              detail: 'Trí nhớ của bé siêu đỉnh luôn!',
+            });
+          }, 420);
         }
       } else {
         sound.playWrong();
         leftBtn.classList.add('wrong-shake');
         rightBtn.classList.add('wrong-shake');
-        setTimeout(() => {
+        activeWrongPair = { leftId, rightId };
+        renderMatchLines();
+
+        clearTimeout(wrongLineTimer);
+        wrongLineTimer = setTimeout(() => {
           leftBtn.classList.remove('wrong-shake', 'selected');
           rightBtn.classList.remove('wrong-shake', 'selected');
-        }, 420);
+          activeWrongPair = null;
+          renderMatchLines();
+        }, 440);
         session.selectedLeft = null;
         session.selectedRight = null;
       }
@@ -3051,9 +3197,9 @@ function bindExerciseEvents(ex) {
         const id = btn.dataset.matchLeft;
         if (session.matchedIds.has(id)) return;
         sound.speak(getSessionWord(id).en);
-        session.selectedLeft = id;
+        session.selectedLeft = session.selectedLeft === id ? null : id;
         lessonOverlay.querySelectorAll('[data-match-left]').forEach((b) =>
-          b.classList.toggle('selected', b.dataset.matchLeft === id)
+          b.classList.toggle('selected', b.dataset.matchLeft === session.selectedLeft)
         );
         tryMatch();
       });
@@ -3064,9 +3210,9 @@ function bindExerciseEvents(ex) {
         const id = btn.dataset.matchRight;
         if (session.matchedIds.has(id)) return;
         sound.playTap();
-        session.selectedRight = id;
+        session.selectedRight = session.selectedRight === id ? null : id;
         lessonOverlay.querySelectorAll('[data-match-right]').forEach((b) =>
-          b.classList.toggle('selected', b.dataset.matchRight === id)
+          b.classList.toggle('selected', b.dataset.matchRight === session.selectedRight)
         );
         tryMatch();
       });
