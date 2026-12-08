@@ -798,7 +798,7 @@ export const UNITS = [
     color: '#58CC02',
     colorDark: '#46A302',
     colorSoft: '#E8FAD8',
-    banner: '/assets/images/unit-greetings.svg',
+    banner: '/assets/images/unit-greetings.jpg?v=22',
     chestStickerId: 'st_duck',
     lessons: [
       {
@@ -851,7 +851,7 @@ export const UNITS = [
     color: '#1CB0F6',
     colorDark: '#1389C4',
     colorSoft: '#DFF6FF',
-    banner: '/assets/images/unit-colors.jpg',
+    banner: '/assets/images/unit-colors.jpg?v=22',
     chestStickerId: 'st_count',
     lessons: [
       {
@@ -903,7 +903,7 @@ export const UNITS = [
     color: '#FF9600',
     colorDark: '#D97B00',
     colorSoft: '#FFF0D6',
-    banner: '/assets/images/unit-animals.jpg',
+    banner: '/assets/images/unit-animals.jpg?v=22',
     chestStickerId: 'st_elephant',
     lessons: [
       {
@@ -943,7 +943,7 @@ export const UNITS = [
     color: '#FF4B82',
     colorDark: '#D93267',
     colorSoft: '#FFE4EC',
-    banner: '/assets/images/unit-family.jpg',
+    banner: '/assets/images/unit-family.jpg?v=22',
     chestStickerId: 'st_family',
     lessons: [
       {
@@ -988,7 +988,7 @@ export const UNITS = [
     color: '#A560E8',
     colorDark: '#8542C9',
     colorSoft: '#F2E7FF',
-    banner: '/assets/images/unit-food.jpg',
+    banner: '/assets/images/unit-food.jpg?v=22',
     chestStickerId: 'st_cake',
     lessons: [
       {
@@ -1032,7 +1032,7 @@ export const UNITS = [
     color: '#00CD9C',
     colorDark: '#00A37B',
     colorSoft: '#DFFCF3',
-    banner: '/assets/images/unit-school.jpg',
+    banner: '/assets/images/unit-school.jpg?v=22',
     chestStickerId: 'st_trophy',
     lessons: [
       {
@@ -1075,7 +1075,7 @@ export const UNITS = [
     color: '#FF7043',
     colorDark: '#D84315',
     colorSoft: '#FFE8DF',
-    banner: '/assets/images/unit-body.jpg',
+    banner: '/assets/images/unit-body.jpg?v=22',
     chestStickerId: 'st_teeth',
     lessons: [
       {
@@ -1118,7 +1118,7 @@ export const UNITS = [
     color: '#EC4899',
     colorDark: '#BE185D',
     colorSoft: '#FFE4F0',
-    banner: '/assets/images/unit-clothes.jpg',
+    banner: '/assets/images/unit-clothes.jpg?v=22',
     chestStickerId: 'st_shoes',
     lessons: [
       {
@@ -1161,7 +1161,7 @@ export const UNITS = [
     color: '#F59E0B',
     colorDark: '#B45309',
     colorSoft: '#FFF3D6',
-    banner: '/assets/images/unit-home.jpg',
+    banner: '/assets/images/unit-home.jpg?v=22',
     chestStickerId: 'st_clock',
     lessons: [
       {
@@ -1204,7 +1204,7 @@ export const UNITS = [
     color: '#0EA5E9',
     colorDark: '#0369A1',
     colorSoft: '#E0F5FF',
-    banner: '/assets/images/unit-vehicles.jpg',
+    banner: '/assets/images/unit-vehicles.jpg?v=22',
     chestStickerId: 'st_rocket',
     lessons: [
       {
@@ -1247,7 +1247,7 @@ export const UNITS = [
     color: '#38BDF8',
     colorDark: '#0284C7',
     colorSoft: '#E6F7FF',
-    banner: '/assets/images/unit-weather.jpg',
+    banner: '/assets/images/unit-weather.jpg?v=22',
     chestStickerId: 'st_snow',
     lessons: [
       {
@@ -1290,7 +1290,7 @@ export const UNITS = [
     color: '#8B5CF6',
     colorDark: '#6D28D9',
     colorSoft: '#F2E7FF',
-    banner: '/assets/images/unit-toys.jpg',
+    banner: '/assets/images/unit-toys.jpg?v=22',
     chestStickerId: 'st_kite',
     lessons: [
       {
@@ -1333,7 +1333,7 @@ export const UNITS = [
     color: '#22C55E',
     colorDark: '#15803D',
     colorSoft: '#E8FAD8',
-    banner: '/assets/images/unit-veggies.jpg',
+    banner: '/assets/images/unit-veggies.jpg?v=22',
     chestStickerId: 'st_icecream',
     lessons: [
       {
@@ -1376,7 +1376,7 @@ export const UNITS = [
     color: '#F43F5E',
     colorDark: '#BE123C',
     colorSoft: '#FFE4E8',
-    banner: '/assets/images/unit-actions.jpg',
+    banner: '/assets/images/unit-actions.jpg?v=22',
     chestStickerId: 'st_sing',
     lessons: [
       {
@@ -1419,7 +1419,7 @@ export const UNITS = [
     color: '#06B6D4',
     colorDark: '#0E7490',
     colorSoft: '#DFF8FF',
-    banner: '/assets/images/unit-ocean.jpg',
+    banner: '/assets/images/unit-ocean.jpg?v=22',
     chestStickerId: 'st_whale',
     lessons: [
       {
@@ -1462,7 +1462,7 @@ export const UNITS = [
     color: '#6366F1',
     colorDark: '#4338CA',
     colorSoft: '#EDE7FF',
-    banner: '/assets/images/unit-jobs.jpg',
+    banner: '/assets/images/unit-jobs.jpg?v=22',
     chestStickerId: 'st_astronaut',
     lessons: [
       {
