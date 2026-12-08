@@ -1,4 +1,4 @@
-const CACHE_NAME = 'minhstudy-pwa-v14';
+const CACHE_NAME = 'minhstudy-pwa-v15';
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -25,6 +25,16 @@ const APP_SHELL = [
   '/assets/images/unit-family.jpg',
   '/assets/images/unit-food.jpg',
   '/assets/images/unit-school.jpg',
+  '/assets/images/unit-body.jpg',
+  '/assets/images/unit-clothes.jpg',
+  '/assets/images/unit-home.jpg',
+  '/assets/images/unit-vehicles.jpg',
+  '/assets/images/unit-weather.jpg',
+  '/assets/images/unit-toys.jpg',
+  '/assets/images/unit-veggies.jpg',
+  '/assets/images/unit-actions.jpg',
+  '/assets/images/unit-ocean.jpg',
+  '/assets/images/unit-jobs.jpg',
 ];
 
 self.addEventListener('install', (event) => {
