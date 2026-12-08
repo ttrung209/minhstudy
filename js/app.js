@@ -17,6 +17,7 @@ import { loadState, saveState, resetState } from './storage.js';
 import {
   shuffle,
   renderWordVisual,
+  triggerLiveBurst,
   buildLessonExercises,
   PRAISE_MESSAGES,
   ENCOURAGE_MESSAGES,
@@ -1990,6 +1991,7 @@ function renderVocabTab() {
     card.addEventListener('click', () => {
       card.classList.add('pulse-pop');
       setTimeout(() => card.classList.remove('pulse-pop'), 260);
+      triggerLiveBurst(card);
       sound.speak(card.dataset.vocabEn);
     });
   });
@@ -1997,6 +1999,7 @@ function renderVocabTab() {
   appRoot.querySelectorAll('[data-speak]').forEach((btn) => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
+      triggerLiveBurst(btn.closest('.vocab-card'));
       sound.speak(btn.dataset.speak);
     });
   });
@@ -2004,6 +2007,7 @@ function renderVocabTab() {
   appRoot.querySelectorAll('[data-speak-slow]').forEach((btn) => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
+      triggerLiveBurst(btn.closest('.vocab-card'));
       sound.speak(btn.dataset.speakSlow, { slow: true });
     });
   });
@@ -2912,20 +2916,26 @@ function bindExerciseEvents(ex) {
     playNormal.addEventListener('click', () => {
       const text = ex.wordId ? getSessionWord(ex.wordId).en : ex.phrase.tokens.join(' ');
       playNormal.classList.add('speaking');
+      triggerLiveBurst(lessonOverlay);
       sound.speak(text, { onEnd: () => playNormal.classList.remove('speaking') });
     });
   }
   if (playSlow && ex.wordId) {
     playSlow.addEventListener('click', () => {
+      triggerLiveBurst(lessonOverlay);
       sound.speak(getSessionWord(ex.wordId).en, { slow: true });
     });
   }
 
   if (ex.type === 'intro') {
     const word = getSessionWord(ex.wordId);
-    setTimeout(() => sound.speak(word.en), 220);
+    setTimeout(() => {
+      triggerLiveBurst(lessonOverlay);
+      sound.speak(word.en);
+    }, 220);
     document.getElementById('intro-card')?.addEventListener('click', (e) => {
       if (e.target.closest('button')) return;
+      triggerLiveBurst(lessonOverlay);
       sound.speak(word.en);
     });
     document.getElementById('btn-intro-next').addEventListener('click', () => {
