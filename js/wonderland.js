@@ -15,9 +15,9 @@ import { renderCertificateDataUrl, shareOrDownloadCertificate } from './certific
 
 export const PET_SPECIES = [
   { id: 'puppy', name: 'Cún Bông', en: 'Puppy', img: '/assets/images/pet-puppy.jpg', bg: '#FFF4CC', line: 'Woof woof! I love learning with you!' },
-  { id: 'kitten', name: 'Mèo Kem', en: 'Kitten', img: '/assets/images/pet-kitten.jpg', bg: '#FFE5F1', line: 'Meow! You are so smart!' },
-  { id: 'dragon', name: 'Rồng Nhí', en: 'Dragon', img: '/assets/images/pet-dragon.jpg', bg: '#DFF6FF', line: 'Yay! Let us fly and learn English!' },
-  { id: 'bunny', name: 'Thỏ Trắng', en: 'Bunny', img: '/assets/images/pet-bunny.jpg', bg: '#F2E7FF', line: 'Hop hop! Good job my friend!' },
+  { id: 'kitten', name: 'Mèo Kem', en: 'Kitten', img: '/assets/images/pet-kitten.jpg?v=39', bg: '#FFE5F1', line: 'Meow! You are so smart!' },
+  { id: 'dragon', name: 'Rồng Nhí', en: 'Dragon', img: '/assets/images/pet-dragon.jpg?v=39', bg: '#DFF6FF', line: 'Yay! Let us fly and learn English!' },
+  { id: 'bunny', name: 'Thỏ Trắng', en: 'Bunny', img: '/assets/images/pet-bunny.jpg?v=39', bg: '#F2E7FF', line: 'Hop hop! Good job my friend!' },
 ];
 
 // 4-Stage Pet Growth & Outfit Evolution Roadmap (Unlocks every 5 levels: Lv.1 -> Lv.5 -> Lv.10 -> Lv.15)
@@ -34,7 +34,12 @@ export const PET_EVOLUTION_STAGES = [
     },
     outfitDesc: 'Bộ lông bông mềm đáng yêu',
     badge: '🐾',
-    puppyImg: '/assets/images/pet-puppy.jpg',
+    imgBySpecies: {
+      puppy: '/assets/images/pet-puppy.jpg',
+      kitten: '/assets/images/pet-kitten.jpg?v=39',
+      dragon: '/assets/images/pet-dragon.jpg?v=39',
+      bunny: '/assets/images/pet-bunny.jpg?v=39',
+    },
     enCheer: 'Hi! Feed me and learn English so I can grow big!',
   },
   {
@@ -49,7 +54,12 @@ export const PET_EVOLUTION_STAGES = [
     },
     outfitDesc: '🧢 Nón đỏ & Khăn quàng xanh',
     badge: '🧢',
-    puppyImg: '/assets/images/pet-puppy-lv5.jpg',
+    imgBySpecies: {
+      puppy: '/assets/images/pet-puppy-lv5.jpg',
+      kitten: '/assets/images/pet-kitten-lv5.jpg?v=39',
+      dragon: '/assets/images/pet-dragon-lv5.jpg?v=39',
+      bunny: '/assets/images/pet-bunny-lv5.jpg?v=39',
+    },
     enCheer: 'Wow! I grew bigger! Look at my red cap and blue scarf!',
   },
   {
@@ -64,7 +74,12 @@ export const PET_EVOLUTION_STAGES = [
     },
     outfitDesc: '🧥 Áo khoác & Balo thám hiểm',
     badge: '🎒',
-    puppyImg: '/assets/images/pet-puppy-lv10.jpg',
+    imgBySpecies: {
+      puppy: '/assets/images/pet-puppy-lv10.jpg',
+      kitten: '/assets/images/pet-kitten-lv10.jpg?v=39',
+      dragon: '/assets/images/pet-dragon-lv10.jpg?v=39',
+      bunny: '/assets/images/pet-bunny-lv10.jpg?v=39',
+    },
     enCheer: 'Awesome! I am a cool explorer with my red jacket!',
   },
   {
@@ -79,7 +94,12 @@ export const PET_EVOLUTION_STAGES = [
     },
     outfitDesc: '👑 Vương miện & Áo choàng siêu nhân',
     badge: '👑',
-    puppyImg: '/assets/images/pet-puppy-lv15.jpg',
+    imgBySpecies: {
+      puppy: '/assets/images/pet-puppy-lv15.jpg',
+      kitten: '/assets/images/pet-kitten-lv15.jpg?v=39',
+      dragon: '/assets/images/pet-dragon-lv15.jpg?v=39',
+      bunny: '/assets/images/pet-bunny-lv15.jpg?v=39',
+    },
     enCheer: 'Hooray! I am a superstar hero with my golden crown!',
   },
 ];
@@ -100,7 +120,7 @@ export function getExpNeededToReachLevel(currentLevel, currentExp, targetLevel) 
 }
 
 export function getPetStageImage(speciesId, stageObj) {
-  if (speciesId === 'puppy' && stageObj?.puppyImg) return stageObj.puppyImg;
+  if (stageObj?.imgBySpecies?.[speciesId]) return stageObj.imgBySpecies[speciesId];
   return getPetMeta(speciesId).img;
 }
 
