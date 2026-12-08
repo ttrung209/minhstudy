@@ -139,7 +139,7 @@ export function openPetStudio({ state, saveState, sound, launchConfetti, overlay
               `
               ).join('')}
             </div>
-            <p class="wl-tip-note">💡 Bé học xong mỗi bài (+15 🪙), Săn đồ AI (+15 🪙) hay đọc Truyện ngủ (+10 🪙) sẽ có thật nhiều sao thưởng chăm sóc <strong>${escapeHtml(pet.name)}</strong>!</p>
+            <p class="wl-tip-note">💡 Bé học xong mỗi bài (+15 🪙), Săn đồ AI (+15 🪙) hay đọc Truyện song ngữ (+10 🪙) sẽ có thật nhiều sao thưởng chăm sóc <strong>${escapeHtml(pet.name)}</strong>!</p>
           `
               : petTab === 'shop'
               ? `
@@ -660,7 +660,7 @@ export function openBedtimeStoryStudio({
       <div class="lesson-shell bedtime-shell">
         <div class="wl-topbar wl-topbar--night">
           <button class="lesson-close-btn lesson-close-btn--night" id="wl-close">✕</button>
-          <div class="wl-topbar-title">🌙 Truyện Ru Ngủ AI</div>
+          <div class="wl-topbar-title">🌙 Truyện Song Ngữ AI</div>
           <div class="wl-coin-pill wl-coin-pill--night">✨ ${escapeHtml(state.kidName)}</div>
         </div>
 
@@ -674,8 +674,8 @@ export function openBedtimeStoryStudio({
                 <span class="story-cast-plus">+</span>
                 <img src="${petMeta.img}" alt="${escapeHtml(pet.name)}" class="story-cast-img" />
               </div>
-              <h2 class="story-hero-title">Kể chuyện riêng cho ${escapeHtml(state.kidName)} & ${escapeHtml(pet.name)} 🌙</h2>
-              <p class="story-hero-sub">AI tự viết truyện song ngữ 4 trang dịu dàng trước giờ ngủ, kèm danh sách từ vựng để bé học luôn!</p>
+              <h2 class="story-hero-title">Truyện cổ tích Anh–Việt của ${escapeHtml(state.kidName)} & ${escapeHtml(pet.name)} 🌙</h2>
+              <p class="story-hero-sub">AI tự viết truyện cổ tích song ngữ 4 trang dịu dàng để ba mẹ đọc cùng bé, kèm từ vựng học ngay!</p>
             </div>
 
             <div class="story-theme-grid">

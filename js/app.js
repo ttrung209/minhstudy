@@ -546,8 +546,8 @@ function renderLearnTab() {
           <button type="button" class="wl-hub-card wl-hub--story" id="btn-open-story">
             <span class="wl-hub-ico">🌙</span>
             <div class="wl-hub-text">
-              <strong>Truyện ngủ</strong>
-              <small>Kể riêng tên bé</small>
+              <strong>Truyện song ngữ</strong>
+              <small>Cổ tích Anh–Việt</small>
             </div>
           </button>
           <button type="button" class="wl-hub-card wl-hub--phonics" id="btn-open-phonics">
