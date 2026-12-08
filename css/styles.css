@@ -5842,6 +5842,37 @@ body {
   font-size: 32px;
 }
 
+.pet-wear--acc[data-acc="glasses"] {
+  top: 62px;
+  left: 51%;
+  bottom: auto;
+  right: auto;
+  font-size: 58px;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.35));
+}
+
+.pet-wear--acc[data-species="kitten"][data-acc="glasses"] {
+  top: 66px;
+  left: 56%;
+  font-size: 52px;
+  transform: translate(-50%, -50%) rotate(-10deg);
+}
+
+.pet-wear--acc[data-species="dragon"][data-acc="glasses"] {
+  top: 69px;
+  left: 49%;
+  font-size: 62px;
+  transform: translate(-50%, -50%) rotate(2deg);
+}
+
+.pet-wear--acc[data-species="bunny"][data-acc="glasses"] {
+  top: 90px;
+  left: 56%;
+  font-size: 50px;
+  transform: translate(-50%, -50%) rotate(-4deg);
+}
+
 .pet-float-pop {
   position: absolute;
   top: 10px;
