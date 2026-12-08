@@ -106,33 +106,6 @@
   <ellipse cx="430" cy="596" rx="92" ry="18" fill="#5DA826" opacity="0.55"/>
   <ellipse cx="662" cy="596" rx="92" ry="18" fill="#5DA826" opacity="0.55"/>
   <ellipse cx="928" cy="594" rx="88" ry="18" fill="#5DA826" opacity="0.55"/>
-  <ellipse cx="268" cy="594" rx="50" ry="13" fill="#5DA826" opacity="0.48"/>
-
-  <!-- Cute Yellow Duckling Mascot (Left) -->
-  <g transform="translate(268, 535)" filter="url(#softShadow)">
-    <!-- Feet -->
-    <ellipse cx="-16" cy="54" rx="14" ry="7" fill="#FF9600"/>
-    <ellipse cx="16" cy="54" rx="14" ry="7" fill="#FF9600"/>
-    <!-- Body -->
-    <ellipse cx="0" cy="18" rx="40" ry="36" fill="#FFE047" stroke="#E5A200" stroke-width="3.5"/>
-    <!-- Wing waving -->
-    <ellipse cx="-38" cy="6" rx="16" ry="10" transform="rotate(-32 -38 6)" fill="#FFD026" stroke="#E5A200" stroke-width="3"/>
-    <ellipse cx="38" cy="14" rx="15" ry="9" transform="rotate(24 38 14)" fill="#FFD026" stroke="#E5A200" stroke-width="3"/>
-    <!-- Head -->
-    <circle cx="0" cy="-24" r="32" fill="#FFE866" stroke="#E5A200" stroke-width="3.5"/>
-    <!-- Hair tuft -->
-    <path d="M -4 -55 Q 0 -72 10 -62 Q 16 -56 6 -52" fill="#FFE866" stroke="#E5A200" stroke-width="3" stroke-linecap="round"/>
-    <!-- Eyes -->
-    <circle cx="-11" cy="-27" r="4.8" fill="#3B2416"/>
-    <circle cx="-12.5" cy="-28.8" r="1.7" fill="#FFFFFF"/>
-    <circle cx="11" cy="-27" r="4.8" fill="#3B2416"/>
-    <circle cx="9.5" cy="-28.8" r="1.7" fill="#FFFFFF"/>
-    <!-- Blush -->
-    <ellipse cx="-19" cy="-19" rx="5.5" ry="3.5" fill="#FF8CA8" opacity="0.65"/>
-    <ellipse cx="19" cy="-19" rx="5.5" ry="3.5" fill="#FF8CA8" opacity="0.65"/>
-    <!-- Beak -->
-    <ellipse cx="0" cy="-17" rx="10" ry="6.5" fill="#FF8C00" stroke="#D96B00" stroke-width="2.5"/>
-  </g>
 
   <!-- Vietnamese Little Girl (Center-Left, waving Hello!) -->
   <g transform="translate(430, 392)" filter="url(#softShadow)">

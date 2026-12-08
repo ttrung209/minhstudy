@@ -15,7 +15,7 @@ export const AVATARS = [
 export const STICKERS = [
   { id: 'st_hello', emoji: '👋', name: 'Bé Chào Ngoan', en: 'Hello!', unlockUnit: 1, color: '#E8FAD8' },
   { id: 'st_abc', emoji: '🔤', name: 'Ngôi Sao ABC', en: 'A B C', unlockUnit: 1, color: '#FFF4CC' },
-  { id: 'st_duck', emoji: '🐥', name: 'Bạn Thân MinhStudy', en: 'Duck', unlockUnit: 1, color: '#FFF3C4' },
+  { id: 'st_duck', emoji: '⭐', name: 'Bạn Thân MinhStudy', en: 'Good friend', unlockUnit: 1, color: '#FFF3C4' },
   { id: 'st_rainbow', emoji: '🌈', name: 'Cầu Vồng Rực Rỡ', en: 'Rainbow', unlockUnit: 2, color: '#DFF6FF' },
   { id: 'st_palette', emoji: '🎨', name: 'Họa Sĩ Nhí', en: 'Colors', unlockUnit: 2, color: '#FFE4EC' },
   { id: 'st_count', emoji: '🖐️', name: 'Siêu Đếm Số', en: '1 2 3 4 5', unlockUnit: 2, color: '#EDE7FF' },
@@ -809,7 +809,7 @@ export const UNITS = [
         stickerId: 'st_hello',
         wordIds: ['hello', 'bye', 'thank_you', 'good_job'],
         phrases: [
-          { vi: 'Xin chào MinhStudy!', tokens: ['Hello', 'MinhStudy'], distractors: ['Bye', 'Cat'], emoji: '🐥👋' },
+          { vi: 'Xin chào MinhStudy!', tokens: ['Hello', 'MinhStudy'], distractors: ['Bye', 'Cat'], emoji: '👋✨' },
         ],
       },
       {

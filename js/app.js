@@ -219,7 +219,10 @@ function renderAvatarContent(avatar, extraClass = '') {
   if (avatar?.img) {
     return `<img src="${avatar.img}" alt="${escapeHtml(avatar.label)}" class="avatar-photo ${extraClass}" />`;
   }
-  return `<span class="avatar-emoji-span ${extraClass}">${avatar?.emoji || '🐥'}</span>`;
+  if (avatar?.emoji) {
+    return `<span class="avatar-emoji-span ${extraClass}">${avatar.emoji}</span>`;
+  }
+  return `<img src="/assets/images/minh-laugh.jpg" alt="MinhStudy" class="avatar-photo ${extraClass}" />`;
 }
 
 function getUnlockedLessonIds() {
@@ -369,7 +372,7 @@ function renderOnboarding() {
         <div class="mascot-stage">
           <img src="/assets/images/minh-laugh.jpg" alt="MinhStudy" class="mascot-hero-img bounce-slow" />
         </div>
-        <h1 class="onboarding-title">Chào bé! Chào mừng đến <span>MinhStudy</span> 🐥</h1>
+        <h1 class="onboarding-title">Chào bé! Chào mừng đến <span>MinhStudy</span> ✨</h1>
       </div>
 
       <div class="onboarding-card">
@@ -487,7 +490,7 @@ function renderLearnTab() {
         <div class="hero-island-top">
           <div class="hero-island-info">
             <div class="hero-chip-row">
-              <span class="hero-chip">✨ MinhStudy</span>
+              <span class="hero-chip"><img src="/assets/images/minh-laugh.jpg" alt="" class="hero-chip-img" /> MinhStudy</span>
               ${
                 !isInstalledPwa()
                   ? `<button type="button" class="hero-install-pill" id="btn-home-install">📲 Cài App</button>`
@@ -1221,8 +1224,8 @@ function startHoldTalkMic() {
         updateTalkMicVisual(
           false,
           errCode === 'not-allowed' || errCode === 'service-not-allowed'
-            ? '🐥 Bé hãy cho phép quyền Micro trên trình duyệt, hoặc chạm câu gợi ý nhé!'
-            : '🐥 Không mở được Micro trên thiết bị này — bé chạm vào câu gợi ý bên trên để tập nói nha!'
+            ? '✨ Bé hãy cho phép quyền Micro trên trình duyệt, hoặc chạm câu gợi ý nhé!'
+            : '✨ Không mở được Micro trên thiết bị này — bé chạm vào câu gợi ý bên trên để tập nói nha!'
         );
       };
 
@@ -1253,7 +1256,7 @@ function startHoldTalkMic() {
         } else if (heldMs < 350) {
           updateTalkMicVisual(false, '🎙️ Bé hãy GIỮ CHẶT nút trong lúc nói, nói xong rồi mới thả tay nha!');
         } else {
-          updateTalkMicVisual(false, '🐥 MinhStudy chưa nghe rõ tiếng bé — bé giữ nút và nói gần hơn nhé!');
+          updateTalkMicVisual(false, '✨ MinhStudy chưa nghe rõ tiếng bé — bé giữ nút và nói gần hơn nhé!');
         }
       };
 
@@ -1263,7 +1266,7 @@ function startHoldTalkMic() {
       talkState.isHolding = false;
       talkState.recording = false;
       talkState.activeRec = null;
-      updateTalkMicVisual(false, '🐥 Bé hãy chạm câu gợi ý để trò chuyện cùng MinhStudy nhé!');
+      updateTalkMicVisual(false, '✨ Bé hãy chạm câu gợi ý để trò chuyện cùng MinhStudy nhé!');
     }
   };
 
@@ -2105,7 +2108,7 @@ function renderProfileTab() {
 
   appRoot.innerHTML = `
     <header class="sub-header">
-      <h1 class="sub-header-title">🐥 Bé yêu</h1>
+      <h1 class="sub-header-title"><img src="/assets/images/minh-laugh.jpg" alt="MinhStudy" class="inline-brand-ico" /> Bé yêu</h1>
       <div class="profile-subtabs">
         <button class="subtab-btn ${profileSubTab === 'profile' ? 'active' : ''}" data-psub="profile">⚙️ Cài đặt</button>
         <button class="subtab-btn ${profileSubTab === 'rewards' ? 'active' : ''}" data-psub="rewards">🏆 Sticker (${unlockedCount}/${STICKERS.length})</button>
@@ -3207,7 +3210,7 @@ function bindExerciseEvents(ex) {
             micBtn.classList.remove('recording', 'is-holding');
             if (labelEl) labelEl.textContent = 'Giữ để đọc';
             if (statusEl) {
-              statusEl.textContent = 'Không sao đâu! Bé hãy đọc to rồi bấm nút xanh "Bé đã đọc rồi" nhé 🐥';
+              statusEl.textContent = 'Không sao đâu! Bé hãy đọc to rồi bấm nút xanh "Bé đã đọc rồi" nhé 🌟';
             }
           };
 
@@ -3233,7 +3236,7 @@ function bindExerciseEvents(ex) {
                 statusEl.textContent =
                   Date.now() - holdStart < 350
                     ? `🎙️ Bé hãy GIỮ CHẶT nút và đọc "${word.en}" rồi mới thả tay nha!`
-                    : `🐥 MinhStudy chưa nghe rõ — bé giữ nút và đọc to "${word.en}" lại nhé!`;
+                    : `✨ MinhStudy chưa nghe rõ — bé giữ nút và đọc to "${word.en}" lại nhé!`;
               }
               return;
             }
@@ -3241,7 +3244,7 @@ function bindExerciseEvents(ex) {
               finishSpeak(`Xuất sắc! MinhStudy nghe rõ bé đọc "${word.en}"! 🎤🎉`);
             } else {
               if (statusEl) {
-                statusEl.textContent = `MinhStudy nghe thấy "${lessonFinal.trim()}". Bé giữ nút đọc lại "${word.en}" hoặc bấm nút xanh bên dưới nhé! 🐥`;
+                statusEl.textContent = `MinhStudy nghe thấy "${lessonFinal.trim()}". Bé giữ nút đọc lại "${word.en}" hoặc bấm nút xanh bên dưới nhé! 🌟`;
               }
               sound.speak(word.en, { slow: true });
             }

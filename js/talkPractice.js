@@ -5,7 +5,7 @@
 
 export const SPEAK_SPEEDS = [
   { id: 'very_slow', label: '🐢 Chậm', rate: 0.58 },
-  { id: 'kid_clear', label: '🐥 Vừa', rate: 0.74 },
+  { id: 'kid_clear', label: '😊 Vừa', rate: 0.74 },
   { id: 'normal', label: '⚡ Nhanh', rate: 0.90 },
 ];
 
@@ -17,7 +17,7 @@ export const TALK_TOPICS = [
     color: '#58CC02',
     bg: '#E8FAD8',
     opening: (kidName) => ({
-      praiseVi: `Chào ${kidName} nha! 🐥`,
+      praiseVi: `Chào ${kidName} nha! 🌟`,
       replyEn: 'Hello! What is your name?',
       phonetic: 'hê-lô! goát i-z do nêm?',
       replyVi: 'Xin chào! Tên của bé là gì?',

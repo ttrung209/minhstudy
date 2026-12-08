@@ -193,7 +193,7 @@ export function buildLessonExercises(lesson) {
 export const PRAISE_MESSAGES = [
   'Giỏi quá bé ơi! 🌟',
   'Xuất sắc luôn! 🎉',
-  'Đúng rồi, bé siêu quá! 🐥',
+  'Đúng rồi, bé siêu quá! ✨',
   'Tuyệt vời ông mặt trời! ☀️',
   'MinhStudy khen bé nè! 💖',
   'Chính xác 100%! 🏆',
@@ -201,6 +201,6 @@ export const PRAISE_MESSAGES = [
 
 export const ENCOURAGE_MESSAGES = [
   'Gần đúng rồi bé ơi! Cùng xem đáp án nhé 💪',
-  'Không sao đâu, bé nhớ từ này nha 🐥',
+  'Không sao đâu, bé nhớ từ này nha 💛',
   'Thử lại một chút nữa là nhớ ngay! 🌟',
 ];
