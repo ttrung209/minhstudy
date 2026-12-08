@@ -30,6 +30,14 @@ import {
 } from './aiPhoto.js';
 import { SPEAK_SPEEDS, TALK_TOPICS, sendTalkTurn } from './talkPractice.js';
 import { SVG_ICONS } from './icons.js';
+import {
+  getPetMeta,
+  openPetStudio,
+  openScavengerHuntStudio,
+  openBedtimeStoryStudio,
+  openPhonicsStudio,
+  openCertificateModal,
+} from './wonderland.js';
 
 // --- Global App State ---
 let state = loadState();
@@ -454,6 +462,9 @@ function renderLearnTab() {
         </div>
       </div>
       <div class="stats-pills">
+        <button type="button" class="stat-pill stat-coins" id="btn-top-coins" title="Thú cưng & Sao thưởng">
+          <span>🪙</span><strong>${state.coins || 0}</strong>
+        </button>
         <div class="stat-pill stat-streak" title="Chuỗi ngày học">
           <span>🔥</span><strong>${state.streak}</strong>
         </div>
@@ -508,6 +519,43 @@ function renderLearnTab() {
           </button>
         </div>
       </div>
+
+      <!-- MinhStudy 3.0 Magic Playground Hub (#1 Săn đồ, #2 Thú cưng, #3 Truyện ngủ, #4 Phonics, #5 Giấy khen) -->
+      ${(() => {
+        const petMeta = getPetMeta(state.pet?.species);
+        return `
+        <div class="wonderland-hub-grid">
+          <button type="button" class="wl-hub-card wl-hub--pet" id="btn-open-pet">
+            <img src="${petMeta.img}" alt="${escapeHtml(petMeta.name)}" class="wl-hub-pet-img" />
+            <div class="wl-hub-text">
+              <strong>${escapeHtml(state.pet?.name || 'Milo')}</strong>
+              <small>Lv.${state.pet?.level || 1} • 🪙 ${state.coins || 0}</small>
+            </div>
+          </button>
+          <button type="button" class="wl-hub-card wl-hub--hunt" id="btn-open-hunt">
+            <span class="wl-hub-ico">🎯</span>
+            <div class="wl-hub-text">
+              <strong>Săn đồ AI</strong>
+              <small>Chụp tìm quanh nhà</small>
+            </div>
+          </button>
+          <button type="button" class="wl-hub-card wl-hub--story" id="btn-open-story">
+            <span class="wl-hub-ico">🌙</span>
+            <div class="wl-hub-text">
+              <strong>Truyện ngủ</strong>
+              <small>Kể riêng tên bé</small>
+            </div>
+          </button>
+          <button type="button" class="wl-hub-card wl-hub--phonics" id="btn-open-phonics">
+            <span class="wl-hub-ico">🔤</span>
+            <div class="wl-hub-text">
+              <strong>Phonics & Hát</strong>
+              <small>Ghép vần A–Z</small>
+            </div>
+          </button>
+        </div>
+      `;
+      })()}
 
       ${
         state.settings.unlockAllMode
@@ -615,6 +663,28 @@ function renderLearnTab() {
     sound.playTap();
     currentTab = 'profile';
     render();
+  });
+
+  const openPet = () => {
+    sound.playTap();
+    openPetStudio({ state, saveState, sound, launchConfetti, overlay: lessonOverlay, onClose: render });
+  };
+  document.getElementById('btn-top-coins')?.addEventListener('click', openPet);
+  document.getElementById('btn-open-pet')?.addEventListener('click', openPet);
+
+  document.getElementById('btn-open-hunt')?.addEventListener('click', () => {
+    sound.playTap();
+    openScavengerHuntStudio({ state, saveState, sound, launchConfetti, overlay: lessonOverlay, onClose: render });
+  });
+
+  document.getElementById('btn-open-story')?.addEventListener('click', () => {
+    sound.playTap();
+    openBedtimeStoryStudio({ state, saveState, sound, launchConfetti, overlay: lessonOverlay, onClose: render });
+  });
+
+  document.getElementById('btn-open-phonics')?.addEventListener('click', () => {
+    sound.playTap();
+    openPhonicsStudio({ state, saveState, sound, overlay: lessonOverlay, onClose: render });
   });
 
   document.getElementById('btn-home-install')?.addEventListener('click', triggerPwaInstall);
@@ -1291,6 +1361,15 @@ function renderAiPhotoTab() {
     </header>
 
     <div class="page-scroll ai-photo-page">
+      <button type="button" class="hunt-promo-banner" id="btn-ai-tab-hunt">
+        <span class="hunt-promo-ico">🎯</span>
+        <div class="hunt-promo-info">
+          <strong>Đi Săn Đồ Vật Quanh Nhà (Camera AI)</strong>
+          <small>Chụp tìm đồ vật thật quanh nhà để nhận +25 XP & +15 🪙</small>
+        </div>
+        <span class="hunt-promo-arrow">▶</span>
+      </button>
+
       <div class="ai-studio-card polaroid-studio">
         <input type="file" id="ai-photo-file-input" accept="image/*" class="hidden" />
 
@@ -1422,6 +1501,11 @@ function renderAiPhotoTab() {
   `;
 
   // Bind AI Studio events
+  document.getElementById('btn-ai-tab-hunt')?.addEventListener('click', () => {
+    sound.playTap();
+    openScavengerHuntStudio({ state, saveState, sound, launchConfetti, overlay: lessonOverlay, onClose: render });
+  });
+
   document.getElementById('btn-open-gemini-key')?.addEventListener('click', () => {
     sound.playTap();
     openGeminiKeyModal();
@@ -1840,6 +1924,15 @@ function renderVocabTab() {
     </header>
 
     <div class="page-scroll vocab-page">
+      <button type="button" class="phonics-promo-banner" id="btn-vocab-phonics">
+        <span>🔤</span>
+        <div>
+          <strong>Chế độ Ghép Vần Phonics A–Z & Hát Karaoke</strong>
+          <small>Nghe phát âm từng chữ cái và hát 4 bài hát Tiếng Anh vui nhộn</small>
+        </div>
+        <span>▶</span>
+      </button>
+
       <div class="filter-chips">
         <button class="chip ${vocabUnitFilter === 'all' ? 'active' : ''}" data-filter="all">Tất cả</button>
         ${UNITS.map(
@@ -1872,6 +1965,11 @@ function renderVocabTab() {
       </div>
     </div>
   `;
+
+  document.getElementById('btn-vocab-phonics')?.addEventListener('click', () => {
+    sound.playTap();
+    openPhonicsStudio({ state, saveState, sound, overlay: lessonOverlay, onClose: render });
+  });
 
   appRoot.querySelectorAll('.chip').forEach((chip) => {
     chip.addEventListener('click', () => {
@@ -2057,6 +2155,16 @@ function renderProfileTab() {
           </div>
         </div>
 
+        <!-- Feature #5: Shareable Zalo/FB Achievement Certificate Card -->
+        <button type="button" class="cert-cta-card" id="btn-open-certificate">
+          <span class="cert-cta-trophy">🏆</span>
+          <div class="cert-cta-info">
+            <strong>Tạo Giấy Khen Bé Giỏi Tiếng Anh</strong>
+            <small>Lưu ảnh đẹp & gửi khoe Ông Bà qua Zalo / Facebook</small>
+          </div>
+          <span class="cert-cta-pill">Tạo ngay</span>
+        </button>
+
         <!-- Voice Persona Picker Card (Boy / Girl / Teacher • EN & Southern VI) -->
         <div class="voice-card-section">
           <h3 class="settings-title">🎙️ Giọng đọc Miền Nam & Tiếng Anh</h3>
@@ -2178,6 +2286,10 @@ function renderProfileTab() {
   }
 
   document.getElementById('btn-edit-profile').addEventListener('click', openEditProfileModal);
+  document.getElementById('btn-open-certificate')?.addEventListener('click', () => {
+    sound.playTap();
+    openCertificateModal({ state, avatar, sound, launchConfetti, modalOverlay, closeModal });
+  });
 
   appRoot.querySelectorAll('[data-pick-persona]').forEach((card) => {
     card.addEventListener('click', () => {
@@ -3211,6 +3323,7 @@ function renderLessonComplete() {
 
   state.xp += earnedXp;
   state.todayXp += earnedXp;
+  state.coins = (state.coins || 0) + 15;
   state.completedLessons[lesson.id] = {
     stars: Math.max(stars, prev?.stars || 0),
     bestAccuracy: Math.max(accuracy, prev?.bestAccuracy || 0),
@@ -3284,6 +3397,10 @@ function renderLessonComplete() {
         </div>
       </div>
 
+      <button class="btn-3d btn-yellow btn-block" id="btn-complete-cert" style="margin-bottom:10px">
+        🏆 KHOE GIẤY KHEN LÊN ZALO / FACEBOOK
+      </button>
+
       <button class="btn-3d btn-green btn-lg btn-block" id="btn-complete-home">
         ${lesson.isAiLesson ? 'VỀ STUDIO ẢNH AI 📸' : 'VỀ LỘ TRÌNH HỌC 🏠'}
       </button>
@@ -3292,6 +3409,18 @@ function renderLessonComplete() {
 
   lessonOverlay.querySelectorAll('[data-cw-speak]').forEach((btn) => {
     btn.addEventListener('click', () => sound.speak(btn.dataset.cwSpeak));
+  });
+
+  document.getElementById('btn-complete-cert')?.addEventListener('click', () => {
+    sound.playTap();
+    openCertificateModal({
+      state,
+      avatar: getAvatar(state.avatarId),
+      sound,
+      launchConfetti,
+      modalOverlay,
+      closeModal,
+    });
   });
 
   document.getElementById('btn-complete-home').addEventListener('click', () => {

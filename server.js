@@ -8,6 +8,10 @@ const {
   buildFallbackLesson,
   chatPracticeWithGemini,
   buildSmartLocalChatReply,
+  verifyScavengerHuntWithGemini,
+  buildFallbackHuntResult,
+  generateBedtimeStoryWithGemini,
+  buildFallbackBedtimeStory,
 } = require('./lib/aiEngine');
 const { synthesizeEnglish, synthesizeSouthernVi } = require('./lib/cloudTts');
 
@@ -254,6 +258,74 @@ const server = http.createServer(async (req, res) => {
       sendJson(res, 200, { mode: 'smart_demo', lesson: fallbackLesson });
     } catch (err) {
       sendJson(res, 400, { error: err.message || 'Lỗi xử lý ảnh.' });
+    }
+    return;
+  }
+
+  // --- API: Camera Scavenger Hunt Verification ---
+  if (req.method === 'POST' && urlPath === '/api/verify-hunt') {
+    try {
+      const body = await readJsonBody(req);
+      const {
+        imageBase64 = '',
+        mimeType = 'image/jpeg',
+        targetEn = 'Cup',
+        targetVi = 'Cái ly',
+        kidName = 'Bé Yêu',
+      } = body;
+      const headerKey = (req.headers['x-gemini-api-key'] || '').toString().trim();
+      const apiKey = headerKey || (process.env.GEMINI_API_KEY || '').trim();
+
+      if (apiKey && imageBase64) {
+        try {
+          const data = await verifyScavengerHuntWithGemini({
+            imageBase64,
+            mimeType,
+            targetEn,
+            targetVi,
+            kidName,
+            apiKey,
+          });
+          sendJson(res, 200, data);
+          return;
+        } catch {}
+      }
+      sendJson(res, 200, { mode: 'smart_demo', result: buildFallbackHuntResult({ targetEn, targetVi, kidName }) });
+    } catch (err) {
+      sendJson(res, 400, { error: err.message || 'Lỗi kiểm tra ảnh săn đồ vật.' });
+    }
+    return;
+  }
+
+  // --- API: Personalized AI Bedtime Story ---
+  if (req.method === 'POST' && urlPath === '/api/bedtime-story') {
+    try {
+      const body = await readJsonBody(req);
+      const {
+        kidName = 'Bé Yêu',
+        petName = 'Milo',
+        theme = 'ocean',
+        learnedWords = [],
+      } = body;
+      const headerKey = (req.headers['x-gemini-api-key'] || '').toString().trim();
+      const apiKey = headerKey || (process.env.GEMINI_API_KEY || '').trim();
+
+      if (apiKey) {
+        try {
+          const data = await generateBedtimeStoryWithGemini({
+            kidName,
+            petName,
+            theme,
+            learnedWords,
+            apiKey,
+          });
+          sendJson(res, 200, data);
+          return;
+        } catch {}
+      }
+      sendJson(res, 200, { mode: 'curated_local', story: buildFallbackBedtimeStory({ kidName, petName, theme }) });
+    } catch (err) {
+      sendJson(res, 400, { error: err.message || 'Lỗi tạo truyện kể.' });
     }
     return;
   }

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'minhstudy-pwa-v15';
+const CACHE_NAME = 'minhstudy-pwa-v16';
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -11,6 +11,9 @@ const APP_SHELL = [
   '/js/exercises.js',
   '/js/aiPhoto.js',
   '/js/talkPractice.js',
+  '/js/phonicsData.js',
+  '/js/certificate.js',
+  '/js/wonderland.js',
   '/js/app.js',
   '/assets/images/minh-laugh.jpg',
   '/assets/images/minh-curious.jpg',
@@ -19,6 +22,10 @@ const APP_SHELL = [
   '/assets/images/minh-think.jpg',
   '/assets/images/minh-icon-192.png',
   '/assets/images/minh-icon-512.png',
+  '/assets/images/pet-puppy.jpg',
+  '/assets/images/pet-kitten.jpg',
+  '/assets/images/pet-dragon.jpg',
+  '/assets/images/pet-bunny.jpg',
   '/assets/images/unit-greetings.jpg',
   '/assets/images/unit-colors.jpg',
   '/assets/images/unit-animals.jpg',

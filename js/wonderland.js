@@ -1,0 +1,1062 @@
+// ============================================================
+// MinhStudy 3.0 Wonderland Studios
+// #1 Camera AI Scavenger Hunt
+// #2 Virtual Pet Care & Dress-Up Shop
+// #3 Personalized AI Bilingual Bedtime Story
+// #4 Interactive Phonics A-Z & Sing-Along Karaoke
+// #5 Shareable Zalo / Facebook Achievement Certificate
+// ============================================================
+
+import { WORDS, getAllLessonsFlat } from './curriculum.js';
+import { SVG_ICONS } from './icons.js';
+import { compressImageFile } from './aiPhoto.js';
+import { PHONICS_DECK, KARAOKE_SONGS } from './phonicsData.js';
+import { renderCertificateDataUrl, shareOrDownloadCertificate } from './certificate.js';
+
+export const PET_SPECIES = [
+  { id: 'puppy', name: 'Cún Bông', en: 'Puppy', img: '/assets/images/pet-puppy.jpg', bg: '#FFF4CC', line: 'Woof woof! I love learning with you!' },
+  { id: 'kitten', name: 'Mèo Kem', en: 'Kitten', img: '/assets/images/pet-kitten.jpg', bg: '#FFE5F1', line: 'Meow! You are so smart!' },
+  { id: 'dragon', name: 'Rồng Nhí', en: 'Dragon', img: '/assets/images/pet-dragon.jpg', bg: '#DFF6FF', line: 'Yay! Let us fly and learn English!' },
+  { id: 'bunny', name: 'Thỏ Trắng', en: 'Bunny', img: '/assets/images/pet-bunny.jpg', bg: '#F2E7FF', line: 'Hop hop! Good job my friend!' },
+];
+
+export const PET_FOODS = [
+  { id: 'apple', emoji: '🍎', name: 'Táo đỏ', cost: 5, hunger: 18, mood: 8, exp: 12, en: 'Yummy apple!' },
+  { id: 'milk', emoji: '🥛', name: 'Sữa ấm', cost: 8, hunger: 25, mood: 12, exp: 18, en: 'Fresh milk! Thank you!' },
+  { id: 'cake', emoji: '🎂', name: 'Bánh kem', cost: 12, hunger: 35, mood: 25, exp: 28, en: 'Yummy birthday cake!' },
+];
+
+export const PET_ACCESSORIES = [
+  { id: 'bow', slot: 'hat', emoji: '🎀', name: 'Nơ hồng', cost: 15 },
+  { id: 'cap', slot: 'hat', emoji: '🧢', name: 'Nón thể thao', cost: 20 },
+  { id: 'crown', slot: 'hat', emoji: '👑', name: 'Vương miện', cost: 25 },
+  { id: 'glasses', slot: 'acc', emoji: '🕶️', name: 'Kính râm ngầu', cost: 20 },
+  { id: 'star', slot: 'acc', emoji: '⭐', name: 'Huy hiệu sao', cost: 25 },
+  { id: 'cape', slot: 'acc', emoji: '🦸', name: 'Áo choàng siêu nhân', cost: 35 },
+];
+
+const HUNT_POOL_IDS = [
+  'cup', 'shoe', 'book', 'spoon', 'hat', 'chair', 'apple', 'bed',
+  'pencil', 'bag', 'shirt', 'door', 'clock', 'flower', 'glasses', 'ball',
+];
+
+const STORY_THEMES = [
+  { id: 'ocean', emoji: '🌊', title: 'Đại Dương', sub: 'Cá heo & rùa biển', bg: 'linear-gradient(135deg, #0284c7, #38bdf8)' },
+  { id: 'space', emoji: '🚀', title: 'Cung Trăng', sub: 'Tên lửa & ngôi sao', bg: 'linear-gradient(135deg, #4338ca, #818cf8)' },
+  { id: 'forest', emoji: '🌳', title: 'Khu Rừng', sub: 'Thỏ trắng & hoa thơm', bg: 'linear-gradient(135deg, #15803d, #4ade80)' },
+  { id: 'rainbow', emoji: '🌈', title: 'Cầu Vồng', sub: 'Mây trắng & bong bóng', bg: 'linear-gradient(135deg, #db2777, #f472b6)' },
+];
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
+}
+
+export function getPetMeta(speciesId) {
+  return PET_SPECIES.find((p) => p.id === speciesId) || PET_SPECIES[0];
+}
+
+// ============================================================
+// Feature #2: Virtual Pet Care & Dress-Up Studio
+// ============================================================
+export function openPetStudio({ state, saveState, sound, launchConfetti, overlay, onClose }) {
+  let petTab = 'care'; // 'care' | 'shop' | 'species'
+  let floatFeedback = '';
+
+  function renderPet() {
+    const pet = state.pet;
+    const sp = getPetMeta(pet.species);
+    const hatItem = PET_ACCESSORIES.find((a) => a.id === pet.equippedHat);
+    const accItem = PET_ACCESSORIES.find((a) => a.id === pet.equippedAcc);
+    const needExp = pet.level * 50;
+    const expPct = Math.min(100, Math.round((pet.exp / needExp) * 100));
+
+    overlay.classList.remove('hidden');
+    overlay.innerHTML = `
+      <div class="lesson-shell wonderland-shell">
+        <div class="wl-topbar">
+          <button class="lesson-close-btn" id="wl-close">✕</button>
+          <div class="wl-topbar-title">🐾 Thú Cưng MinhStudy</div>
+          <div class="wl-coin-pill">🪙 <strong>${state.coins || 0}</strong></div>
+        </div>
+
+        <div class="wl-scroll">
+          <!-- Interactive 3D Pet Stage -->
+          <div class="pet-stage-card" style="background: radial-gradient(circle at 50% 25%, #ffffff 0%, ${sp.bg} 100%)">
+            <div class="pet-stage-top">
+              <span class="pet-level-badge">Lv.${pet.level} • ${escapeHtml(sp.name)}</span>
+              <button class="pet-rename-btn" id="btn-pet-rename">✏️ ${escapeHtml(pet.name)}</button>
+            </div>
+
+            <button type="button" class="pet-avatar-stage" id="btn-pet-hug" title="Chạm để cưng nựng bé thú cưng!">
+              ${hatItem ? `<span class="pet-wear pet-wear--hat">${hatItem.emoji}</span>` : ''}
+              <img src="${sp.img}" alt="${escapeHtml(sp.name)}" class="pet-main-photo" />
+              ${accItem ? `<span class="pet-wear pet-wear--acc">${accItem.emoji}</span>` : ''}
+              ${floatFeedback ? `<span class="pet-float-pop">${floatFeedback}</span>` : ''}
+            </button>
+            <div class="pet-tap-tip">Chạm vào <strong>${escapeHtml(pet.name)}</strong> để cưng nựng & nghe nói Tiếng Anh nha! 💖</div>
+
+            <div class="pet-meters">
+              <div class="pet-meter">
+                <span>🍎 No bụng</span>
+                <div class="pet-bar"><div class="pet-bar-fill pet-bar-fill--green" style="width:${pet.hunger}%"></div></div>
+                <strong>${pet.hunger}%</strong>
+              </div>
+              <div class="pet-meter">
+                <span>💖 Vui vẻ</span>
+                <div class="pet-bar"><div class="pet-bar-fill pet-bar-fill--pink" style="width:${pet.mood}%"></div></div>
+                <strong>${pet.mood}%</strong>
+              </div>
+              <div class="pet-meter">
+                <span>⭐ Lên cấp</span>
+                <div class="pet-bar"><div class="pet-bar-fill pet-bar-fill--gold" style="width:${Math.max(8, expPct)}%"></div></div>
+                <strong>${pet.exp}/${needExp}</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pet Sub-tabs -->
+          <div class="wl-subtabs">
+            <button class="wl-subtab ${petTab === 'care' ? 'active' : ''}" data-ptab="care">🍎 Cho ăn</button>
+            <button class="wl-subtab ${petTab === 'shop' ? 'active' : ''}" data-ptab="shop">👑 Phụ kiện</button>
+            <button class="wl-subtab ${petTab === 'species' ? 'active' : ''}" data-ptab="species">🐾 Đổi bạn</button>
+          </div>
+
+          ${
+            petTab === 'care'
+              ? `
+            <div class="pet-food-grid">
+              ${PET_FOODS.map(
+                (f) => `
+                <button type="button" class="pet-food-card" data-feed-id="${f.id}">
+                  <span class="pet-food-emoji">${f.emoji}</span>
+                  <strong>${escapeHtml(f.name)}</strong>
+                  <span class="pet-price-tag">🪙 ${f.cost}</span>
+                </button>
+              `
+              ).join('')}
+            </div>
+            <p class="wl-tip-note">💡 Bé học xong mỗi bài (+15 🪙), Săn đồ AI (+15 🪙) hay đọc Truyện ngủ (+10 🪙) sẽ có thật nhiều sao thưởng chăm sóc <strong>${escapeHtml(pet.name)}</strong>!</p>
+          `
+              : petTab === 'shop'
+              ? `
+            <div class="pet-shop-grid">
+              ${PET_ACCESSORIES.map((item) => {
+                const owned = (pet.ownedItems || []).includes(item.id);
+                const equipped = pet.equippedHat === item.id || pet.equippedAcc === item.id;
+                return `
+                  <button type="button" class="pet-shop-card ${equipped ? 'equipped' : ''}" data-acc-id="${item.id}">
+                    <span class="pet-shop-emoji">${item.emoji}</span>
+                    <strong>${escapeHtml(item.name)}</strong>
+                    <span class="pet-price-tag ${owned ? 'owned' : ''}">
+                      ${equipped ? '✓ Đang đeo' : owned ? 'Đeo ngay' : `🪙 ${item.cost}`}
+                    </span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          `
+              : `
+            <div class="pet-species-grid">
+              ${PET_SPECIES.map(
+                (s) => `
+                <button type="button" class="pet-species-card ${pet.species === s.id ? 'selected' : ''}" data-sp-id="${s.id}" style="background:${s.bg}">
+                  <img src="${s.img}" alt="${escapeHtml(s.name)}" />
+                  <strong>${escapeHtml(s.name)}</strong>
+                  <small>${escapeHtml(s.en)}</small>
+                </button>
+              `
+              ).join('')}
+            </div>
+          `
+          }
+        </div>
+      </div>
+    `;
+
+    document.getElementById('wl-close').addEventListener('click', () => {
+      sound.playTap();
+      overlay.classList.add('hidden');
+      overlay.innerHTML = '';
+      if (onClose) onClose();
+    });
+
+    document.getElementById('btn-pet-hug').addEventListener('click', () => {
+      pet.mood = Math.min(100, (pet.mood || 70) + 5);
+      saveState(state);
+      floatFeedback = '💖✨';
+      sound.playMatch();
+      sound.speak(sp.line);
+      renderPet();
+      setTimeout(() => {
+        floatFeedback = '';
+      }, 900);
+    });
+
+    document.getElementById('btn-pet-rename').addEventListener('click', () => {
+      const next = window.prompt('Đặt tên cho bạn thú cưng của bé:', pet.name);
+      if (next && next.trim()) {
+        pet.name = next.trim().slice(0, 16);
+        saveState(state);
+        sound.playCorrect();
+        renderPet();
+      }
+    });
+
+    overlay.querySelectorAll('[data-ptab]').forEach((b) => {
+      b.addEventListener('click', () => {
+        sound.playTap();
+        petTab = b.dataset.ptab;
+        renderPet();
+      });
+    });
+
+    overlay.querySelectorAll('[data-feed-id]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const food = PET_FOODS.find((x) => x.id === b.dataset.feedId);
+        if (!food) return;
+        if ((state.coins || 0) < food.cost) {
+          sound.playWrong();
+          floatFeedback = 'Thiếu 🪙!';
+          renderPet();
+          return;
+        }
+        state.coins -= food.cost;
+        pet.hunger = Math.min(100, (pet.hunger || 50) + food.hunger);
+        pet.mood = Math.min(100, (pet.mood || 50) + food.mood);
+        pet.exp = (pet.exp || 0) + food.exp;
+        const need = pet.level * 50;
+        if (pet.exp >= need) {
+          pet.exp -= need;
+          pet.level += 1;
+          floatFeedback = `🎉 Lv.${pet.level}!`;
+          sound.playCelebration();
+          launchConfetti(2200);
+        } else {
+          floatFeedback = `${food.emoji} Ngon quá!`;
+          sound.playCorrect();
+        }
+        sound.speak(food.en);
+        saveState(state);
+        renderPet();
+      });
+    });
+
+    overlay.querySelectorAll('[data-acc-id]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const item = PET_ACCESSORIES.find((x) => x.id === b.dataset.accId);
+        if (!item) return;
+        pet.ownedItems = pet.ownedItems || [];
+        const owned = pet.ownedItems.includes(item.id);
+        if (!owned) {
+          if ((state.coins || 0) < item.cost) {
+            sound.playWrong();
+            floatFeedback = 'Cần thêm 🪙!';
+            renderPet();
+            return;
+          }
+          state.coins -= item.cost;
+          pet.ownedItems.push(item.id);
+          sound.playCelebration();
+          launchConfetti(1600);
+        } else {
+          sound.playMatch();
+        }
+        if (item.slot === 'hat') {
+          pet.equippedHat = pet.equippedHat === item.id && owned ? null : item.id;
+        } else {
+          pet.equippedAcc = pet.equippedAcc === item.id && owned ? null : item.id;
+        }
+        floatFeedback = `${item.emoji} Xinh quá!`;
+        saveState(state);
+        renderPet();
+      });
+    });
+
+    overlay.querySelectorAll('[data-sp-id]').forEach((b) => {
+      b.addEventListener('click', () => {
+        pet.species = b.dataset.spId;
+        const nextSp = getPetMeta(pet.species);
+        sound.playMatch();
+        sound.speak(nextSp.line);
+        floatFeedback = 'Xin chào! ✨';
+        saveState(state);
+        renderPet();
+      });
+    });
+  }
+
+  renderPet();
+}
+
+// ============================================================
+// Feature #1: Camera AI Scavenger Hunt ("Đi Săn Đồ Vật Quanh Nhà")
+// ============================================================
+export function openScavengerHuntStudio({ state, saveState, sound, launchConfetti, overlay, onClose }) {
+  const validPool = HUNT_POOL_IDS.filter((id) => WORDS[id]);
+  let targetIdx = Math.floor(Math.random() * validPool.length);
+  let capturedUrl = '';
+  let loading = false;
+  let result = null;
+  let errorMsg = '';
+
+  function pickNextTarget() {
+    targetIdx = (targetIdx + 1) % validPool.length;
+    capturedUrl = '';
+    result = null;
+    errorMsg = '';
+    const w = WORDS[validPool[targetIdx]];
+    if (w) sound.speak(w.en);
+    renderHunt();
+  }
+
+  function renderHunt() {
+    const word = WORDS[validPool[targetIdx]];
+    const foundCount = (state.huntFoundIds || []).length;
+
+    overlay.classList.remove('hidden');
+    overlay.innerHTML = `
+      <div class="lesson-shell wonderland-shell">
+        <div class="wl-topbar">
+          <button class="lesson-close-btn" id="wl-close">✕</button>
+          <div class="wl-topbar-title">🎯 Săn Đồ Vật AI</div>
+          <div class="wl-coin-pill">🏅 <strong>${foundCount}/${validPool.length}</strong></div>
+        </div>
+
+        <div class="wl-scroll">
+          <div class="hunt-mission-card">
+            <div class="hunt-badge-row">
+              <span class="hunt-mission-tag">✨ NHIỆM VỤ THỰC TẾ</span>
+              <button type="button" class="hunt-shuffle-btn" id="btn-hunt-next">🔄 Đổi món</button>
+            </div>
+
+            <div class="hunt-target-row">
+              <img src="${word.photo}" alt="${escapeHtml(word.en)}" class="hunt-target-photo" />
+              <div class="hunt-target-info">
+                <div class="hunt-ask">Bé hãy tìm & chụp:</div>
+                <div class="hunt-word-en">${escapeHtml(word.en)}</div>
+                <div class="hunt-word-vi">${escapeHtml(word.vi)}</div>
+                <button type="button" class="hunt-listen-btn" id="btn-hunt-speak">
+                  ${SVG_ICONS.speaker}<span>Nghe từ</span>
+                </button>
+              </div>
+            </div>
+
+            <input type="file" id="hunt-camera-input" accept="image/*" capture="environment" class="hidden" />
+
+            ${
+              loading
+                ? `
+              <div class="ai-loading-box" style="margin-top:14px">
+                <img src="/assets/images/minh-think.jpg" alt="MinhStudy AI" class="ai-loading-mascot bounce-slow" />
+                <strong>MinhStudy AI đang soi ảnh của bé... 🔍✨</strong>
+              </div>
+            `
+                : `
+              <button type="button" class="btn-3d btn-green btn-lg btn-block" id="btn-hunt-camera" style="margin-top:14px">
+                📷 CHỤP ẢNH TÌM "${escapeHtml(word.en.toUpperCase())}"
+              </button>
+            `
+            }
+          </div>
+
+          ${errorMsg ? `<div class="ai-error-box">⚠️ ${escapeHtml(errorMsg)}</div>` : ''}
+
+          ${
+            result
+              ? `
+            <div class="hunt-result-card ${result.matched ? 'matched' : 'retry'}">
+              ${capturedUrl ? `<img src="${capturedUrl}" alt="Ảnh bé chụp" class="hunt-captured-img" />` : ''}
+              <div class="hunt-result-body">
+                <div class="hunt-verdict-badge">
+                  ${result.matched ? '🎉 CHÍNH XÁC! +25 XP • +15 🪙' : '💪 THỬ LẠI NHA BÉ ƠI!'}
+                </div>
+                <div class="hunt-seen">👀 ${escapeHtml(result.seenVi || '')}</div>
+                <p class="hunt-praise">${escapeHtml(result.praiseVi || '')}</p>
+                <div class="hunt-en-line">💬 <strong>${escapeHtml(result.replyEn || '')}</strong></div>
+                ${
+                  result.matched
+                    ? `<button type="button" class="btn-3d btn-blue btn-block" id="btn-hunt-another" style="margin-top:10px">🚀 SĂN MÓN TIẾP THEO</button>`
+                    : ''
+                }
+              </div>
+            </div>
+          `
+              : ''
+          }
+
+          <div class="hunt-collection-box">
+            <div class="hunt-col-title">🎒 Đồ vật bé đã săn được (${foundCount}/${validPool.length}):</div>
+            <div class="hunt-col-chips">
+              ${validPool
+                .map((id) => {
+                  const w = WORDS[id];
+                  const got = (state.huntFoundIds || []).includes(id);
+                  return `<button type="button" class="hunt-chip ${got ? 'got' : ''}" data-hunt-pick="${id}">${w.emoji} ${escapeHtml(w.en)} ${got ? '✓' : ''}</button>`;
+                })
+                .join('')}
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('wl-close').addEventListener('click', () => {
+      sound.playTap();
+      overlay.classList.add('hidden');
+      overlay.innerHTML = '';
+      if (onClose) onClose();
+    });
+
+    document.getElementById('btn-hunt-next')?.addEventListener('click', () => {
+      sound.playTap();
+      pickNextTarget();
+    });
+
+    document.getElementById('btn-hunt-another')?.addEventListener('click', () => {
+      sound.playTap();
+      pickNextTarget();
+    });
+
+    document.getElementById('btn-hunt-speak')?.addEventListener('click', () => {
+      sound.speak(word.en);
+    });
+
+    overlay.querySelectorAll('[data-hunt-pick]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = validPool.indexOf(btn.dataset.huntPick);
+        if (idx >= 0) {
+          targetIdx = idx;
+          capturedUrl = '';
+          result = null;
+          errorMsg = '';
+          sound.speak(WORDS[validPool[idx]].en);
+          renderHunt();
+        }
+      });
+    });
+
+    const input = document.getElementById('hunt-camera-input');
+    document.getElementById('btn-hunt-camera')?.addEventListener('click', () => {
+      sound.playTap();
+      input?.click();
+    });
+
+    input?.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      loading = true;
+      errorMsg = '';
+      result = null;
+      renderHunt();
+
+      try {
+        const comp = await compressImageFile(file);
+        capturedUrl = comp.dataUrl;
+        const headers = { 'Content-Type': 'application/json' };
+        if (state.settings.geminiApiKey) headers['x-gemini-api-key'] = state.settings.geminiApiKey;
+
+        const res = await fetch('/api/verify-hunt', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            imageBase64: comp.base64,
+            mimeType: comp.mimeType,
+            targetEn: word.en,
+            targetVi: word.vi,
+            kidName: state.kidName || 'Bé Yêu',
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Không kiểm tra được ảnh.');
+
+        loading = false;
+        result = data.result;
+        if (result?.matched) {
+          state.xp += 25;
+          state.todayXp += 25;
+          state.coins = (state.coins || 0) + 15;
+          state.huntFoundIds = state.huntFoundIds || [];
+          if (!state.huntFoundIds.includes(word.id)) {
+            state.huntFoundIds.push(word.id);
+          }
+          saveState(state);
+          sound.playCelebration();
+          launchConfetti(2600);
+        } else {
+          sound.playWrong();
+        }
+        if (result?.replyEn) {
+          setTimeout(() => sound.speak(result.replyEn), 280);
+        }
+        renderHunt();
+      } catch (err) {
+        loading = false;
+        errorMsg = err.message || 'Không đọc được ảnh chụp.';
+        sound.playWrong();
+        renderHunt();
+      }
+    });
+  }
+
+  sound.speak(WORDS[validPool[targetIdx]].en);
+  renderHunt();
+}
+
+// ============================================================
+// Feature #3: Personalized Bilingual AI Bedtime Story
+// ============================================================
+export function openBedtimeStoryStudio({ state, saveState, sound, launchConfetti, overlay, onClose }) {
+  let selectedTheme = 'ocean';
+  let story = null;
+  let pageIdx = 0;
+  let loading = false;
+  let rewarded = false;
+
+  async function createStory(themeId) {
+    selectedTheme = themeId;
+    loading = true;
+    story = null;
+    pageIdx = 0;
+    rewarded = false;
+    renderStory();
+
+    const learnedWords = (state.learnedWordIds || [])
+      .slice(-8)
+      .map((id) => WORDS[id]?.en)
+      .filter(Boolean);
+
+    try {
+      const headers = { 'Content-Type': 'application/json' };
+      if (state.settings.geminiApiKey) headers['x-gemini-api-key'] = state.settings.geminiApiKey;
+
+      const res = await fetch('/api/bedtime-story', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          kidName: state.kidName || 'Bé Yêu',
+          petName: state.pet?.name || 'Milo',
+          theme: themeId,
+          learnedWords,
+        }),
+      });
+      const data = await res.json();
+      story = data.story;
+      loading = false;
+      renderStory();
+      if (story?.pages?.[0]?.en) {
+        sound.prefetchEnglish(story.pages.map((p) => p.en), null, { allowCloud: true });
+        setTimeout(() => sound.speak(story.pages[0].en, { rate: 0.72 }), 260);
+      }
+    } catch {
+      loading = false;
+      renderStory();
+    }
+  }
+
+  function findFocusPhoto(focusEn) {
+    if (!focusEn) return '';
+    const key = String(focusEn).toLowerCase().trim();
+    const match = Object.values(WORDS).find((w) => w.en.toLowerCase() === key && w.photo);
+    return match ? match.photo : '';
+  }
+
+  function renderStory() {
+    const pet = state.pet || { name: 'Milo', species: 'puppy' };
+    const petMeta = getPetMeta(pet.species);
+
+    overlay.classList.remove('hidden');
+    overlay.innerHTML = `
+      <div class="lesson-shell bedtime-shell">
+        <div class="wl-topbar wl-topbar--night">
+          <button class="lesson-close-btn lesson-close-btn--night" id="wl-close">✕</button>
+          <div class="wl-topbar-title">🌙 Truyện Ru Ngủ AI</div>
+          <div class="wl-coin-pill wl-coin-pill--night">✨ ${escapeHtml(state.kidName)}</div>
+        </div>
+
+        <div class="wl-scroll bedtime-scroll">
+          ${
+            !story && !loading
+              ? `
+            <div class="story-intro-hero">
+              <div class="story-cast-row">
+                <img src="/assets/images/minh-laugh.jpg" alt="${escapeHtml(state.kidName)}" class="story-cast-img" />
+                <span class="story-cast-plus">+</span>
+                <img src="${petMeta.img}" alt="${escapeHtml(pet.name)}" class="story-cast-img" />
+              </div>
+              <h2 class="story-hero-title">Kể chuyện riêng cho ${escapeHtml(state.kidName)} & ${escapeHtml(pet.name)} 🌙</h2>
+              <p class="story-hero-sub">AI tự viết truyện song ngữ 4 trang dịu dàng trước giờ ngủ, lồng ghép từ Tiếng Anh bé đã học!</p>
+            </div>
+
+            <div class="story-theme-grid">
+              ${STORY_THEMES.map(
+                (t) => `
+                <button type="button" class="story-theme-card" data-story-theme="${t.id}" style="background:${t.bg}">
+                  <span class="story-theme-emoji">${t.emoji}</span>
+                  <strong>${escapeHtml(t.title)}</strong>
+                  <small>${escapeHtml(t.sub)}</small>
+                </button>
+              `
+              ).join('')}
+            </div>
+          `
+              : loading
+              ? `
+            <div class="story-loading-card">
+              <div class="story-moon-spin">🌙✨</div>
+              <h3>Đang viết truyện cổ tích cho ${escapeHtml(state.kidName)}...</h3>
+              <p>Chờ MinhStudy một xíu nha bé yêu!</p>
+            </div>
+          `
+              : (() => {
+                  const pg = story.pages[pageIdx];
+                  const total = story.pages.length;
+                  const focusPhoto = findFocusPhoto(pg.focusEn);
+                  const isLast = pageIdx === total - 1;
+                  return `
+                    <div class="story-book-header">
+                      <div class="story-book-title">${escapeHtml(story.titleVi || story.titleEn)}</div>
+                      <span class="story-page-pill">Trang ${pageIdx + 1}/${total}</span>
+                    </div>
+
+                    <div class="story-page-card">
+                      <div class="story-art-stage">
+                        ${
+                          focusPhoto
+                            ? `<img src="${focusPhoto}" alt="${escapeHtml(pg.focusEn)}" class="story-focus-photo" />`
+                            : `<div class="story-big-emoji">${pg.emoji || '🌙✨'}</div>`
+                        }
+                        ${
+                          pg.focusEn
+                            ? `<button type="button" class="story-vocab-pill" id="btn-story-focus">
+                                 ${SVG_ICONS.speaker} <strong>${escapeHtml(pg.focusEn)}</strong> (${escapeHtml(pg.focusVi || '')})
+                               </button>`
+                            : ''
+                        }
+                      </div>
+
+                      <div class="story-text-en">${escapeHtml(pg.en)}</div>
+                      <div class="story-text-vi">${escapeHtml(pg.vi)}</div>
+
+                      <div class="story-audio-bar">
+                        <button type="button" class="story-audio-btn story-audio-btn--en" id="btn-story-en">
+                          ${SVG_ICONS.speaker}<span>Đọc Tiếng Anh</span>
+                        </button>
+                        <button type="button" class="story-audio-btn story-audio-btn--vi" id="btn-story-vi">
+                          🇻🇳 <span>Đọc Tiếng Việt</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    <div class="story-nav-row">
+                      <button type="button" class="btn-3d btn-ghost" id="btn-story-prev" ${pageIdx === 0 ? 'disabled' : ''}>◀ Trang trước</button>
+                      ${
+                        isLast
+                          ? `<button type="button" class="btn-3d btn-green" id="btn-story-finish">🌙 NGỦ NGON! (+20 XP)</button>`
+                          : `<button type="button" class="btn-3d btn-blue" id="btn-story-next">Trang tiếp ▶</button>`
+                      }
+                    </div>
+                  `;
+                })()
+          }
+        </div>
+      </div>
+    `;
+
+    document.getElementById('wl-close').addEventListener('click', () => {
+      sound.stopSpeech();
+      sound.playTap();
+      overlay.classList.add('hidden');
+      overlay.innerHTML = '';
+      if (onClose) onClose();
+    });
+
+    overlay.querySelectorAll('[data-story-theme]').forEach((b) => {
+      b.addEventListener('click', () => {
+        sound.playTap();
+        createStory(b.dataset.storyTheme);
+      });
+    });
+
+    if (story && !loading) {
+      const pg = story.pages[pageIdx];
+      document.getElementById('btn-story-en')?.addEventListener('click', () => {
+        sound.speak(pg.en, { rate: 0.72 });
+      });
+      document.getElementById('btn-story-vi')?.addEventListener('click', () => {
+        sound.speakVi(pg.vi);
+      });
+      document.getElementById('btn-story-focus')?.addEventListener('click', () => {
+        sound.speak(pg.focusEn);
+      });
+      document.getElementById('btn-story-prev')?.addEventListener('click', () => {
+        if (pageIdx > 0) {
+          pageIdx--;
+          sound.playTap();
+          renderStory();
+          sound.speak(story.pages[pageIdx].en, { rate: 0.72 });
+        }
+      });
+      document.getElementById('btn-story-next')?.addEventListener('click', () => {
+        if (pageIdx < story.pages.length - 1) {
+          pageIdx++;
+          sound.playTap();
+          renderStory();
+          sound.speak(story.pages[pageIdx].en, { rate: 0.72 });
+        }
+      });
+      document.getElementById('btn-story-finish')?.addEventListener('click', () => {
+        if (!rewarded) {
+          rewarded = true;
+          state.xp += 20;
+          state.todayXp += 20;
+          state.coins = (state.coins || 0) + 10;
+          state.storiesReadCount = (state.storiesReadCount || 0) + 1;
+          saveState(state);
+          sound.playCelebration();
+          launchConfetti(2200);
+        }
+        story = null;
+        renderStory();
+      });
+    }
+  }
+
+  renderStory();
+}
+
+// ============================================================
+// Feature #4: Phonics A-Z & Interactive Sing-Along Karaoke
+// ============================================================
+export function openPhonicsStudio({ state, saveState, sound, overlay, onClose }) {
+  let subTab = 'phonics'; // 'phonics' | 'karaoke'
+  let activeIdx = 0;
+  let activeSongId = KARAOKE_SONGS[0].id;
+  let playingSong = false;
+  let activeLineIdx = -1;
+  let songTimers = [];
+
+  function stopKaraoke() {
+    playingSong = false;
+    activeLineIdx = -1;
+    songTimers.forEach((t) => clearTimeout(t));
+    songTimers = [];
+    sound.stopSpeech();
+  }
+
+  function playNote(freq, startOffset, dur) {
+    try {
+      const ctx = sound._ensureCtx({ ignoreSfxMute: true });
+      if (!ctx) return;
+      const now = ctx.currentTime + startOffset;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(0.18, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.04);
+    } catch {}
+  }
+
+  function startKaraokeSong(song) {
+    stopKaraoke();
+    playingSong = true;
+    activeLineIdx = 0;
+    renderPhonics();
+
+    let elapsedMs = 0;
+    song.lines.forEach((line, idx) => {
+      const lineStart = elapsedMs;
+      const t = setTimeout(() => {
+        if (!playingSong) return;
+        activeLineIdx = idx;
+        overlay.querySelectorAll('.karaoke-line').forEach((el, i) => {
+          el.classList.toggle('active', i === idx);
+        });
+        // Play gentle marimba melody for this line
+        let noteOffset = 0;
+        for (const [freq, dur] of line.notes) {
+          playNote(freq, noteOffset, dur * 0.9);
+          noteOffset += dur;
+        }
+        // Also speak the lyrics clearly with AnaNeural!
+        sound.speak(line.en, { rate: 0.78 });
+      }, lineStart);
+      songTimers.push(t);
+
+      const lineDurMs = Math.round(line.notes.reduce((sum, [, d]) => sum + d, 0) * 1000) + 650;
+      elapsedMs += lineDurMs;
+    });
+
+    const endTimer = setTimeout(() => {
+      playingSong = false;
+      activeLineIdx = -1;
+      state.xp += 15;
+      state.todayXp += 15;
+      state.coins = (state.coins || 0) + 10;
+      saveState(state);
+      sound.playCelebration();
+      renderPhonics();
+    }, elapsedMs + 250);
+    songTimers.push(endTimer);
+  }
+
+  function renderPhonics() {
+    const item = PHONICS_DECK[activeIdx];
+    const song = KARAOKE_SONGS.find((s) => s.id === activeSongId) || KARAOKE_SONGS[0];
+
+    overlay.classList.remove('hidden');
+    overlay.innerHTML = `
+      <div class="lesson-shell wonderland-shell">
+        <div class="wl-topbar">
+          <button class="lesson-close-btn" id="wl-close">✕</button>
+          <div class="wl-topbar-title">🔤 Phonics & Hát Vui</div>
+          <div class="wl-coin-pill">⭐ <strong>${(state.phonicsMastered || []).length}/26</strong></div>
+        </div>
+
+        <div class="wl-scroll">
+          <div class="wl-subtabs" style="margin-bottom:12px">
+            <button class="wl-subtab ${subTab === 'phonics' ? 'active' : ''}" data-phtab="phonics">🔤 Ghép vần A–Z</button>
+            <button class="wl-subtab ${subTab === 'karaoke' ? 'active' : ''}" data-phtab="karaoke">🎵 Hát Karaoke</button>
+          </div>
+
+          ${
+            subTab === 'phonics'
+              ? `
+            <div class="phonics-hero-card" style="background:${item.bg}">
+              <div class="phonics-hero-top">
+                <div class="phonics-big-letter">
+                  <span>${item.letter}</span><small>${item.letter.toLowerCase()}</small>
+                </div>
+                <div class="phonics-sound-meta">
+                  <span class="phonics-ipa-badge">${escapeHtml(item.sound)}</span>
+                  <div class="phonics-vi-cue">Đọc âm: <strong>“${escapeHtml(item.viCue)}”</strong></div>
+                  <div class="phonics-word-line"><strong>${escapeHtml(item.word)}</strong> — ${escapeHtml(item.vi)}</div>
+                </div>
+                ${
+                  item.photo
+                    ? `<img src="${item.photo}" alt="${escapeHtml(item.word)}" class="phonics-hero-photo" />`
+                    : `<div class="phonics-hero-emoji">${item.emoji}</div>`
+                }
+              </div>
+
+              <div class="phonics-hero-actions">
+                <button type="button" class="btn-3d btn-blue" id="btn-ph-chant">
+                  ${SVG_ICONS.speaker} <span>Ghép vần: ${escapeHtml(item.chant)}</span>
+                </button>
+                <button type="button" class="btn-3d btn-green" id="btn-ph-word">
+                  <span>${escapeHtml(item.word)}</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="phonics-az-grid">
+              ${PHONICS_DECK.map((p, idx) => {
+                const learned = (state.phonicsMastered || []).includes(p.letter);
+                return `
+                  <button type="button" class="az-tile ${idx === activeIdx ? 'active' : ''} ${learned ? 'learned' : ''}" data-az-idx="${idx}">
+                    <strong>${p.letter}</strong>
+                    <small>${p.letter.toLowerCase()}</small>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          `
+              : `
+            <div class="karaoke-song-strip">
+              ${KARAOKE_SONGS.map(
+                (s) => `
+                <button type="button" class="karaoke-pick-chip ${s.id === song.id ? 'active' : ''}" data-song-id="${s.id}">
+                  <span>${s.emoji}</span>
+                  <span>${escapeHtml(s.viTitle)}</span>
+                </button>
+              `
+              ).join('')}
+            </div>
+
+            <div class="karaoke-stage" style="background:${song.bg}">
+              <div class="karaoke-stage-head">
+                <span class="karaoke-big-ico">${song.emoji}</span>
+                <div>
+                  <h3>${escapeHtml(song.title)}</h3>
+                  <small>${escapeHtml(song.viTitle)}</small>
+                </div>
+              </div>
+
+              <div class="karaoke-lyrics">
+                ${song.lines
+                  .map(
+                    (ln, i) => `
+                  <button type="button" class="karaoke-line ${activeLineIdx === i ? 'active' : ''}" data-kline="${i}">
+                    <div class="kl-en">${escapeHtml(ln.en)}</div>
+                    <div class="kl-vi">${escapeHtml(ln.vi)}</div>
+                  </button>
+                `
+                  )
+                  .join('')}
+              </div>
+
+              <div class="karaoke-controls">
+                ${
+                  playingSong
+                    ? `<button type="button" class="btn-3d btn-coral btn-block" id="btn-karaoke-stop">⏹️ DỪNG NHẠC</button>`
+                    : `<button type="button" class="btn-3d btn-green btn-block" id="btn-karaoke-play">🎵 BẮT ĐẦU HÁT KARAOKE (+15 XP)</button>`
+                }
+              </div>
+            </div>
+          `
+          }
+        </div>
+      </div>
+    `;
+
+    document.getElementById('wl-close').addEventListener('click', () => {
+      stopKaraoke();
+      sound.playTap();
+      overlay.classList.add('hidden');
+      overlay.innerHTML = '';
+      if (onClose) onClose();
+    });
+
+    overlay.querySelectorAll('[data-phtab]').forEach((b) => {
+      b.addEventListener('click', () => {
+        stopKaraoke();
+        sound.playTap();
+        subTab = b.dataset.phtab;
+        renderPhonics();
+      });
+    });
+
+    if (subTab === 'phonics') {
+      document.getElementById('btn-ph-chant')?.addEventListener('click', () => {
+        sound.speak(item.chant, { rate: 0.74 });
+      });
+      document.getElementById('btn-ph-word')?.addEventListener('click', () => {
+        sound.speak(item.word);
+      });
+      overlay.querySelectorAll('[data-az-idx]').forEach((b) => {
+        b.addEventListener('click', () => {
+          activeIdx = Number(b.dataset.azIdx);
+          const picked = PHONICS_DECK[activeIdx];
+          state.phonicsMastered = state.phonicsMastered || [];
+          if (!state.phonicsMastered.includes(picked.letter)) {
+            state.phonicsMastered.push(picked.letter);
+            state.xp += 3;
+            state.todayXp += 3;
+            saveState(state);
+          }
+          sound.playTap();
+          sound.speak(picked.chant, { rate: 0.76 });
+          renderPhonics();
+        });
+      });
+    } else {
+      overlay.querySelectorAll('[data-song-id]').forEach((b) => {
+        b.addEventListener('click', () => {
+          stopKaraoke();
+          activeSongId = b.dataset.songId;
+          sound.playTap();
+          renderPhonics();
+        });
+      });
+      overlay.querySelectorAll('[data-kline]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const ln = song.lines[Number(b.dataset.kline)];
+          if (ln) sound.speak(ln.en, { rate: 0.76 });
+        });
+      });
+      document.getElementById('btn-karaoke-play')?.addEventListener('click', () => {
+        startKaraokeSong(song);
+      });
+      document.getElementById('btn-karaoke-stop')?.addEventListener('click', () => {
+        stopKaraoke();
+        renderPhonics();
+      });
+    }
+  }
+
+  renderPhonics();
+}
+
+// ============================================================
+// Feature #5: Shareable Zalo / Facebook Certificate Modal
+// ============================================================
+export async function openCertificateModal({ state, avatar, sound, launchConfetti, modalOverlay, closeModal }) {
+  modalOverlay.classList.remove('hidden');
+  modalOverlay.innerHTML = `
+    <div class="modal-sheet modal-sheet--tall cert-modal-sheet">
+      <div class="cert-modal-head">
+        <h3>🏆 Giấy Khen Bé Giỏi Tiếng Anh</h3>
+        <button class="icon-close-btn" id="cert-close">✕</button>
+      </div>
+      <div class="cert-preview-wrap" id="cert-preview-wrap">
+        <div class="cert-loading">Đang vẽ Giấy Khen đẹp cho ${escapeHtml(state.kidName)}... ✨</div>
+      </div>
+      <div class="cert-actions">
+        <button type="button" class="btn-3d btn-green btn-lg btn-block" id="btn-cert-share" disabled>
+          📤 GỬI ZALO / FACEBOOK NGAY
+        </button>
+        <button type="button" class="btn-3d btn-blue btn-block" id="btn-cert-download" disabled>
+          💾 Tải ảnh Giấy Khen (.PNG)
+        </button>
+      </div>
+      <p class="cert-share-note" id="cert-status-note">💡 Gửi khoe Ông Bà và cả nhà để khích lệ bé chăm học mỗi ngày nha!</p>
+    </div>
+  `;
+
+  document.getElementById('cert-close').addEventListener('click', closeModal);
+
+  const doneCore = getAllLessonsFlat().filter((l) => state.completedLessons[l.id]).length;
+  const dataUrl = await renderCertificateDataUrl({
+    kidName: state.kidName || 'Bé Yêu',
+    avatarImg: avatar?.img || '/assets/images/minh-laugh.jpg',
+    xp: state.xp || 0,
+    streak: state.streak || 1,
+    learnedCount: (state.learnedWordIds || []).length,
+    completedLessons: doneCore,
+    stickersCount: (state.unlockedStickers || []).length,
+    petName: state.pet?.name || 'Milo',
+  });
+
+  const wrap = document.getElementById('cert-preview-wrap');
+  if (wrap) {
+    wrap.innerHTML = `<img src="${dataUrl}" alt="Giấy Khen MinhStudy" class="cert-preview-img" />`;
+  }
+  const shareBtn = document.getElementById('btn-cert-share');
+  const dlBtn = document.getElementById('btn-cert-download');
+  const noteEl = document.getElementById('cert-status-note');
+  if (shareBtn) shareBtn.disabled = false;
+  if (dlBtn) dlBtn.disabled = false;
+
+  shareBtn?.addEventListener('click', async () => {
+    sound.playCelebration();
+    const outcome = await shareOrDownloadCertificate(dataUrl, state.kidName);
+    if (outcome === 'shared') {
+      launchConfetti(1800);
+      if (noteEl) noteEl.textContent = '🎉 Đã mở bảng chia sẻ Zalo / Facebook thành công!';
+    } else if (outcome === 'downloaded') {
+      launchConfetti(1800);
+      if (noteEl) noteEl.textContent = '✅ Đã tải ảnh Giấy Khen về máy — ba mẹ gửi ngay vào Zalo gia đình nha!';
+    }
+  });
+
+  dlBtn?.addEventListener('click', () => {
+    sound.playCorrect();
+    const a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = `GiayKhen_MinhStudy_${(state.kidName || 'BeYeu').replace(/\s+/g, '_')}.png`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    launchConfetti(1600);
+    if (noteEl) noteEl.textContent = '✅ Đã lưu ảnh Giấy Khen (.PNG) vào máy!';
+  });
+}

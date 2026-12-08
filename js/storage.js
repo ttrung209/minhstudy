@@ -20,6 +20,21 @@ const DEFAULT_STATE = {
   openedChests: [], // [unitId]
   aiLessons: [], // Saved AI photo lessons
   talkTurnsCount: 0,
+  coins: 60, // Sao thưởng dùng chăm sóc & mua đồ cho Thú Cưng
+  huntFoundIds: [], // Đồ vật đã săn thành công qua Camera AI
+  storiesReadCount: 0,
+  phonicsMastered: [],
+  pet: {
+    species: 'puppy', // 'puppy' | 'kitten' | 'dragon' | 'bunny'
+    name: 'Milo',
+    hunger: 82,
+    mood: 88,
+    level: 1,
+    exp: 0,
+    ownedItems: [],
+    equippedHat: null,
+    equippedAcc: null,
+  },
   settings: {
     sfxEnabled: true,
     voiceRate: 0.88,
@@ -45,6 +60,10 @@ export function loadState() {
     const merged = {
       ...structuredClone(DEFAULT_STATE),
       ...parsed,
+      pet: {
+        ...structuredClone(DEFAULT_STATE.pet),
+        ...(parsed.pet || {}),
+      },
       settings: {
         ...DEFAULT_STATE.settings,
         ...(parsed.settings || {}),
