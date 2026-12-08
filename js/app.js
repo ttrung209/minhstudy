@@ -42,6 +42,7 @@ import {
 // --- Global App State ---
 let state = loadState();
 let currentTab = 'learn';
+let showAllUnits = false;
 let profileSubTab = 'profile'; // 'profile' | 'rewards'
 let vocabUnitFilter = 'all';
 let deferredInstallPrompt = null;
@@ -567,9 +568,14 @@ function renderLearnTab() {
           : ''
       }
 
-      <!-- Units & Winding Adventure Map -->
+      <!-- Units & Winding Adventure Map (8 initial units, expandable to all 16) -->
+      ${(() => {
+        const INITIAL_UNITS_COUNT = 8;
+        const visibleUnits = showAllUnits ? UNITS : UNITS.slice(0, INITIAL_UNITS_COUNT);
+        const hiddenCount = Math.max(0, UNITS.length - INITIAL_UNITS_COUNT);
+        return `
       <div class="units-list">
-        ${UNITS.map((unit, uIdx) => {
+        ${visibleUnits.map((unit, uIdx) => {
           const unitCompletedCount = unit.lessons.filter((l) => state.completedLessons[l.id]).length;
           const unitDone = isUnitCompleted(unit);
           const chestOpened = state.openedChests.includes(unit.id);
@@ -659,9 +665,51 @@ function renderLearnTab() {
             </section>
           `;
         }).join('')}
+
+        ${
+          hiddenCount > 0
+            ? !showAllUnits
+              ? `
+                <div class="units-expand-card" id="units-expand-card">
+                  <div class="units-expand-badge">✨ CHẶNG ${INITIAL_UNITS_COUNT + 1} – ${UNITS.length}</div>
+                  <h3 class="units-expand-title">Còn thêm ${hiddenCount} chặng khám phá nữa!</h3>
+                  <p class="units-expand-sub">Ngôi nhà • Xe cộ • Thời tiết • Đồ chơi • Rau củ • Vận động • Đại dương • Ước mơ</p>
+                  <button type="button" class="btn-3d btn-blue btn-block" id="btn-toggle-more-units">
+                    🔽 MỞ RỘNG THÊM ${hiddenCount} CHẶNG (9–${UNITS.length})
+                  </button>
+                </div>
+              `
+              : `
+                <div class="units-collapse-wrap">
+                  <button type="button" class="btn-collapse-units" id="btn-toggle-more-units">
+                    🔼 Thu gọn bớt (chỉ hiện 8 chặng đầu)
+                  </button>
+                </div>
+              `
+            : ''
+        }
       </div>
+        `;
+      })()}
     </div>
   `;
+
+  document.getElementById('btn-toggle-more-units')?.addEventListener('click', () => {
+    sound.playTap();
+    const scrollEl = appRoot.querySelector('.learn-page');
+    const prevScroll = scrollEl ? scrollEl.scrollTop : 0;
+    showAllUnits = !showAllUnits;
+    render();
+    const nextScrollEl = appRoot.querySelector('.learn-page');
+    if (nextScrollEl) {
+      if (showAllUnits) {
+        nextScrollEl.scrollTop = prevScroll;
+      } else {
+        const expandCard = document.getElementById('units-expand-card');
+        if (expandCard) expandCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+  });
 
   document.getElementById('btn-top-avatar')?.addEventListener('click', () => {
     sound.playTap();
