@@ -331,6 +331,13 @@ function render() {
     return;
   }
 
+  if (currentTab === 'rewards') {
+    currentTab = 'profile';
+    profileSubTab = 'rewards';
+  }
+
+  if (typeof syncBackTabHistory === 'function') syncBackTabHistory();
+
   bottomNav.classList.remove('hidden');
   updateBottomNavUI();
 
@@ -338,12 +345,6 @@ function render() {
   else if (currentTab === 'talk') renderTalkTab();
   else if (currentTab === 'vocab') renderVocabTab();
   else if (currentTab === 'ai_photo') renderAiPhotoTab();
-  else if (currentTab === 'rewards') {
-    currentTab = 'profile';
-    profileSubTab = 'rewards';
-    updateBottomNavUI();
-    renderProfileTab();
-  }
   else if (currentTab === 'profile') renderProfileTab();
 }
 
@@ -2594,7 +2595,7 @@ function startCustomLesson(lesson) {
 }
 
 function exitLesson() {
-  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  sound.stopSpeech();
   session = null;
   lessonOverlay.classList.add('hidden');
   lessonOverlay.innerHTML = '';
@@ -3441,6 +3442,192 @@ function renderLessonComplete() {
 }
 
 // ============================================================
+// Android / Mobile Hardware Back Button Navigation Guard
+// Prevents Android Back from exiting MinhStudy immediately:
+// Modal -> Lesson/Studio Overlay -> Previous/Home Tab -> Double-Back Toast to Exit
+// ============================================================
+const backNav = {
+  handlingPop: false,
+  suppressPopCount: 0,
+  exitConfirmPending: false,
+  exitTimer: null,
+  tabStack: [],
+  lastTab: currentTab,
+  modalWasOpen: false,
+  overlayWasOpen: false,
+};
+
+function showExitToast(msg = 'Bấm quay lại thêm lần nữa để thoát MinhStudy') {
+  let toast = document.getElementById('back-exit-toast');
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.id = 'back-exit-toast';
+    toast.className = 'back-exit-toast';
+    toast.setAttribute('role', 'status');
+    toast.setAttribute('aria-live', 'polite');
+    document.body.appendChild(toast);
+  }
+  toast.textContent = msg;
+  toast.classList.add('visible');
+}
+
+function hideExitToast() {
+  const toast = document.getElementById('back-exit-toast');
+  if (toast) toast.classList.remove('visible');
+}
+
+function pushBackLayer(layer, extra = {}) {
+  if (backNav.handlingPop) return;
+  try {
+    window.history.pushState({ msApp: true, layer, ...extra }, '', window.location.href);
+  } catch {}
+}
+
+function ensureBackGuard() {
+  if (backNav.exitConfirmPending) return;
+  try {
+    if (!window.history.state?.msApp) {
+      window.history.pushState({ msApp: true, layer: 'guard' }, '', window.location.href);
+    }
+  } catch {}
+}
+
+function popOwnedLayer(layer) {
+  if (backNav.handlingPop) return;
+  try {
+    if (window.history.state?.msApp && window.history.state?.layer === layer) {
+      backNav.suppressPopCount += 1;
+      window.history.back();
+    }
+  } catch {}
+}
+
+function initAndroidBackNavigation() {
+  try {
+    if (!window.history.state?.msRoot && !window.history.state?.msApp) {
+      window.history.replaceState({ msRoot: true }, '', window.location.href);
+    }
+    if (!window.history.state?.msApp) {
+      window.history.pushState({ msApp: true, layer: 'guard' }, '', window.location.href);
+    }
+  } catch {}
+
+  // Ensure user-gesture-activated history entry so Android Chrome never skips it
+  window.addEventListener(
+    'pointerdown',
+    () => {
+      if (backNav.exitConfirmPending) {
+        clearTimeout(backNav.exitTimer);
+        backNav.exitConfirmPending = false;
+        hideExitToast();
+      }
+      ensureBackGuard();
+    },
+    { passive: true }
+  );
+
+  // Automatically track any modal or fullscreen studio/lesson overlay opening/closing
+  const watchOverlay = (el, layerName, flagKey) => {
+    const obs = new MutationObserver(() => {
+      const isOpen = !el.classList.contains('hidden');
+      if (isOpen === backNav[flagKey]) return;
+      backNav[flagKey] = isOpen;
+      if (isOpen) {
+        pushBackLayer(layerName);
+      } else {
+        popOwnedLayer(layerName);
+      }
+    });
+    obs.observe(el, { attributes: true, attributeFilter: ['class'] });
+  };
+  watchOverlay(modalOverlay, 'modal', 'modalWasOpen');
+  watchOverlay(lessonOverlay, 'overlay', 'overlayWasOpen');
+
+  window.addEventListener('popstate', () => {
+    if (backNav.suppressPopCount > 0) {
+      backNav.suppressPopCount -= 1;
+      return;
+    }
+
+    backNav.handlingPop = true;
+    try {
+      // 1. Close active modal (Guidebook, Chest, Certificate, Profile Edit, Voice Settings...)
+      if (!modalOverlay.classList.contains('hidden')) {
+        closeModal();
+        backNav.modalWasOpen = false;
+        ensureBackGuard();
+        return;
+      }
+
+      // 2. Close active Lesson Player or Wonderland Studio (Pet, Hunt, Bedtime Story, Phonics/Karaoke)
+      if (!lessonOverlay.classList.contains('hidden')) {
+        if (session) {
+          exitLesson();
+        } else {
+          const wlCloseBtn = document.getElementById('wl-close');
+          if (wlCloseBtn) {
+            wlCloseBtn.click();
+          } else {
+            sound.stopSpeech();
+            lessonOverlay.classList.add('hidden');
+            lessonOverlay.innerHTML = '';
+            render();
+          }
+        }
+        backNav.overlayWasOpen = false;
+        ensureBackGuard();
+        return;
+      }
+
+      // 3. Navigate back from sub-tabs (Tập nói, AI Ảnh, Từ vựng, Bé yêu) to previous/Home tab
+      if (state.onboarded && currentTab !== 'learn') {
+        stopTalkMic();
+        sound.stopSpeech();
+        const prevTab = backNav.tabStack.pop() || 'learn';
+        currentTab = prevTab === currentTab ? 'learn' : prevTab;
+        backNav.lastTab = currentTab;
+        render();
+        ensureBackGuard();
+        return;
+      }
+
+      // 4. Already on Home tab: Double-Back-to-Exit with toast so Android never exits accidentally!
+      if (!backNav.exitConfirmPending) {
+        backNav.exitConfirmPending = true;
+        showExitToast('👆 Bấm quay lại lần nữa để thoát MinhStudy');
+        clearTimeout(backNav.exitTimer);
+        backNav.exitTimer = setTimeout(() => {
+          backNav.exitConfirmPending = false;
+          hideExitToast();
+          ensureBackGuard();
+        }, 2200);
+      }
+    } finally {
+      setTimeout(() => {
+        backNav.handlingPop = false;
+      }, 0);
+    }
+  });
+}
+
+// Track tab changes inside render() so every tab switch supports Android Back cleanly
+function syncBackTabHistory() {
+  if (!backNav.initialized) return;
+  if (state.onboarded && currentTab !== backNav.lastTab && !backNav.handlingPop) {
+    if (currentTab === 'learn') {
+      backNav.tabStack = [];
+    } else {
+      if (backNav.tabStack[backNav.tabStack.length - 1] !== backNav.lastTab) {
+        backNav.tabStack.push(backNav.lastTab);
+        if (backNav.tabStack.length > 6) backNav.tabStack.shift();
+      }
+      pushBackLayer('tab', { tab: currentTab });
+    }
+    backNav.lastTab = currentTab;
+  }
+}
+
+// ============================================================
 // Bottom Nav Events & Boot
 // ============================================================
 window.addEventListener('blur', () => {
@@ -3458,4 +3645,6 @@ document.querySelectorAll('#bottom-nav .nav-item').forEach((btn) => {
   });
 });
 
+initAndroidBackNavigation();
+backNav.initialized = true;
 render();
