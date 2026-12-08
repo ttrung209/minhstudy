@@ -6046,22 +6046,55 @@ body {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  border: none;
-  border-radius: 14px;
-  padding: 10px 8px;
+  border: 2px solid transparent;
+  border-radius: 15px;
+  padding: 11px 8px;
   font-weight: 800;
   font-size: 13px;
   cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.16s ease, background 0.16s ease, border-color 0.16s ease;
+}
+
+.story-audio-btn:active {
+  transform: translateY(2px) scale(0.97);
 }
 
 .story-audio-btn--en {
   background: #38bdf8;
   color: #082f49;
+  box-shadow: 0 4px 0 #0284c7;
+}
+
+.story-audio-btn--en.is-playing {
+  background: #7dd3fc;
+  color: #082f49;
+  border-color: #ffffff;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.45), 0 4px 14px rgba(56, 189, 248, 0.55);
+  animation: storyAudioPulse 1.15s ease-in-out infinite;
 }
 
 .story-audio-btn--vi {
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.22);
   color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.28);
+  box-shadow: 0 4px 0 rgba(15, 23, 42, 0.35);
+}
+
+.story-audio-btn--vi.is-playing {
+  background: linear-gradient(135deg, #facc15, #f59e0b);
+  color: #451a03;
+  border-color: #fef9c3;
+  box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.45), 0 4px 16px rgba(245, 158, 11, 0.55);
+  animation: storyAudioPulse 1.15s ease-in-out infinite;
+}
+
+@keyframes storyAudioPulse {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.03);
+  }
 }
 
 .story-nav-row {
@@ -6307,6 +6340,24 @@ body {
   font-size: 12.5px;
   opacity: 0.85;
   margin-top: 2px;
+}
+
+.karaoke-btn-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.karaoke-status-banner {
+  background: rgba(255, 255, 255, 0.2);
+  border: 1.5px solid rgba(254, 240, 138, 0.6);
+  color: #fef08a;
+  font-size: 13px;
+  font-weight: 800;
+  text-align: center;
+  padding: 8px 12px;
+  border-radius: 14px;
+  margin-bottom: 10px;
 }
 
 /* #5 Shareable Certificate Modal */

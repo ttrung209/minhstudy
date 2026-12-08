@@ -72,6 +72,9 @@ export function loadState() {
     if (!['baby_girl', 'teacher_female'].includes(merged.settings.voicePersona)) {
       merged.settings.voicePersona = 'baby_girl';
     }
+    if (Array.isArray(merged.learnedWordIds)) {
+      merged.learnedWordIds = merged.learnedWordIds.filter((id) => id !== 'hi');
+    }
     // Update streak & reset daily XP if new day
     const today = todayStr();
     if (merged.lastActiveDate && merged.lastActiveDate !== today) {

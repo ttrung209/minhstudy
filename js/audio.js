@@ -178,7 +178,9 @@ class SoundEngine {
     return (
       viVoices.find(
         (v) => !NORTHERN_VI_BLOCKLIST.some((bad) => v.name.toLowerCase().includes(bad))
-      ) || null
+      ) ||
+      viVoices[0] ||
+      null
     );
   }
 
@@ -343,6 +345,26 @@ class SoundEngine {
     }
   }
 
+  // Background preloader for Vietnamese story sentences so "Đọc Tiếng Việt" plays instantly!
+  async prefetchVietnamese(texts = [], personaId = null) {
+    await this._staticIndexLoaded;
+    const persona = getVoicePersona(personaId || this.voicePersona);
+    const unique = [...new Set(texts.filter(Boolean))].slice(0, 6);
+    for (const raw of unique) {
+      const cleanVi = String(raw)
+        .replace(/[\p{Emoji_Presentation}\p{Extended_Pictographic}]/gu, ' ')
+        .replace(/["""''()\[\]{}]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (!cleanVi) continue;
+      const viSlug = slugifyVi(cleanVi);
+      const url = this._staticViSlugs.has(viSlug)
+        ? `/assets/audio/${persona.viStaticPack || 'vi_nam'}/${viSlug}.m4a`
+        : this._resolveViAudioUrl(cleanVi, persona);
+      this._loadAudioBuffer(url, { timeoutMs: 7000, silent: true });
+    }
+  }
+
   // Phát giọng Tiếng Anh (ưu tiên Static Ana/Jenny MP3 <15ms -> Cache API -> Edge Neural CDN -> Verified EN fallback)
   async speak(text, { slow = false, rate = null, personaId = null, lang = 'en', onEnd = null } = {}) {
     if (lang === 'vi') {
@@ -351,6 +373,14 @@ class SoundEngine {
     }
     const cleanEn = String(text || '')
       .replace(/[\p{Emoji_Presentation}\p{Extended_Pictographic}]/gu, ' ')
+      .replace(/\bB[eé]\s+Th[oỏ]\b/gi, 'Little Bunny')
+      .replace(/\bB[eé]\s+Y[eê]u\b/gi, 'Sweetie')
+      .replace(/\bB[eé]\s+B[oô]ng\b/gi, 'Fluffy')
+      .replace(/\bB[eé]\s+G[aấ]u\b/gi, 'Little Bear')
+      .replace(/\bTh[oỏ]\s+Tr[aắ]ng\b/gi, 'White Bunny')
+      .replace(/\bC[uú]n\s+B[oô]ng\b/gi, 'Little Puppy')
+      .replace(/\bM[eè]o\s+Kem\b/gi, 'Little Kitty')
+      .replace(/\bR[oồ]ng\s+Nh[ií]\b/gi, 'Little Dragon')
       .replace(/\s+/g, ' ')
       .trim();
     if (!cleanEn) {
@@ -444,7 +474,7 @@ class SoundEngine {
 
     // 2. Server / Cloud Vietnamese TTS (macOS Apple Linh locally; clear Neural Vietnamese on Vercel — NEVER spells out syllables!)
     const url = this._resolveViAudioUrl(cleanVi, persona);
-    const audioBuffer = await this._loadAudioBuffer(url, { timeoutMs: 4500 });
+    const audioBuffer = await this._loadAudioBuffer(url, { timeoutMs: 8000 });
     if (myToken !== this._speechToken) return;
     if (audioBuffer) {
       const rate = persona.id === 'baby_girl' ? 1.08 : 1.0;

@@ -523,6 +523,49 @@ export function openBedtimeStoryStudio({
   let pageIdx = 0;
   let loading = false;
   let rewarded = false;
+  let activeAudioBtn = null; // 'en' | 'vi' | null
+  let audioPressToken = 0;
+
+  function updateStoryAudioButtons(which) {
+    activeAudioBtn = which;
+    const enBtn = document.getElementById('btn-story-en');
+    const viBtn = document.getElementById('btn-story-vi');
+    if (enBtn) {
+      enBtn.classList.toggle('is-playing', which === 'en');
+      enBtn.setAttribute('aria-pressed', which === 'en' ? 'true' : 'false');
+      const sp = enBtn.querySelector('span');
+      if (sp) sp.textContent = which === 'en' ? 'Đang đọc Tiếng Anh...' : 'Đọc Tiếng Anh';
+    }
+    if (viBtn) {
+      viBtn.classList.toggle('is-playing', which === 'vi');
+      viBtn.setAttribute('aria-pressed', which === 'vi' ? 'true' : 'false');
+      const sp = viBtn.querySelector('span');
+      if (sp) sp.textContent = which === 'vi' ? 'Đang đọc Tiếng Việt...' : 'Đọc Tiếng Việt';
+    }
+  }
+
+  function playStoryEn(text) {
+    audioPressToken += 1;
+    const myTok = audioPressToken;
+    updateStoryAudioButtons('en');
+    sound.speak(text, {
+      rate: 0.76,
+      onEnd: () => {
+        if (myTok === audioPressToken) updateStoryAudioButtons(null);
+      },
+    });
+  }
+
+  function playStoryVi(text) {
+    audioPressToken += 1;
+    const myTok = audioPressToken;
+    updateStoryAudioButtons('vi');
+    sound.speakVi(text, {
+      onEnd: () => {
+        if (myTok === audioPressToken) updateStoryAudioButtons(null);
+      },
+    });
+  }
 
   function buildStoryVocab(st) {
     const raw = [];
@@ -592,7 +635,8 @@ export function openBedtimeStoryStudio({
           null,
           { allowCloud: true }
         );
-        setTimeout(() => sound.speak(story.pages[0].en, { rate: 0.76 }), 240);
+        sound.prefetchVietnamese(story.pages.map((p) => p.vi));
+        setTimeout(() => playStoryEn(story.pages[0].en), 240);
       }
     } catch {
       loading = false;
@@ -686,11 +730,11 @@ export function openBedtimeStoryStudio({
                       <div class="story-text-vi">${escapeHtml(pg.vi)}</div>
 
                       <div class="story-audio-bar">
-                        <button type="button" class="story-audio-btn story-audio-btn--en" id="btn-story-en">
-                          ${SVG_ICONS.speaker}<span>Đọc Tiếng Anh</span>
+                        <button type="button" class="story-audio-btn story-audio-btn--en ${activeAudioBtn === 'en' ? 'is-playing' : ''}" id="btn-story-en" aria-pressed="${activeAudioBtn === 'en' ? 'true' : 'false'}">
+                          ${SVG_ICONS.speaker}<span>${activeAudioBtn === 'en' ? 'Đang đọc Tiếng Anh...' : 'Đọc Tiếng Anh'}</span>
                         </button>
-                        <button type="button" class="story-audio-btn story-audio-btn--vi" id="btn-story-vi">
-                          🇻🇳 <span>Đọc Tiếng Việt</span>
+                        <button type="button" class="story-audio-btn story-audio-btn--vi ${activeAudioBtn === 'vi' ? 'is-playing' : ''}" id="btn-story-vi" aria-pressed="${activeAudioBtn === 'vi' ? 'true' : 'false'}">
+                          🇻🇳 <span>${activeAudioBtn === 'vi' ? 'Đang đọc Tiếng Việt...' : 'Đọc Tiếng Việt'}</span>
                         </button>
                       </div>
                     </div>
@@ -771,16 +815,20 @@ export function openBedtimeStoryStudio({
       const storyVocab = buildStoryVocab(story);
 
       document.getElementById('btn-story-en')?.addEventListener('click', () => {
-        sound.speak(pg.en, { rate: 0.76 });
+        playStoryEn(pg.en);
       });
       document.getElementById('btn-story-vi')?.addEventListener('click', () => {
-        sound.speakVi(pg.vi);
+        playStoryVi(pg.vi);
       });
       document.getElementById('btn-story-focus')?.addEventListener('click', () => {
+        audioPressToken += 1;
+        updateStoryAudioButtons(null);
         sound.speak(pg.focusEn);
       });
       overlay.querySelectorAll('[data-sv-speak]').forEach((btn) => {
         btn.addEventListener('click', () => {
+          audioPressToken += 1;
+          updateStoryAudioButtons(null);
           btn.classList.add('pulse-pop');
           setTimeout(() => btn.classList.remove('pulse-pop'), 260);
           sound.speak(btn.dataset.svSpeak);
@@ -819,17 +867,19 @@ export function openBedtimeStoryStudio({
       document.getElementById('btn-story-prev')?.addEventListener('click', () => {
         if (pageIdx > 0) {
           pageIdx--;
+          activeAudioBtn = null;
           sound.playTap();
           renderStory();
-          sound.speak(story.pages[pageIdx].en, { rate: 0.76 });
+          playStoryEn(story.pages[pageIdx].en);
         }
       });
       document.getElementById('btn-story-next')?.addEventListener('click', () => {
         if (pageIdx < story.pages.length - 1) {
           pageIdx++;
+          activeAudioBtn = null;
           sound.playTap();
           renderStory();
-          sound.speak(story.pages[pageIdx].en, { rate: 0.76 });
+          playStoryEn(story.pages[pageIdx].en);
         }
       });
       document.getElementById('btn-story-finish')?.addEventListener('click', () => {
@@ -859,15 +909,22 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
   let subTab = 'phonics'; // 'phonics' | 'karaoke'
   let activeIdx = 0;
   let activeSongId = KARAOKE_SONGS[0].id;
-  let playingSong = false;
+  let playingMode = null; // null | 'vocal' | 'bgm'
+  let karaokeBanner = '';
   let activeLineIdx = -1;
   let karaokeRunId = 0;
   let activeOscs = [];
+  let waitTimer = null;
 
   function stopKaraoke() {
     karaokeRunId += 1;
-    playingSong = false;
+    playingMode = null;
+    karaokeBanner = '';
     activeLineIdx = -1;
+    if (waitTimer) {
+      clearTimeout(waitTimer);
+      waitTimer = null;
+    }
     for (const osc of activeOscs) {
       try {
         osc.stop();
@@ -877,31 +934,107 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
     sound.stopSpeech();
   }
 
-  function playLineMelody(notes) {
+  function interruptibleWait(ms, myRun) {
+    return new Promise((resolve) => {
+      if (myRun !== karaokeRunId) {
+        resolve();
+        return;
+      }
+      waitTimer = setTimeout(() => {
+        waitTimer = null;
+        resolve();
+      }, ms);
+    });
+  }
+
+  function scheduleTone(ctx, { freq, start, dur, type = 'triangle', gainPeak = 0.09 }) {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, start);
+    gain.gain.setValueAtTime(0.0008, start);
+    gain.gain.exponentialRampToValueAtTime(gainPeak, start + 0.022);
+    gain.gain.exponentialRampToValueAtTime(0.0008, start + Math.max(0.06, dur * 0.94));
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(start);
+    osc.stop(start + dur + 0.02);
+    activeOscs.push(osc);
+    osc.onended = () => {
+      activeOscs = activeOscs.filter((o) => o !== osc);
+    };
+  }
+
+  // Play cheerful musical backing track; returns exact total duration in ms
+  function playLineMelody(notes, { instrumental = false } = {}) {
+    const tempoScale = instrumental ? 1.18 : 1.0;
+    let totalSec = 0.06;
     try {
       const ctx = sound._ensureCtx({ ignoreSfxMute: true });
-      if (!ctx) return;
-      let offset = 0.05;
-      for (const [freq, dur] of notes) {
-        const start = ctx.currentTime + offset;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(freq, start);
-        gain.gain.setValueAtTime(0.001, start);
-        gain.gain.exponentialRampToValueAtTime(0.085, start + 0.025);
-        gain.gain.exponentialRampToValueAtTime(0.001, start + dur * 0.92);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(start);
-        osc.stop(start + dur);
-        activeOscs.push(osc);
-        osc.onended = () => {
-          activeOscs = activeOscs.filter((o) => o !== osc);
-        };
-        offset += dur;
+      if (!ctx) {
+        return Math.round(notes.reduce((sum, [, d]) => sum + d * tempoScale, 0.06) * 1000);
       }
-    } catch {}
+      let offset = 0.06;
+      notes.forEach(([freq, rawDur], i) => {
+        const dur = rawDur * tempoScale;
+        const start = ctx.currentTime + offset;
+        // Lead melody (warm marimba/kalimba)
+        scheduleTone(ctx, {
+          freq,
+          start,
+          dur,
+          type: 'triangle',
+          gainPeak: instrumental ? 0.145 : 0.075,
+        });
+        if (instrumental) {
+          // Sparkle bell overtone (+1 octave) for crisp sing-along pitch cue
+          scheduleTone(ctx, {
+            freq: freq * 2,
+            start,
+            dur: dur * 0.6,
+            type: 'sine',
+            gainPeak: 0.032,
+          });
+          // Soft warm bass accompaniment every 2 beats
+          if (i % 2 === 0) {
+            scheduleTone(ctx, {
+              freq: freq / 2,
+              start,
+              dur: Math.min(dur * 1.75, 0.95),
+              type: 'sine',
+              gainPeak: 0.055,
+            });
+          }
+        }
+        offset += dur;
+      });
+      totalSec = offset;
+    } catch {
+      totalSec = notes.reduce((sum, [, d]) => sum + d * tempoScale, 0.06);
+    }
+    return Math.round(totalSec * 1000);
+  }
+
+  async function playCountIn(myRun) {
+    const statusEl = document.getElementById('karaoke-status-banner');
+    const cues = [
+      { freq: 523.25, label: '🎹 Chuẩn bị hát nha... 1' },
+      { freq: 523.25, label: '🎹 Chuẩn bị hát nha... 1 - 2' },
+      { freq: 587.33, label: '🎹 Chuẩn bị hát nha... 1 - 2 - 3' },
+      { freq: 659.25, label: '🎹 Bắt đầu ca nào! 🎵' },
+    ];
+    for (const cue of cues) {
+      if (myRun !== karaokeRunId) return;
+      karaokeBanner = cue.label;
+      if (statusEl) statusEl.textContent = cue.label;
+      try {
+        const ctx = sound._ensureCtx({ ignoreSfxMute: true });
+        if (ctx) {
+          scheduleTone(ctx, { freq: cue.freq, start: ctx.currentTime + 0.01, dur: 0.18, type: 'sine', gainPeak: 0.09 });
+        }
+      } catch {}
+      await interruptibleWait(420, myRun);
+    }
   }
 
   function speakLineComplete(text) {
@@ -919,15 +1052,27 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
     });
   }
 
-  async function startKaraokeSong(song) {
+  async function startKaraokeSong(song, mode = 'vocal') {
     stopKaraoke();
     const myRun = karaokeRunId;
-    playingSong = true;
-    activeLineIdx = 0;
+    playingMode = mode;
+    activeLineIdx = mode === 'bgm' ? -1 : 0;
+    karaokeBanner =
+      mode === 'bgm'
+        ? '🎹 Chuẩn bị hát theo nhạc nền nha...'
+        : '🎤 Đang hát cùng giọng mẫu — Bé hát theo nha!';
     renderPhonics();
 
-    // Pre-warm audio lines in background so transitions are instant
-    sound.prefetchEnglish(song.lines.map((l) => l.en), null, { allowCloud: true });
+    if (mode === 'vocal') {
+      // Pre-warm audio lines in background so transitions are instant
+      sound.prefetchEnglish(song.lines.map((l) => l.en), null, { allowCloud: true });
+    } else {
+      await playCountIn(myRun);
+      if (myRun !== karaokeRunId) return;
+      karaokeBanner = '🎹 Đang phát nhạc nền — Bé tự ca theo dòng chữ sáng nha! 🎶';
+      const statusEl = document.getElementById('karaoke-status-banner');
+      if (statusEl) statusEl.textContent = karaokeBanner;
+    }
 
     for (let idx = 0; idx < song.lines.length; idx++) {
       if (myRun !== karaokeRunId) return;
@@ -937,17 +1082,22 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
         el.classList.toggle('active', i === idx);
       });
 
-      // Play gentle marimba accompaniment AND wait for voice to 100% finish the line!
-      playLineMelody(line.notes);
-      await speakLineComplete(line.en);
-      if (myRun !== karaokeRunId) return;
-
-      // Brief natural musical pause before next line
-      await new Promise((r) => setTimeout(r, 380));
+      if (mode === 'bgm') {
+        // Pure instrumental backing track only — zero voice, synced cleanly to lyric lines!
+        const durMs = playLineMelody(line.notes, { instrumental: true });
+        await interruptibleWait(durMs + 420, myRun);
+      } else {
+        // Gentle marimba accompaniment AND wait for voice to 100% finish the line!
+        playLineMelody(line.notes, { instrumental: false });
+        await speakLineComplete(line.en);
+        if (myRun !== karaokeRunId) return;
+        await interruptibleWait(380, myRun);
+      }
     }
 
     if (myRun !== karaokeRunId) return;
-    playingSong = false;
+    playingMode = null;
+    karaokeBanner = '';
     activeLineIdx = -1;
     state.xp += 15;
     state.todayXp += 15;
@@ -1054,9 +1204,17 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
 
               <div class="karaoke-controls">
                 ${
-                  playingSong
-                    ? `<button type="button" class="btn-3d btn-coral btn-block" id="btn-karaoke-stop">⏹️ DỪNG NHẠC</button>`
-                    : `<button type="button" class="btn-3d btn-green btn-block" id="btn-karaoke-play">🎵 BẮT ĐẦU HÁT KARAOKE (+15 XP)</button>`
+                  playingMode
+                    ? `
+                  <div class="karaoke-status-banner" id="karaoke-status-banner">${escapeHtml(karaokeBanner)}</div>
+                  <button type="button" class="btn-3d btn-coral btn-block" id="btn-karaoke-stop">⏹️ DỪNG NHẠC</button>
+                `
+                    : `
+                  <div class="karaoke-btn-stack">
+                    <button type="button" class="btn-3d btn-green btn-block" id="btn-karaoke-play">🎤 HÁT CÓ GIỌNG MẪU (+15 XP)</button>
+                    <button type="button" class="btn-3d btn-yellow btn-block" id="btn-karaoke-bgm">🎹 CHỈ NHẠC NỀN — TỰ CA THEO</button>
+                  </div>
+                `
                 }
               </div>
             </div>
@@ -1122,7 +1280,10 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
         });
       });
       document.getElementById('btn-karaoke-play')?.addEventListener('click', () => {
-        startKaraokeSong(song);
+        startKaraokeSong(song, 'vocal');
+      });
+      document.getElementById('btn-karaoke-bgm')?.addEventListener('click', () => {
+        startKaraokeSong(song, 'bgm');
       });
       document.getElementById('btn-karaoke-stop')?.addEventListener('click', () => {
         stopKaraoke();

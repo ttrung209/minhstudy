@@ -61,11 +61,6 @@ export const WORDS = {
     photo: '/assets/words/hello.jpg', emoji: '👋', bg: '#E8FAD8', tip: 'Vẫy tay chào bạn mới nhé!',
     exampleEn: 'Hello, MinhStudy!', exampleVi: 'Xin chào MinhStudy!'
   },
-  hi: {
-    id: 'hi', en: 'Hi', vi: 'Chào bạn', phonetic: 'hai', ipa: '/haɪ/',
-    photo: '/assets/words/hi.jpg', emoji: '😊', bg: '#FFF4CC', tip: 'Cách chào ngắn thật thân thiện!',
-    exampleEn: 'Hi, friend!', exampleVi: 'Chào bạn nhé!'
-  },
   bye: {
     id: 'bye', en: 'Bye', vi: 'Tạm biệt', phonetic: 'bai', ipa: '/baɪ/',
     photo: '/assets/words/bye.jpg', emoji: '🙋', bg: '#DFF6FF', tip: 'Vẫy tay tạm biệt khi ra về!',
@@ -812,7 +807,7 @@ export const UNITS = [
         icon: '👋',
         xp: 20,
         stickerId: 'st_hello',
-        wordIds: ['hello', 'hi', 'bye', 'thank_you'],
+        wordIds: ['hello', 'bye', 'thank_you', 'good_job'],
         phrases: [
           { vi: 'Xin chào MinhStudy!', tokens: ['Hello', 'MinhStudy'], distractors: ['Bye', 'Cat'], emoji: '🐥👋' },
         ],
