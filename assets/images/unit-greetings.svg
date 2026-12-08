@@ -1,0 +1,360 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="1200" height="675" role="img" aria-label="Chặng 1: Xin chào và Chữ cái ABC">
+  <defs>
+    <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#A8F0D8"/>
+      <stop offset="55%" stop-color="#DDFBEF"/>
+      <stop offset="100%" stop-color="#F6FFF9"/>
+    </linearGradient>
+    <linearGradient id="hillFar" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#9BE3A8"/>
+      <stop offset="100%" stop-color="#7FD18E"/>
+    </linearGradient>
+    <linearGradient id="hillNear" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#A5E35D"/>
+      <stop offset="100%" stop-color="#78C832"/>
+    </linearGradient>
+    <linearGradient id="sunGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFF078"/>
+      <stop offset="100%" stop-color="#FFB800"/>
+    </linearGradient>
+    <linearGradient id="blockC" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFE45E"/>
+      <stop offset="100%" stop-color="#FFC400"/>
+    </linearGradient>
+    <linearGradient id="blockB" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FF8A4C"/>
+      <stop offset="100%" stop-color="#F95D2E"/>
+    </linearGradient>
+    <linearGradient id="blockA" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4CC3FF"/>
+      <stop offset="100%" stop-color="#1B9BF0"/>
+    </linearGradient>
+    <filter id="softShadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#2D5A27" flood-opacity="0.16"/>
+    </filter>
+  </defs>
+
+  <!-- Sky -->
+  <rect width="1200" height="675" fill="url(#skyGrad)"/>
+
+  <!-- Subtle Rainbow Arc -->
+  <g opacity="0.52" fill="none" stroke-linecap="round">
+    <path d="M 120 450 A 480 420 0 0 1 1080 450" stroke="#FF758F" stroke-width="18"/>
+    <path d="M 138 450 A 462 402 0 0 1 1062 450" stroke="#FFB74D" stroke-width="18"/>
+    <path d="M 156 450 A 444 384 0 0 1 1044 450" stroke="#FFE066" stroke-width="18"/>
+    <path d="M 174 450 A 426 366 0 0 1 1026 450" stroke="#7AE582" stroke-width="18"/>
+    <path d="M 192 450 A 408 348 0 0 1 1008 450" stroke="#64C7FF" stroke-width="18"/>
+  </g>
+
+  <!-- Fluffy Clouds -->
+  <g fill="#FFFFFF" opacity="0.95">
+    <path d="M 110 148 Q 110 112 146 112 Q 162 82 204 88 Q 242 94 246 124 Q 274 126 274 150 Q 274 172 246 172 L 132 172 Q 110 172 110 148 Z"/>
+    <path d="M 520 118 Q 520 92 548 92 Q 564 70 598 76 Q 626 82 630 104 Q 652 106 652 124 Q 652 140 628 140 L 540 140 Q 520 140 520 118 Z"/>
+    <path d="M 985 152 Q 985 124 1016 124 Q 1032 96 1068 102 Q 1102 108 1106 134 Q 1134 136 1134 156 Q 1134 176 1106 176 L 1008 176 Q 985 176 985 152 Z"/>
+  </g>
+
+  <!-- Smiling Sun -->
+  <g transform="translate(885, 138)">
+    <g stroke="#FFCB3B" stroke-width="10" stroke-linecap="round">
+      <line x1="0" y1="-84" x2="0" y2="-66"/>
+      <line x1="0" y1="66" x2="0" y2="84"/>
+      <line x1="-84" y1="0" x2="-66" y2="0"/>
+      <line x1="66" y1="0" x2="84" y2="0"/>
+      <line x1="-59" y1="-59" x2="-47" y2="-47"/>
+      <line x1="47" y1="47" x2="59" y2="59"/>
+      <line x1="59" y1="-59" x2="47" y2="-47"/>
+      <line x1="-47" y1="47" x2="-59" y2="59"/>
+    </g>
+    <circle r="56" fill="url(#sunGrad)" stroke="#F59E0B" stroke-width="4"/>
+    <path d="M -22 -6 Q -16 -16 -10 -6" fill="none" stroke="#5C3A21" stroke-width="4.5" stroke-linecap="round"/>
+    <path d="M 10 -6 Q 16 -16 22 -6" fill="none" stroke="#5C3A21" stroke-width="4.5" stroke-linecap="round"/>
+    <circle cx="-26" cy="7" r="7" fill="#FF8DA1" opacity="0.7"/>
+    <circle cx="26" cy="7" r="7" fill="#FF8DA1" opacity="0.7"/>
+    <path d="M -11 8 Q 0 21 11 8" fill="none" stroke="#5C3A21" stroke-width="4.5" stroke-linecap="round"/>
+  </g>
+
+  <!-- Distant Hills -->
+  <path d="M 0 430 Q 260 325 560 405 Q 880 315 1200 410 L 1200 675 L 0 675 Z" fill="url(#hillFar)"/>
+
+  <!-- Background Trees -->
+  <g>
+    <!-- Left big tree -->
+    <rect x="64" y="315" width="32" height="145" rx="14" fill="#9A5B32"/>
+    <circle cx="80" cy="255" r="78" fill="#4EB848"/>
+    <circle cx="32" cy="285" r="54" fill="#5DC952"/>
+    <circle cx="130" cy="285" r="56" fill="#42A63C"/>
+    <circle cx="82" cy="220" r="56" fill="#6ED65B"/>
+    <!-- Mid-left cypress -->
+    <rect x="208" y="365" width="14" height="58" rx="6" fill="#9A5B32"/>
+    <ellipse cx="215" cy="325" rx="34" ry="58" fill="#58C44E"/>
+    <!-- Right big tree -->
+    <rect x="1095" y="325" width="30" height="135" rx="14" fill="#9A5B32"/>
+    <circle cx="1110" cy="268" r="74" fill="#4EB848"/>
+    <circle cx="1062" cy="296" r="52" fill="#63CF56"/>
+    <circle cx="1158" cy="296" r="52" fill="#42A63C"/>
+    <circle cx="1110" cy="232" r="50" fill="#73DA60"/>
+  </g>
+
+  <!-- Foreground Meadow -->
+  <path d="M 0 470 Q 340 405 620 442 Q 920 405 1200 468 L 1200 675 L 0 675 Z" fill="url(#hillNear)"/>
+
+  <!-- Winding Cream Park Path -->
+  <path d="M 190 675 Q 245 570 190 500 Q 150 455 210 422 L 245 426 Q 198 460 236 502 Q 304 575 262 675 Z" fill="#FFF3C9" opacity="0.88"/>
+  <path d="M 960 675 Q 920 570 975 495 Q 1015 452 965 422 L 998 424 Q 1052 456 1018 504 Q 974 575 1028 675 Z" fill="#FFF3C9" opacity="0.82"/>
+
+  <!-- Ground Shadows -->
+  <ellipse cx="430" cy="596" rx="92" ry="18" fill="#5DA826" opacity="0.55"/>
+  <ellipse cx="662" cy="596" rx="92" ry="18" fill="#5DA826" opacity="0.55"/>
+  <ellipse cx="928" cy="594" rx="88" ry="18" fill="#5DA826" opacity="0.55"/>
+  <ellipse cx="268" cy="594" rx="50" ry="13" fill="#5DA826" opacity="0.48"/>
+
+  <!-- Cute Yellow Duckling Mascot (Left) -->
+  <g transform="translate(268, 535)" filter="url(#softShadow)">
+    <!-- Feet -->
+    <ellipse cx="-16" cy="54" rx="14" ry="7" fill="#FF9600"/>
+    <ellipse cx="16" cy="54" rx="14" ry="7" fill="#FF9600"/>
+    <!-- Body -->
+    <ellipse cx="0" cy="18" rx="40" ry="36" fill="#FFE047" stroke="#E5A200" stroke-width="3.5"/>
+    <!-- Wing waving -->
+    <ellipse cx="-38" cy="6" rx="16" ry="10" transform="rotate(-32 -38 6)" fill="#FFD026" stroke="#E5A200" stroke-width="3"/>
+    <ellipse cx="38" cy="14" rx="15" ry="9" transform="rotate(24 38 14)" fill="#FFD026" stroke="#E5A200" stroke-width="3"/>
+    <!-- Head -->
+    <circle cx="0" cy="-24" r="32" fill="#FFE866" stroke="#E5A200" stroke-width="3.5"/>
+    <!-- Hair tuft -->
+    <path d="M -4 -55 Q 0 -72 10 -62 Q 16 -56 6 -52" fill="#FFE866" stroke="#E5A200" stroke-width="3" stroke-linecap="round"/>
+    <!-- Eyes -->
+    <circle cx="-11" cy="-27" r="4.8" fill="#3B2416"/>
+    <circle cx="-12.5" cy="-28.8" r="1.7" fill="#FFFFFF"/>
+    <circle cx="11" cy="-27" r="4.8" fill="#3B2416"/>
+    <circle cx="9.5" cy="-28.8" r="1.7" fill="#FFFFFF"/>
+    <!-- Blush -->
+    <ellipse cx="-19" cy="-19" rx="5.5" ry="3.5" fill="#FF8CA8" opacity="0.65"/>
+    <ellipse cx="19" cy="-19" rx="5.5" ry="3.5" fill="#FF8CA8" opacity="0.65"/>
+    <!-- Beak -->
+    <ellipse cx="0" cy="-17" rx="10" ry="6.5" fill="#FF8C00" stroke="#D96B00" stroke-width="2.5"/>
+  </g>
+
+  <!-- Vietnamese Little Girl (Center-Left, waving Hello!) -->
+  <g transform="translate(430, 392)" filter="url(#softShadow)">
+    <!-- Twin Pigtails (behind head) -->
+    <circle cx="-78" cy="-86" r="32" fill="#2B2120"/>
+    <circle cx="78" cy="-86" r="32" fill="#2B2120"/>
+    <!-- Hair Ribbons -->
+    <circle cx="-60" cy="-104" r="11" fill="#FF5D8F" stroke="#D9386A" stroke-width="3"/>
+    <circle cx="60" cy="-104" r="11" fill="#FF5D8F" stroke="#D9386A" stroke-width="3"/>
+
+    <!-- Legs & Shoes -->
+    <rect x="-32" y="122" width="22" height="62" rx="11" fill="#FFE0C6"/>
+    <rect x="10" y="122" width="22" height="62" rx="11" fill="#FFE0C6"/>
+    <!-- Socks -->
+    <rect x="-33" y="156" width="24" height="20" rx="4" fill="#FFFFFF"/>
+    <rect x="9" y="156" width="24" height="20" rx="4" fill="#FFFFFF"/>
+    <!-- Pink Shoes -->
+    <ellipse cx="-24" cy="188" rx="22" ry="12" fill="#FF5D8F" stroke="#D13869" stroke-width="3"/>
+    <ellipse cx="24" cy="188" rx="22" ry="12" fill="#FF5D8F" stroke="#D13869" stroke-width="3"/>
+
+    <!-- Arms -->
+    <!-- Left arm down -->
+    <path d="M -42 32 L -78 88" stroke="#FFE0C6" stroke-width="22" stroke-linecap="round"/>
+    <circle cx="-81" cy="92" r="12" fill="#FFE0C6"/>
+    <!-- Right arm waving UP! -->
+    <path d="M 44 30 L 92 -28" stroke="#FFE0C6" stroke-width="22" stroke-linecap="round"/>
+    <!-- Waving hand -->
+    <g transform="translate(96, -34) rotate(18)">
+      <circle r="13" fill="#FFE0C6"/>
+      <line x1="-8" y1="-10" x2="-12" y2="-22" stroke="#FFE0C6" stroke-width="6" stroke-linecap="round"/>
+      <line x1="-2" y1="-12" x2="-3" y2="-25" stroke="#FFE0C6" stroke-width="6" stroke-linecap="round"/>
+      <line x1="5" y1="-11" x2="7" y2="-23" stroke="#FFE0C6" stroke-width="6" stroke-linecap="round"/>
+      <line x1="11" y1="-6" x2="17" y2="-15" stroke="#FFE0C6" stroke-width="6" stroke-linecap="round"/>
+    </g>
+
+    <!-- Cute Yellow Top + Pink Pleated Skirt -->
+    <path d="M -44 12 Q 0 2 44 12 L 50 86 L -50 86 Z" fill="#FFD93D" stroke="#E0A800" stroke-width="3.5"/>
+    <!-- White Peter-Pan Collar -->
+    <path d="M -26 12 Q -13 28 0 18 Q 13 28 26 12 Z" fill="#FFFFFF" stroke="#E0A800" stroke-width="2.5"/>
+    <!-- Cute Heart on shirt -->
+    <path d="M 0 58 C -10 48 -18 56 -12 65 L 0 76 L 12 65 C 18 56 10 48 0 58 Z" fill="#FF5D8F"/>
+    <!-- Pink Skirt -->
+    <path d="M -49 82 L 49 82 L 66 138 Q 0 148 -66 138 Z" fill="#FF6B9A" stroke="#D93D70" stroke-width="3.5"/>
+
+    <!-- Neck -->
+    <rect x="-13" y="-6" width="26" height="24" rx="10" fill="#F9CFAF"/>
+
+    <!-- Head -->
+    <circle cx="0" cy="-68" r="68" fill="#FFE3C9" stroke="#E3B18A" stroke-width="3"/>
+    <!-- Ears -->
+    <circle cx="-67" cy="-62" r="13" fill="#FFE3C9" stroke="#E3B18A" stroke-width="3"/>
+    <circle cx="67" cy="-62" r="13" fill="#FFE3C9" stroke="#E3B18A" stroke-width="3"/>
+
+    <!-- Smooth Black Hair & Cute Bangs -->
+    <path d="M -68 -74 C -68 -134 68 -134 68 -74 C 66 -96 42 -100 26 -90 C 16 -104 4 -96 -6 -88 C -18 -102 -34 -94 -46 -88 C -58 -94 -66 -86 -68 -74 Z" fill="#2B2120"/>
+    <!-- Hair shine -->
+    <path d="M -38 -114 Q 0 -128 38 -114" fill="none" stroke="#4F403E" stroke-width="5" stroke-linecap="round" opacity="0.65"/>
+
+    <!-- Eyebrows -->
+    <path d="M -36 -84 Q -25 -92 -14 -84" fill="none" stroke="#2B2120" stroke-width="4" stroke-linecap="round"/>
+    <path d="M 14 -84 Q 25 -92 36 -84" fill="none" stroke="#2B2120" stroke-width="4" stroke-linecap="round"/>
+
+    <!-- Big Sparkling Eyes -->
+    <circle cx="-25" cy="-62" r="10.5" fill="#2B1D14"/>
+    <circle cx="-28.5" cy="-66" r="3.8" fill="#FFFFFF"/>
+    <circle cx="-21.5" cy="-58" r="1.8" fill="#FFFFFF"/>
+    <circle cx="25" cy="-62" r="10.5" fill="#2B1D14"/>
+    <circle cx="21.5" cy="-66" r="3.8" fill="#FFFFFF"/>
+    <circle cx="28.5" cy="-58" r="1.8" fill="#FFFFFF"/>
+
+    <!-- Rosy Cheeks -->
+    <ellipse cx="-42" cy="-46" rx="11" ry="6.5" fill="#FF8DA1" opacity="0.62"/>
+    <ellipse cx="42" cy="-46" rx="11" ry="6.5" fill="#FF8DA1" opacity="0.62"/>
+
+    <!-- Cute Happy Open Smile -->
+    <path d="M -21 -38 Q 0 -32 21 -38 Q 19 -14 0 -14 Q -19 -14 -21 -38 Z" fill="#E04F5F" stroke="#5A2A27" stroke-width="3"/>
+    <path d="M -11 -22 Q 0 -29 11 -22 Q 6 -15 0 -15 Q -6 -15 -11 -22 Z" fill="#FF8FA3"/>
+  </g>
+
+  <!-- Vietnamese Little Boy (Center-Right, waving Hello!) -->
+  <g transform="translate(662, 392)" filter="url(#softShadow)">
+    <!-- Legs & Sneakers -->
+    <rect x="-32" y="124" width="22" height="60" rx="11" fill="#FFE0C6"/>
+    <rect x="10" y="124" width="22" height="60" rx="11" fill="#FFE0C6"/>
+    <rect x="-33" y="156" width="24" height="20" rx="4" fill="#FFFFFF"/>
+    <rect x="9" y="156" width="24" height="20" rx="4" fill="#FFFFFF"/>
+    <!-- Blue Sneakers -->
+    <ellipse cx="-24" cy="188" rx="23" ry="12" fill="#1CB0F6" stroke="#0E7EB8" stroke-width="3"/>
+    <ellipse cx="24" cy="188" rx="23" ry="12" fill="#1CB0F6" stroke="#0E7EB8" stroke-width="3"/>
+    <rect x="-42" y="192" width="36" height="6" rx="3" fill="#FFFFFF"/>
+    <rect x="6" y="192" width="36" height="6" rx="3" fill="#FFFFFF"/>
+
+    <!-- Arms -->
+    <!-- Left arm waving UP toward friend! -->
+    <path d="M -44 30 L -92 -28" stroke="#FFE0C6" stroke-width="22" stroke-linecap="round"/>
+    <g transform="translate(-96, -34) rotate(-18)">
+      <circle r="13" fill="#FFE0C6"/>
+      <line x1="-11" y1="-6" x2="-17" y2="-15" stroke="#FFE0C6" stroke-width="6" stroke-linecap="round"/>
+      <line x1="-5" y1="-11" x2="-7" y2="-23" stroke="#FFE0C6" stroke-width="6" stroke-linecap="round"/>
+      <line x1="2" y1="-12" x2="3" y2="-25" stroke="#FFE0C6" stroke-width="6" stroke-linecap="round"/>
+      <line x1="8" y1="-10" x2="12" y2="-22" stroke="#FFE0C6" stroke-width="6" stroke-linecap="round"/>
+    </g>
+    <!-- Right arm down -->
+    <path d="M 42 32 L 78 88" stroke="#FFE0C6" stroke-width="22" stroke-linecap="round"/>
+    <circle cx="81" cy="92" r="12" fill="#FFE0C6"/>
+
+    <!-- Sky-Blue T-shirt with Star -->
+    <path d="M -46 12 Q 0 2 46 12 L 50 94 L -50 94 Z" fill="#25B7F5" stroke="#0D87C2" stroke-width="3.5"/>
+    <!-- Star Emblem -->
+    <polygon points="0,33 6,46 20,48 10,57 12,71 0,64 -12,71 -10,57 -20,48 -6,46" fill="#FFE047"/>
+
+    <!-- Orange Shorts -->
+    <path d="M -48 90 L 48 90 L 52 142 L 8 142 L 0 124 L -8 142 L -52 142 Z" fill="#FF8C2E" stroke="#D46611" stroke-width="3.5"/>
+
+    <!-- Neck -->
+    <rect x="-13" y="-6" width="26" height="24" rx="10" fill="#F9CFAF"/>
+
+    <!-- Head -->
+    <circle cx="0" cy="-68" r="68" fill="#FFE3C9" stroke="#E3B18A" stroke-width="3"/>
+    <!-- Ears -->
+    <circle cx="-67" cy="-62" r="13" fill="#FFE3C9" stroke="#E3B18A" stroke-width="3"/>
+    <circle cx="67" cy="-62" r="13" fill="#FFE3C9" stroke="#E3B18A" stroke-width="3"/>
+
+    <!-- Cute Boy Short Black Hair -->
+    <path d="M -69 -72 C -72 -134 10 -144 48 -124 C 66 -114 72 -92 69 -72 C 60 -92 44 -100 28 -90 C 18 -106 2 -98 -10 -86 C -22 -102 -40 -94 -50 -86 C -60 -92 -66 -84 -69 -72 Z" fill="#2B2120"/>
+    <!-- Playful top hair tuft -->
+    <path d="M -12 -130 Q 4 -148 22 -134" fill="#2B2120"/>
+
+    <!-- Eyebrows -->
+    <path d="M -36 -84 Q -25 -92 -14 -84" fill="none" stroke="#2B2120" stroke-width="4" stroke-linecap="round"/>
+    <path d="M 14 -84 Q 25 -92 36 -84" fill="none" stroke="#2B2120" stroke-width="4" stroke-linecap="round"/>
+
+    <!-- Big Sparkling Eyes -->
+    <circle cx="-25" cy="-62" r="10.5" fill="#2B1D14"/>
+    <circle cx="-28.5" cy="-66" r="3.8" fill="#FFFFFF"/>
+    <circle cx="-21.5" cy="-58" r="1.8" fill="#FFFFFF"/>
+    <circle cx="25" cy="-62" r="10.5" fill="#2B1D14"/>
+    <circle cx="21.5" cy="-66" r="3.8" fill="#FFFFFF"/>
+    <circle cx="28.5" cy="-58" r="1.8" fill="#FFFFFF"/>
+
+    <!-- Rosy Cheeks -->
+    <ellipse cx="-42" cy="-46" rx="11" ry="6.5" fill="#FF8DA1" opacity="0.62"/>
+    <ellipse cx="42" cy="-46" rx="11" ry="6.5" fill="#FF8DA1" opacity="0.62"/>
+
+    <!-- Happy Smile -->
+    <path d="M -21 -38 Q 0 -32 21 -38 Q 19 -14 0 -14 Q -19 -14 -21 -38 Z" fill="#E04F5F" stroke="#5A2A27" stroke-width="3"/>
+    <path d="M -11 -22 Q 0 -29 11 -22 Q 6 -15 0 -15 Q -6 -15 -11 -22 Z" fill="#FF8FA3"/>
+  </g>
+
+  <!-- Colorful 3D Wooden ABC Toy Blocks (Right) -->
+  <g transform="translate(868, 290)" filter="url(#softShadow)">
+    <!-- Block A (Bottom, Blue) -->
+    <g transform="translate(0, 198)">
+      <rect x="0" y="0" width="110" height="104" rx="16" fill="url(#blockA)" stroke="#1176BD" stroke-width="4"/>
+      <polygon points="104,6 128,-10 128,88 104,102" fill="#1480CC" stroke="#1176BD" stroke-width="3.5" stroke-linejoin="round"/>
+      <rect x="14" y="14" width="82" height="76" rx="10" fill="#7AD4FF" opacity="0.45"/>
+      <text x="55" y="74" text-anchor="middle" font-family="ui-rounded, 'Fredoka', 'Arial Rounded MT Bold', sans-serif" font-size="66" font-weight="900" fill="#FFFFFF">A</text>
+    </g>
+    <!-- Block B (Middle, Orange) -->
+    <g transform="translate(10, 99)">
+      <rect x="0" y="0" width="98" height="96" rx="15" fill="url(#blockB)" stroke="#C9411A" stroke-width="4"/>
+      <polygon points="92,6 114,-8 114,82 92,94" fill="#D9491E" stroke="#C9411A" stroke-width="3.5" stroke-linejoin="round"/>
+      <rect x="13" y="13" width="72" height="70" rx="9" fill="#FFB28A" opacity="0.42"/>
+      <text x="49" y="68" text-anchor="middle" font-family="ui-rounded, 'Fredoka', 'Arial Rounded MT Bold', sans-serif" font-size="60" font-weight="900" fill="#FFFFFF">B</text>
+    </g>
+    <!-- Block C (Top, Yellow) -->
+    <g transform="translate(22, 6)">
+      <rect x="0" y="0" width="88" height="90" rx="14" fill="url(#blockC)" stroke="#D99B00" stroke-width="4"/>
+      <polygon points="82,5 102,-8 102,76 82,88" fill="#E6AB00" stroke="#D99B00" stroke-width="3.5" stroke-linejoin="round"/>
+      <polygon points="10,2 30,-11 100,-11 82,2" fill="#FFF08A" stroke="#D99B00" stroke-width="3.5" stroke-linejoin="round"/>
+      <rect x="12" y="12" width="64" height="66" rx="8" fill="#FFF7BA" opacity="0.5"/>
+      <text x="44" y="63" text-anchor="middle" font-family="ui-rounded, 'Fredoka', 'Arial Rounded MT Bold', sans-serif" font-size="56" font-weight="900" fill="#8C5200">C</text>
+    </g>
+  </g>
+
+  <!-- Sparkles & Stars around kids -->
+  <g fill="#FFE047" stroke="#F59E0B" stroke-width="2">
+    <path d="M 546 218 L 552 232 L 566 238 L 552 244 L 546 258 L 540 244 L 526 238 L 540 232 Z"/>
+    <path d="M 332 234 L 336 244 L 346 248 L 336 252 L 332 262 L 328 252 L 318 248 L 328 244 Z"/>
+    <path d="M 786 242 L 790 252 L 800 256 L 790 260 L 786 270 L 782 260 L 772 256 L 782 252 Z"/>
+  </g>
+
+  <!-- Foreground Pastel Wildflowers & Bushes -->
+  <g>
+    <!-- Left bush -->
+    <circle cx="52" cy="645" r="74" fill="#369A42"/>
+    <circle cx="132" cy="656" r="56" fill="#44AE4C"/>
+    <!-- Right bush -->
+    <circle cx="1142" cy="642" r="78" fill="#369A42"/>
+    <circle cx="1062" cy="656" r="54" fill="#44AE4C"/>
+    <!-- Cute Flowers -->
+    <g transform="translate(108, 578)">
+      <circle cx="0" cy="-12" r="9" fill="#FF6F91"/>
+      <circle cx="11" cy="-3" r="9" fill="#FF6F91"/>
+      <circle cx="7" cy="10" r="9" fill="#FF6F91"/>
+      <circle cx="-7" cy="10" r="9" fill="#FF6F91"/>
+      <circle cx="-11" cy="-3" r="9" fill="#FF6F91"/>
+      <circle r="7" fill="#FFE047"/>
+    </g>
+    <g transform="translate(172, 616) scale(0.8)">
+      <circle cx="0" cy="-12" r="9" fill="#A78BFA"/>
+      <circle cx="11" cy="-3" r="9" fill="#A78BFA"/>
+      <circle cx="7" cy="10" r="9" fill="#A78BFA"/>
+      <circle cx="-7" cy="10" r="9" fill="#A78BFA"/>
+      <circle cx="-11" cy="-3" r="9" fill="#A78BFA"/>
+      <circle r="7" fill="#FFE047"/>
+    </g>
+    <g transform="translate(1078, 588) scale(0.9)">
+      <circle cx="0" cy="-12" r="9" fill="#FF8FAB"/>
+      <circle cx="11" cy="-3" r="9" fill="#FF8FAB"/>
+      <circle cx="7" cy="10" r="9" fill="#FF8FAB"/>
+      <circle cx="-7" cy="10" r="9" fill="#FF8FAB"/>
+      <circle cx="-11" cy="-3" r="9" fill="#FF8FAB"/>
+      <circle r="7" fill="#FFE047"/>
+    </g>
+    <g transform="translate(1144, 558) scale(0.75)">
+      <circle cx="0" cy="-12" r="9" fill="#FFFFFF"/>
+      <circle cx="11" cy="-3" r="9" fill="#FFFFFF"/>
+      <circle cx="7" cy="10" r="9" fill="#FFFFFF"/>
+      <circle cx="-7" cy="10" r="9" fill="#FFFFFF"/>
+      <circle cx="-11" cy="-3" r="9" fill="#FFFFFF"/>
+      <circle r="7" fill="#FFC400"/>
+    </g>
+  </g>
+</svg>
