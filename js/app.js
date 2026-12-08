@@ -518,11 +518,11 @@ function renderLearnTab() {
 
         <div class="hero-launchers">
           <button class="quick-duo-card hero-pill hero-pill--talk" id="btn-home-talk">
-            <span class="hero-pill-icon">🗣️</span>
+            <img src="/assets/images/nav-talk.jpg" alt="" class="hero-pill-img3d" />
             <strong>Nói cùng Mình Study</strong>
           </button>
           <button class="quick-duo-card hero-pill hero-pill--ai" id="btn-home-ai-photo">
-            <span class="hero-pill-icon">📸</span>
+            <img src="/assets/images/nav-ai.jpg" alt="" class="hero-pill-img3d" />
             <strong>Học từ ảnh</strong>
           </button>
         </div>
@@ -541,21 +541,21 @@ function renderLearnTab() {
             </div>
           </button>
           <button type="button" class="wl-hub-card wl-hub--hunt" id="btn-open-hunt">
-            <span class="wl-hub-ico">🎯</span>
+            <img src="/assets/images/hub-hunt.jpg" alt="Săn đồ AI" class="wl-hub-pet-img" />
             <div class="wl-hub-text">
               <strong>Săn đồ AI</strong>
               <small>Chụp tìm quanh nhà</small>
             </div>
           </button>
           <button type="button" class="wl-hub-card wl-hub--story" id="btn-open-story">
-            <span class="wl-hub-ico">🌙</span>
+            <img src="/assets/images/hub-story.jpg" alt="Truyện song ngữ" class="wl-hub-pet-img" />
             <div class="wl-hub-text">
               <strong>Truyện song ngữ</strong>
               <small>Cổ tích Anh–Việt</small>
             </div>
           </button>
           <button type="button" class="wl-hub-card wl-hub--phonics" id="btn-open-phonics">
-            <span class="wl-hub-ico wl-hub-ico--svg">${SVG_ICONS.phonicsMusic}</span>
+            <img src="/assets/images/hub-phonics.jpg" alt="Phonics & Hát" class="wl-hub-pet-img" />
             <div class="wl-hub-text">
               <strong>Phonics & Hát</strong>
               <small>Ghép vần A–Z</small>
@@ -1936,7 +1936,7 @@ function renderVocabTab() {
 
     <div class="page-scroll vocab-page">
       <button type="button" class="phonics-promo-banner" id="btn-vocab-phonics">
-        <span class="phonics-promo-svg">${SVG_ICONS.phonicsMusic}</span>
+        <img src="/assets/images/hub-phonics.jpg" alt="Phonics & Hát" class="wl-hub-pet-img" />
         <div>
           <strong>Chế độ Ghép Vần Phonics A–Z & Hát Karaoke</strong>
           <small>Nghe phát âm từng chữ cái và hát 4 bài hát Tiếng Anh vui nhộn</small>
