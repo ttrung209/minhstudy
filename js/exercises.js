@@ -77,9 +77,10 @@ export function triggerLiveBurst(rootEl) {
   }, 850);
 }
 
-export function renderWordVisual(word, size = 'md') {
+export function renderWordVisual(word, size = 'md', { allowSprite = true } = {}) {
   if (!word) return '';
   const isHero = size === 'xl' || size === 'lg';
+  const useSprite = allowSprite && Boolean(word.animSprite) && (isHero || size === 'md');
   const { motion, particles, dir } = getWordMotionProfile(word);
   const fxHtml = isHero
     ? `
@@ -91,7 +92,19 @@ export function renderWordVisual(word, size = 'md') {
         <span class="live-fx-p live-fx-p3">${particles[2]}</span>
       </span>
     `
+    : useSprite
+    ? `<span class="live-badge live-badge--mini" aria-hidden="true"><span class="live-dot"></span>LIVE</span>`
     : `<span class="live-sheen live-sheen--subtle" aria-hidden="true"></span>`;
+
+  if (useSprite) {
+    return `
+      <div class="word-visual word-visual--${size} word-visual--photo live-photo-stage has-char-anim" style="background:${word.bg || '#FFF4CC'}">
+        ${word.letter ? `<span class="letter-badge">${word.letter}</span>` : ''}
+        <img src="${word.animSprite}" alt="${word.en}" class="word-anim-sprite" />
+        ${fxHtml}
+      </div>
+    `;
+  }
 
   if (word.photo) {
     return `

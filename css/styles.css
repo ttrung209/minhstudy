@@ -6809,6 +6809,44 @@ body {
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
 }
 
+.live-badge--mini {
+  top: 6px;
+  left: 6px;
+  right: auto;
+  padding: 2px 6px;
+  font-size: 8.5px;
+}
+
+/* True Frame-by-Frame 2x2 Animated Character Sprite (60fps GPU-composited) */
+.has-char-anim .word-anim-sprite {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 200%;
+  height: 200%;
+  max-width: none;
+  object-fit: fill;
+  display: block;
+  will-change: transform;
+  animation: charSprite2x2 1.75s step-end infinite;
+}
+
+.vocab-card .has-char-anim .word-anim-sprite {
+  animation-duration: 2.1s;
+}
+
+.has-char-anim.is-live-burst .word-anim-sprite {
+  animation: charSprite2x2 1.15s step-end infinite;
+}
+
+@keyframes charSprite2x2 {
+  0%   { transform: translate3d(0%, 0%, 0); }
+  25%  { transform: translate3d(-50%, 0%, 0); }
+  50%  { transform: translate3d(0%, -50%, 0); }
+  75%  { transform: translate3d(-50%, -50%, 0); }
+  100% { transform: translate3d(0%, 0%, 0); }
+}
+
 .live-dot {
   width: 6px;
   height: 6px;

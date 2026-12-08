@@ -2674,7 +2674,7 @@ function renderLessonExercise() {
             const w = getSessionWord(id);
             return `
             <button class="pic-option-card ${w.photo ? 'pic-option-card--photo' : ''}" data-opt-id="${id}">
-              ${renderWordVisual(w, 'md')}
+              ${renderWordVisual(w, 'md', { allowSprite: false })}
               <span class="pic-option-vi">${escapeHtml(w.vi)}</span>
             </button>
           `;
@@ -2734,7 +2734,7 @@ function renderLessonExercise() {
             const w = getSessionWord(id);
             return `
             <button class="pic-option-card ${w.photo ? 'pic-option-card--photo' : ''}" data-opt-id="${id}">
-              ${renderWordVisual(w, 'md')}
+              ${renderWordVisual(w, 'md', { allowSprite: false })}
               <span class="pic-option-vi">${escapeHtml(w.vi)}</span>
             </button>
           `;

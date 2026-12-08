@@ -58,17 +58,17 @@ export const WORDS = {
   // --- CHẶNG 1: CHÀO HỎI & CHỮ CÁI ĐẦU TIÊN ---
   hello: {
     id: 'hello', en: 'Hello', vi: 'Xin chào', phonetic: 'hê-lô', ipa: '/həˈloʊ/',
-    photo: '/assets/words/hello.jpg?v=26', emoji: '👋', bg: '#E8FAD8', tip: 'Vẫy tay chào bạn mới nhé!',
+    photo: '/assets/words/hello.jpg?v=26', animSprite: '/assets/words/anim/hello_sprite.jpg?v=30', emoji: '👋', bg: '#E8FAD8', tip: 'Vẫy tay chào bạn mới nhé!',
     exampleEn: 'Hello, MinhStudy!', exampleVi: 'Xin chào Mình Study!'
   },
   bye: {
     id: 'bye', en: 'Bye', vi: 'Tạm biệt', phonetic: 'bai', ipa: '/baɪ/',
-    photo: '/assets/words/bye.jpg?v=26', emoji: '🙋', bg: '#DFF6FF', tip: 'Vẫy tay tạm biệt khi ra về!',
+    photo: '/assets/words/bye.jpg?v=26', animSprite: '/assets/words/anim/bye_sprite.jpg?v=30', emoji: '🙋', bg: '#DFF6FF', tip: 'Vẫy tay tạm biệt khi ra về!',
     exampleEn: 'Bye bye!', exampleVi: 'Tạm biệt nhé!'
   },
   thank_you: {
     id: 'thank_you', en: 'Thank you', vi: 'Cảm ơn', phonetic: 'thenh-kiu', ipa: '/ˈθæŋk juː/',
-    photo: '/assets/words/thank_you.jpg?v=26', emoji: '🙏', bg: '#FFE4EC', tip: 'Bé ngoan luôn nói cảm ơn!',
+    photo: '/assets/words/thank_you.jpg?v=26', animSprite: '/assets/words/anim/thank_you_sprite.jpg?v=30', emoji: '🙏', bg: '#FFE4EC', tip: 'Bé ngoan luôn nói cảm ơn!',
     exampleEn: 'Thank you, Mom!', exampleVi: 'Con cảm ơn Mẹ!'
   },
   apple: {
@@ -363,7 +363,7 @@ export const WORDS = {
   },
   good_job: {
     id: 'good_job', en: 'Good job', vi: 'Giỏi lắm!', phonetic: 'gút chóp', ipa: '/ɡʊd dʒɑːb/',
-    photo: '/assets/words/good_job.jpg?v=26', emoji: '🌟', bg: '#E8FAD8', tip: 'Khen bé khi bé làm thật tốt!',
+    photo: '/assets/words/good_job.jpg?v=26', animSprite: '/assets/words/anim/good_job_sprite.jpg?v=30', emoji: '🌟', bg: '#E8FAD8', tip: 'Khen bé khi bé làm thật tốt!',
     exampleEn: 'Good job, baby!', exampleVi: 'Bé giỏi quá đi!'
   },
 
