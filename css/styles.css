@@ -7064,165 +7064,72 @@ body {
   100% { opacity: 0; transform: translateY(155px) translateX(-10px) scale(1.05); }
 }
 
-/* 8 Tailored Category Motion Loops on Hero (xl/lg) & Gentle Breathing on Vocab (md) */
-.word-visual--xl.live-motion--wave .word-real-photo,
-.word-visual--lg.live-motion--wave .word-real-photo {
-  animation: liveWaveMotion 3.2s ease-in-out infinite;
+/* ============================================================
+   Calm, Eye-Friendly Live Photo Motion
+   - Vocab grid cards stay 100% still & crisp (zero eye strain)
+   - Hero learning flashcards use a single ultra-gentle slow zoom
+   - Tapping / Speaking plays one smooth, cheerful spring pop
+   ============================================================ */
+.word-visual--xl .word-real-photo,
+.word-visual--lg .word-real-photo {
+  animation: liveCalmZoom 7.2s ease-in-out infinite;
   will-change: transform;
 }
 
-.word-visual--xl.live-motion--hop .word-real-photo,
-.word-visual--lg.live-motion--hop .word-real-photo {
-  animation: liveHopMotion 2.6s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
-  will-change: transform;
+.word-visual--xl .word-anim-video,
+.word-visual--lg .word-anim-video {
+  animation: none;
 }
 
-.word-visual--xl.live-motion--swim .word-real-photo,
-.word-visual--lg.live-motion--swim .word-real-photo {
-  animation: liveSwimMotion 3.8s ease-in-out infinite;
-  will-change: transform;
-}
-
-.word-visual--xl.live-motion--fly .word-real-photo,
-.word-visual--lg.live-motion--fly .word-real-photo {
-  animation: liveFlyMotion 3.4s ease-in-out infinite;
-  will-change: transform;
-}
-
-.word-visual--xl.live-motion--weather .word-real-photo,
-.word-visual--lg.live-motion--weather .word-real-photo {
-  animation: liveKenBurns 4.4s ease-in-out infinite;
-  will-change: transform;
-}
-
-.word-visual--xl.live-motion--music .word-real-photo,
-.word-visual--lg.live-motion--music .word-real-photo {
-  animation: liveMusicBounce 2.2s ease-in-out infinite;
-  will-change: transform;
-}
-
-.word-visual--xl.live-motion--sleep .word-real-photo,
-.word-visual--lg.live-motion--sleep .word-real-photo {
-  animation: liveSleepBreathe 4.8s ease-in-out infinite;
-  will-change: transform;
-}
-
-.word-visual--xl.live-motion--yummy .word-real-photo,
-.word-visual--lg.live-motion--yummy .word-real-photo,
-.word-visual--xl.live-motion--live .word-real-photo,
-.word-visual--lg.live-motion--live .word-real-photo {
-  animation: liveKenBurns 4.2s ease-in-out infinite;
-  will-change: transform;
-}
-
-/* Gentle Live Photo breathing on Vocab Grid cards (calm & crisp, never distracting!) */
+/* Vocab grid cards stay completely still & razor sharp at rest */
 .vocab-card .word-visual--photo .word-real-photo {
-  animation: liveSoftBreathe 5.4s ease-in-out infinite;
+  animation: none;
 }
 
-/* Animate 3D Color Swatches & Number Counters so all 140/140 words feel alive */
+/* Gentle subtle life on Color Swatches & Number Counters on Hero cards */
 .word-visual--xl .color-blob,
 .word-visual--lg .color-blob {
-  animation: liveJellyBlob 3.0s ease-in-out infinite;
+  animation: liveCalmZoom 5.6s ease-in-out infinite;
 }
 
 .word-visual--xl .count-dot,
 .word-visual--lg .count-dot {
   display: inline-block;
-  animation: liveCountHop 2.1s ease-in-out calc(var(--dot-i, 0) * 0.18s) infinite;
 }
 
-/* Joyful Interactive Tap / Speak Burst! */
+/* One clean, gentle spring pop right when the child taps / clicks Nghe */
 .live-photo-stage.is-live-burst {
-  animation: liveCardPop 0.65s cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: liveCardPop 0.48s cubic-bezier(0.22, 1, 0.36, 1);
   box-shadow:
-    0 0 0 5px rgba(250, 204, 21, 0.45),
-    0 12px 26px rgba(28, 176, 246, 0.28);
+    0 0 0 4px rgba(56, 189, 248, 0.32),
+    0 10px 22px rgba(28, 176, 246, 0.18);
 }
 
 .live-photo-stage.is-live-burst .word-real-photo {
-  animation: livePhotoTapZoom 0.75s cubic-bezier(0.22, 1, 0.36, 1) !important;
+  animation: livePhotoTapZoom 0.52s cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
-@keyframes liveWaveMotion {
-  0%, 100% { transform: scale(1.03) rotate(0deg) translateY(0); }
-  25% { transform: scale(1.08) rotate(-2.2deg) translateY(-3px); }
-  55% { transform: scale(1.06) rotate(2.2deg) translateY(-2px); }
-  80% { transform: scale(1.09) rotate(-1deg) translateY(-3px); }
-}
-
-@keyframes liveHopMotion {
-  0%, 100% { transform: scale(1.03) translateY(0); }
-  22% { transform: scale(1.09, 1.04) translateY(2px); }
-  48% { transform: scale(1.06, 1.11) translateY(-7px); }
-  72% { transform: scale(1.08, 1.04) translateY(1px); }
-}
-
-@keyframes liveSwimMotion {
-  0%, 100% { transform: scale(1.05) translate(0, 0) rotate(0deg); }
-  33% { transform: scale(1.09) translate(5px, -4px) rotate(1.4deg); }
-  66% { transform: scale(1.06) translate(-5px, 3px) rotate(-1.4deg); }
-}
-
-@keyframes liveFlyMotion {
-  0%, 100% { transform: scale(1.04) translate(-4px, 4px) rotate(-1.5deg); }
-  50% { transform: scale(1.11) translate(5px, -6px) rotate(2deg); }
-}
-
-@keyframes liveMusicBounce {
-  0%, 100% { transform: scale(1.03) rotate(0deg); }
-  25% { transform: scale(1.08) rotate(-2.4deg) translateY(-3px); }
-  50% { transform: scale(1.04) rotate(0deg) translateY(0); }
-  75% { transform: scale(1.08) rotate(2.4deg) translateY(-3px); }
-}
-
-@keyframes liveSleepBreathe {
-  0%, 100% { transform: scale(1.01) translateY(0); }
-  50% { transform: scale(1.07) translateY(-2px); }
-}
-
-@keyframes liveKenBurns {
-  0%, 100% { transform: scale(1.02) translate(0, 0); }
-  50% { transform: scale(1.1) translate(-3px, -3px); }
-}
-
-@keyframes liveSoftBreathe {
-  0%, 100% { transform: scale(1.0); }
-  50% { transform: scale(1.045); }
-}
-
-@keyframes liveJellyBlob {
-  0%, 100% { transform: scale(1, 1) rotate(0deg); }
-  35% { transform: scale(1.08, 0.94) rotate(-3deg); }
-  65% { transform: scale(0.95, 1.07) rotate(3deg); }
-}
-
-@keyframes liveCountHop {
-  0%, 100% { transform: translateY(0) scale(1); }
-  40% { transform: translateY(-6px) scale(1.16); }
+@keyframes liveCalmZoom {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.032); }
 }
 
 @keyframes liveCardPop {
   0% { transform: scale(1); }
-  32% { transform: scale(1.055) rotate(-1.2deg); }
-  65% { transform: scale(0.985) rotate(0.8deg); }
+  45% { transform: scale(1.038); }
   100% { transform: scale(1); }
 }
 
 @keyframes livePhotoTapZoom {
-  0% { transform: scale(1.03); }
-  38% { transform: scale(1.14) rotate(2deg); }
-  72% { transform: scale(1.07) rotate(-1.5deg); }
-  100% { transform: scale(1.03); }
+  0% { transform: scale(1); }
+  45% { transform: scale(1.055); }
+  100% { transform: scale(1); }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .live-photo-stage .word-real-photo,
-  .live-sheen,
-  .live-fx-p,
-  .live-dot,
-  .color-blob,
-  .count-dot {
+  .live-photo-stage.is-live-burst,
+  .color-blob {
     animation: none !important;
   }
 }

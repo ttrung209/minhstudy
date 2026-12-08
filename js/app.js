@@ -31,7 +31,6 @@ import {
 } from './aiPhoto.js';
 import { SPEAK_SPEEDS, TALK_TOPICS, sendTalkTurn } from './talkPractice.js';
 import { SVG_ICONS } from './icons.js';
-import { initSpritePlayer } from './spritePlayer.js';
 import {
   getPetMeta,
   getPetEvolutionInfo,
@@ -3802,7 +3801,6 @@ document.querySelectorAll('#bottom-nav .nav-item').forEach((btn) => {
   });
 });
 
-initSpritePlayer();
 initAndroidBackNavigation();
 backNav.initialized = true;
 render();

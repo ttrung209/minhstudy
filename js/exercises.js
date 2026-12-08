@@ -77,39 +77,30 @@ export function triggerLiveBurst(rootEl) {
   }, 850);
 }
 
-export function renderWordVisual(word, size = 'md', { allowSprite = true } = {}) {
+export function renderWordVisual(word, size = 'md') {
   if (!word) return '';
   const isHero = size === 'xl' || size === 'lg';
-  const useSprite = allowSprite && Boolean(word.animSprite) && (isHero || size === 'md');
-  const { motion } = getWordMotionProfile(word);
 
-  if (useSprite) {
-    const cols = word.animCols || 3;
-    const rows = word.animRows || 3;
-    const frames = word.animFrames || cols * rows;
-    const fps = word.animFps || 5.2;
-    const mode = word.animMode || 'loop';
+  if (isHero && word.animVideo) {
     return `
-      <div class="word-visual word-visual--${size} word-visual--photo live-photo-stage has-char-anim" style="background:${word.bg || '#FFF4CC'}">
+      <div class="word-visual word-visual--${size} word-visual--photo live-photo-stage" style="background:${word.bg || '#FFF4CC'}">
         ${word.letter ? `<span class="letter-badge">${word.letter}</span>` : ''}
-        <img src="${word.photo}" alt="${word.en}" class="word-anim-poster" />
-        <canvas
-          class="word-anim-canvas"
-          data-sprite-src="${word.animSprite}"
-          data-sprite-cols="${cols}"
-          data-sprite-rows="${rows}"
-          data-sprite-frames="${frames}"
-          data-sprite-fps="${fps}"
-          data-sprite-mode="${mode}"
-          aria-hidden="true"
-        ></canvas>
+        <video
+          src="${word.animVideo}"
+          poster="${word.photo || ''}"
+          class="word-real-photo word-anim-video"
+          autoplay
+          loop
+          muted
+          playsinline
+        ></video>
       </div>
     `;
   }
 
   if (word.photo) {
     return `
-      <div class="word-visual word-visual--${size} word-visual--photo live-photo-stage live-motion--${motion}" style="background:${word.bg || '#FFF4CC'}">
+      <div class="word-visual word-visual--${size} word-visual--photo live-photo-stage" style="background:${word.bg || '#FFF4CC'}">
         ${word.letter ? `<span class="letter-badge">${word.letter}</span>` : ''}
         <img src="${word.photo}" alt="${word.en}" class="word-real-photo" loading="lazy" />
       </div>
@@ -118,7 +109,7 @@ export function renderWordVisual(word, size = 'md', { allowSprite = true } = {})
   if (word.swatch) {
     const border = word.swatchBorder ? `border: 3px solid ${word.swatchBorder};` : '';
     return `
-      <div class="word-visual word-visual--${size} word-visual--swatch live-photo-stage live-motion--${motion}" style="background:${word.bg}">
+      <div class="word-visual word-visual--${size} word-visual--swatch live-photo-stage" style="background:${word.bg}">
         <span class="color-blob" style="background:${word.swatch}; ${border}">
           <span class="color-blob-shine"></span>
         </span>
@@ -130,14 +121,14 @@ export function renderWordVisual(word, size = 'md', { allowSprite = true } = {})
       .map((_, i) => `<span class="count-dot" style="--dot-i:${i}">${word.countIcon}</span>`)
       .join('');
     return `
-      <div class="word-visual word-visual--${size} word-visual--count live-photo-stage live-motion--${motion}" style="background:${word.bg}">
+      <div class="word-visual word-visual--${size} word-visual--count live-photo-stage" style="background:${word.bg}">
         <span class="count-big-num">${word.count}</span>
         <div class="count-dots">${dots}</div>
       </div>
     `;
   }
   return `
-    <div class="word-visual word-visual--${size} live-photo-stage live-motion--${motion}" style="background:${word.bg || '#FFF4CC'}">
+    <div class="word-visual word-visual--${size} live-photo-stage" style="background:${word.bg || '#FFF4CC'}">
       ${word.letter ? `<span class="letter-badge">${word.letter}</span>` : ''}
       <span class="visual-emoji">${word.emoji || '✨'}</span>
     </div>
