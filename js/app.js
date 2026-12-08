@@ -551,10 +551,10 @@ function renderLearnTab() {
             </div>
           </button>
           <button type="button" class="wl-hub-card wl-hub--story" id="btn-open-story">
-            <img src="/assets/images/hub-story.jpg" alt="Truyện song ngữ" class="wl-hub-pet-img" />
+            <img src="/assets/images/hub-story.jpg" alt="Truyện cổ tích" class="wl-hub-pet-img" />
             <div class="wl-hub-text">
-              <strong>Truyện song ngữ</strong>
-              <small>Cổ tích Anh–Việt</small>
+              <strong>Truyện cổ tích</strong>
+              <small>10 truyện Anh–Việt</small>
             </div>
           </button>
           <button type="button" class="wl-hub-card wl-hub--phonics" id="btn-open-phonics">

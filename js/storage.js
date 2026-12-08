@@ -23,6 +23,7 @@ const DEFAULT_STATE = {
   coins: 60, // Sao thưởng dùng chăm sóc & mua đồ cho Thú Cưng
   huntFoundIds: [], // Đồ vật đã săn thành công qua Camera AI
   storiesReadCount: 0,
+  readStoryIds: [], // Danh sách ID truyện cổ tích bé đã đọc xong
   phonicsMastered: [],
   pet: {
     species: 'puppy', // 'puppy' | 'kitten' | 'dragon' | 'bunny'

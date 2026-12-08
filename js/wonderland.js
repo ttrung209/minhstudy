@@ -11,6 +11,7 @@ import { WORDS, getAllLessonsFlat } from './curriculum.js';
 import { SVG_ICONS } from './icons.js';
 import { compressImageFile } from './aiPhoto.js';
 import { PHONICS_DECK, KARAOKE_SONGS } from './phonicsData.js';
+import { CLASSIC_STORIES } from './storyLibrary.js';
 import { renderCertificateDataUrl, shareOrDownloadCertificate } from './certificate.js';
 
 export const PET_SPECIES = [
@@ -413,7 +414,7 @@ export function openPetStudio({ state, saveState, sound, launchConfetti, overlay
                   </span>
                 </li>
                 <li>
-                  <span>🌙 Truyện song ngữ</span>
+                  <span>📚 Truyện cổ tích</span>
                   <span class="pet-earn-pills">
                     <span class="pet-earn-pill pet-earn-pill--coin">+10 🪙</span>
                   </span>
@@ -844,7 +845,7 @@ export function openScavengerHuntStudio({ state, saveState, sound, launchConfett
 }
 
 // ============================================================
-// Feature #3: Personalized Bilingual AI Bedtime Story
+// Feature #3: Bilingual Fairy Tale Library (10 Ready-Made Stories)
 // ============================================================
 export function openBedtimeStoryStudio({
   state,
@@ -855,30 +856,43 @@ export function openBedtimeStoryStudio({
   onClose,
   onStartStoryPractice,
 }) {
-  let selectedTheme = 'ocean';
   let story = null;
   let pageIdx = 0;
   let loading = false;
   let rewarded = false;
-  let activeAudioBtn = null; // 'en' | 'vi' | null
+  let showCustomDrawer = false;
+  let activeAudioBtn = null; // 'en' | 'vi' | 'both' | null
   let audioPressToken = 0;
+
+  if (!Array.isArray(state.readStoryIds)) state.readStoryIds = [];
 
   function updateStoryAudioButtons(which) {
     activeAudioBtn = which;
     const enBtn = document.getElementById('btn-story-en');
     const viBtn = document.getElementById('btn-story-vi');
+    const bothBtn = document.getElementById('btn-story-both');
     if (enBtn) {
       enBtn.classList.toggle('is-playing', which === 'en');
       enBtn.setAttribute('aria-pressed', which === 'en' ? 'true' : 'false');
       const sp = enBtn.querySelector('span');
-      if (sp) sp.textContent = which === 'en' ? 'Đang đọc Tiếng Anh...' : 'Đọc Tiếng Anh';
+      if (sp) sp.textContent = which === 'en' ? 'Đang đọc Anh...' : 'Đọc Tiếng Anh';
     }
     if (viBtn) {
       viBtn.classList.toggle('is-playing', which === 'vi');
       viBtn.setAttribute('aria-pressed', which === 'vi' ? 'true' : 'false');
       const sp = viBtn.querySelector('span');
-      if (sp) sp.textContent = which === 'vi' ? 'Đang đọc Tiếng Việt...' : 'Đọc Tiếng Việt';
+      if (sp) sp.textContent = which === 'vi' ? 'Đang đọc Việt...' : 'Đọc Tiếng Việt';
     }
+    if (bothBtn) {
+      bothBtn.classList.toggle('is-playing', which === 'both');
+      bothBtn.textContent = which === 'both' ? '⏹️ Đang đọc song ngữ... (Bấm dừng)' : '🎧 Nghe cả Anh → Việt trang này';
+    }
+  }
+
+  function stopStoryAudio() {
+    audioPressToken += 1;
+    sound.stopSpeech();
+    updateStoryAudioButtons(null);
   }
 
   function playStoryEn(text) {
@@ -886,7 +900,7 @@ export function openBedtimeStoryStudio({
     const myTok = audioPressToken;
     updateStoryAudioButtons('en');
     sound.speak(text, {
-      rate: 0.76,
+      rate: 0.78,
       onEnd: () => {
         if (myTok === audioPressToken) updateStoryAudioButtons(null);
       },
@@ -900,6 +914,30 @@ export function openBedtimeStoryStudio({
     sound.speakVi(text, {
       onEnd: () => {
         if (myTok === audioPressToken) updateStoryAudioButtons(null);
+      },
+    });
+  }
+
+  function playStoryBoth(pg) {
+    if (activeAudioBtn === 'both') {
+      stopStoryAudio();
+      return;
+    }
+    audioPressToken += 1;
+    const myTok = audioPressToken;
+    updateStoryAudioButtons('both');
+    sound.speak(pg.en, {
+      rate: 0.78,
+      onEnd: () => {
+        if (myTok !== audioPressToken) return;
+        setTimeout(() => {
+          if (myTok !== audioPressToken) return;
+          sound.speakVi(pg.vi, {
+            onEnd: () => {
+              if (myTok === audioPressToken) updateStoryAudioButtons(null);
+            },
+          });
+        }, 260);
       },
     });
   }
@@ -934,8 +972,26 @@ export function openBedtimeStoryStudio({
     return raw.slice(0, 6);
   }
 
-  async function createStory(themeId) {
-    selectedTheme = themeId;
+  function openClassicStory(storyId) {
+    const picked = CLASSIC_STORIES.find((s) => s.id === storyId);
+    if (!picked) return;
+    stopStoryAudio();
+    story = picked;
+    pageIdx = 0;
+    rewarded = false;
+    loading = false;
+    renderStory();
+    const vocab = buildStoryVocab(story);
+    sound.prefetchEnglish(
+      [...story.pages.map((p) => p.en), ...vocab.map((v) => v.en)],
+      null,
+      { allowCloud: true }
+    );
+    sound.prefetchVietnamese(story.pages.map((p) => p.vi));
+  }
+
+  async function createCustomStory(themeId) {
+    stopStoryAudio();
     loading = true;
     story = null;
     pageIdx = 0;
@@ -973,7 +1029,6 @@ export function openBedtimeStoryStudio({
           { allowCloud: true }
         );
         sound.prefetchVietnamese(story.pages.map((p) => p.vi));
-        setTimeout(() => playStoryEn(story.pages[0].en), 240);
       }
     } catch {
       loading = false;
@@ -989,49 +1044,84 @@ export function openBedtimeStoryStudio({
   }
 
   function renderStory() {
-    const pet = state.pet || { name: 'Milo', species: 'puppy' };
-    const petMeta = getPetMeta(pet.species);
+    const readSet = new Set(state.readStoryIds || []);
+    const readCount = CLASSIC_STORIES.filter((s) => readSet.has(s.id)).length;
+    const isReading = Boolean(story && !loading);
 
     overlay.classList.remove('hidden');
     overlay.innerHTML = `
-      <div class="lesson-shell bedtime-shell">
-        <div class="wl-topbar wl-topbar--night">
-          <button class="lesson-close-btn lesson-close-btn--night" id="wl-close">✕</button>
-          <div class="wl-topbar-title">🌙 Truyện Song Ngữ AI</div>
-          <div class="wl-coin-pill wl-coin-pill--night">✨ ${escapeHtml(state.kidName)}</div>
+      <div class="lesson-shell storybook-shell">
+        <div class="wl-topbar storybook-topbar">
+          ${
+            isReading
+              ? `<button class="lesson-close-btn storybook-back-btn" id="btn-story-shelf" aria-label="Về kệ sách">←</button>`
+              : `<button class="lesson-close-btn" id="wl-close" aria-label="Đóng">✕</button>`
+          }
+          <div class="wl-topbar-title storybook-topbar-title">📚 Truyện Cổ Tích</div>
+          <div class="wl-coin-pill storybook-count-pill">⭐ ${readCount}/${CLASSIC_STORIES.length}</div>
         </div>
 
-        <div class="wl-scroll bedtime-scroll">
+        <div class="wl-scroll storybook-scroll">
           ${
             !story && !loading
               ? `
-            <div class="story-intro-hero">
-              <div class="story-cast-row">
-                <img src="/assets/images/minh-laugh.jpg" alt="${escapeHtml(state.kidName)}" class="story-cast-img" />
-                <span class="story-cast-plus">+</span>
-                <img src="${petMeta.img}" alt="${escapeHtml(pet.name)}" class="story-cast-img" />
+            <div class="storybook-banner">
+              <img src="/assets/images/hub-story.jpg" alt="Truyện cổ tích" class="storybook-banner-ico" />
+              <div class="storybook-banner-text">
+                <h2>Kệ Truyện Cổ Tích của ${escapeHtml(state.kidName)} ✨</h2>
+                <p>10 câu chuyện ngụ ngôn &amp; cổ tích song ngữ Anh–Việt cực dễ thương. Chọn 1 quyển để đọc &amp; nghe ngay nha!</p>
               </div>
-              <h2 class="story-hero-title">Truyện cổ tích Anh–Việt của ${escapeHtml(state.kidName)} & ${escapeHtml(pet.name)} 🌙</h2>
-              <p class="story-hero-sub">AI tự viết truyện cổ tích song ngữ 4 trang dịu dàng để ba mẹ đọc cùng bé, kèm từ vựng học ngay!</p>
             </div>
 
-            <div class="story-theme-grid">
-              ${STORY_THEMES.map(
-                (t) => `
-                <button type="button" class="story-theme-card" data-story-theme="${t.id}" style="background:${t.bg}">
-                  <span class="story-theme-emoji">${t.emoji}</span>
-                  <strong>${escapeHtml(t.title)}</strong>
-                  <small>${escapeHtml(t.sub)}</small>
-                </button>
+            <div class="story-shelf-grid">
+              ${CLASSIC_STORIES.map((s) => {
+                const isDone = readSet.has(s.id);
+                return `
+                  <button type="button" class="story-book-card ${isDone ? 'is-read' : ''}" data-story-id="${s.id}">
+                    <div class="story-book-cover-wrap" style="background:${s.bg}">
+                      <img src="${s.cover}" alt="${escapeHtml(s.titleVi)}" class="story-book-cover" loading="lazy" />
+                      <span class="story-book-tag">${escapeHtml(s.tag)}</span>
+                      ${isDone ? `<span class="story-book-done">✓ Đã đọc</span>` : ''}
+                    </div>
+                    <div class="story-book-meta">
+                      <strong>${escapeHtml(s.titleVi)}</strong>
+                      <small>${escapeHtml(s.titleEn)}</small>
+                    </div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+
+            <!-- Optional collapsible custom story composer at the very bottom -->
+            <div class="story-custom-box">
+              <button type="button" class="story-custom-toggle" id="btn-toggle-custom-story">
+                <span>✨ Sáng tác thêm truyện riêng theo tên ${escapeHtml(state.kidName)}</span>
+                <span>${showCustomDrawer ? '▲' : '▼'}</span>
+              </button>
+              ${
+                showCustomDrawer
+                  ? `
+                <div class="story-theme-grid story-theme-grid--compact">
+                  ${STORY_THEMES.map(
+                    (t) => `
+                    <button type="button" class="story-theme-card story-theme-card--light" data-story-theme="${t.id}" style="background:${t.bg}">
+                      <span class="story-theme-emoji">${t.emoji}</span>
+                      <strong>${escapeHtml(t.title)}</strong>
+                      <small>${escapeHtml(t.sub)}</small>
+                    </button>
+                  `
+                  ).join('')}
+                </div>
               `
-              ).join('')}
+                  : ''
+              }
             </div>
           `
               : loading
               ? `
-            <div class="story-loading-card">
-              <div class="story-moon-spin">🌙✨</div>
-              <h3>Đang viết truyện cổ tích cho ${escapeHtml(state.kidName)}...</h3>
+            <div class="story-loading-card story-loading-card--light">
+              <div class="story-moon-spin">📖✨</div>
+              <h3>Đang viết truyện mới cho ${escapeHtml(state.kidName)}...</h3>
               <p>Chờ Mình Study một xíu nha bé yêu!</p>
             </div>
           `
@@ -1042,63 +1132,82 @@ export function openBedtimeStoryStudio({
                   const isLast = pageIdx === total - 1;
                   const storyVocab = buildStoryVocab(story);
                   return `
-                    <div class="story-book-header">
-                      <div class="story-book-title">${escapeHtml(story.titleVi || story.titleEn)}</div>
-                      <span class="story-page-pill">Trang ${pageIdx + 1}/${total}</span>
+                    <div class="story-reader-head">
+                      <div class="story-reader-titles">
+                        <h2>${escapeHtml(story.titleVi || story.titleEn)}</h2>
+                        ${story.titleEn && story.titleVi ? `<small>${escapeHtml(story.titleEn)}</small>` : ''}
+                      </div>
+                      <div class="story-page-dots" role="tablist" aria-label="Chọn trang">
+                        ${story.pages
+                          .map(
+                            (_, idx) => `
+                          <button type="button" class="story-dot ${idx === pageIdx ? 'active' : ''}" data-story-page="${idx}" aria-label="Trang ${idx + 1}"></button>
+                        `
+                          )
+                          .join('')}
+                      </div>
                     </div>
 
-                    <div class="story-page-card">
+                    <div class="story-page-card story-page-card--light">
                       <div class="story-art-stage">
                         ${
                           focusPhoto
-                            ? `<img src="${focusPhoto}" alt="${escapeHtml(pg.focusEn)}" class="story-focus-photo" />`
-                            : `<div class="story-big-emoji">${pg.emoji || '🌙✨'}</div>`
+                            ? `<img src="${focusPhoto}" alt="${escapeHtml(pg.focusEn)}" class="story-focus-photo story-focus-photo--light" />`
+                            : `<div class="story-big-emoji">${pg.emoji || '📖✨'}</div>`
                         }
                         ${
                           pg.focusEn
-                            ? `<button type="button" class="story-vocab-pill" id="btn-story-focus">
-                                 ${SVG_ICONS.speaker} <strong>${escapeHtml(pg.focusEn)}</strong> (${escapeHtml(pg.focusVi || '')})
+                            ? `<button type="button" class="story-vocab-pill story-vocab-pill--light" id="btn-story-focus">
+                                 ${SVG_ICONS.speaker} <strong>${escapeHtml(pg.focusEn)}</strong> · ${escapeHtml(pg.focusVi || '')}
                                </button>`
                             : ''
                         }
                       </div>
 
-                      <div class="story-text-en">${escapeHtml(pg.en)}</div>
-                      <div class="story-text-vi">${escapeHtml(pg.vi)}</div>
+                      <div class="story-text-en story-text-en--light">${escapeHtml(pg.en)}</div>
+                      <div class="story-text-vi story-text-vi--light">${escapeHtml(pg.vi)}</div>
 
                       <div class="story-audio-bar">
                         <button type="button" class="story-audio-btn story-audio-btn--en ${activeAudioBtn === 'en' ? 'is-playing' : ''}" id="btn-story-en" aria-pressed="${activeAudioBtn === 'en' ? 'true' : 'false'}">
-                          ${SVG_ICONS.speaker}<span>${activeAudioBtn === 'en' ? 'Đang đọc Tiếng Anh...' : 'Đọc Tiếng Anh'}</span>
+                          ${SVG_ICONS.speaker}<span>${activeAudioBtn === 'en' ? 'Đang đọc Anh...' : 'Đọc Tiếng Anh'}</span>
                         </button>
-                        <button type="button" class="story-audio-btn story-audio-btn--vi ${activeAudioBtn === 'vi' ? 'is-playing' : ''}" id="btn-story-vi" aria-pressed="${activeAudioBtn === 'vi' ? 'true' : 'false'}">
-                          🇻🇳 <span>${activeAudioBtn === 'vi' ? 'Đang đọc Tiếng Việt...' : 'Đọc Tiếng Việt'}</span>
+                        <button type="button" class="story-audio-btn story-audio-btn--vi-light ${activeAudioBtn === 'vi' ? 'is-playing' : ''}" id="btn-story-vi" aria-pressed="${activeAudioBtn === 'vi' ? 'true' : 'false'}">
+                          🇻🇳 <span>${activeAudioBtn === 'vi' ? 'Đang đọc Việt...' : 'Đọc Tiếng Việt'}</span>
                         </button>
                       </div>
+                      <button type="button" class="story-both-btn ${activeAudioBtn === 'both' ? 'is-playing' : ''}" id="btn-story-both">
+                        ${activeAudioBtn === 'both' ? '⏹️ Đang đọc song ngữ... (Bấm dừng)' : '🎧 Nghe cả Anh → Việt trang này'}
+                      </button>
+
+                      ${
+                        isLast && story.moral
+                          ? `<div class="story-moral-box">💛 <strong>Bài học hay:</strong> ${escapeHtml(story.moral)}</div>`
+                          : ''
+                      }
                     </div>
 
                     <div class="story-nav-row">
                       <button type="button" class="btn-3d btn-ghost" id="btn-story-prev" ${pageIdx === 0 ? 'disabled' : ''}>◀ Trang trước</button>
                       ${
                         isLast
-                          ? `<button type="button" class="btn-3d btn-green" id="btn-story-finish">🌙 NGỦ NGON! (+20 XP)</button>`
+                          ? `<button type="button" class="btn-3d btn-green" id="btn-story-finish">🎉 XONG TRUYỆN! (+10 🪙)</button>`
                           : `<button type="button" class="btn-3d btn-blue" id="btn-story-next">Trang tiếp ▶</button>`
                       }
                     </div>
 
-                    <!-- Story Vocabulary Learning Section -->
                     ${
                       storyVocab.length > 0
                         ? `
-                      <div class="story-vocab-section">
-                        <div class="story-vocab-head">
-                          <span>📚 Từ vựng trong truyện (${storyVocab.length} từ)</span>
+                      <div class="story-vocab-section story-vocab-section--light">
+                        <div class="story-vocab-head story-vocab-head--light">
+                          <span>📖 Từ vựng trong truyện (${storyVocab.length} từ)</span>
                           <small>Chạm để nghe phát âm</small>
                         </div>
                         <div class="story-vocab-grid">
                           ${storyVocab
                             .map(
                               (v) => `
-                            <button type="button" class="story-vocab-card" data-sv-speak="${escapeHtml(v.en)}">
+                            <button type="button" class="story-vocab-card story-vocab-card--light" data-sv-speak="${escapeHtml(v.en)}">
                               ${
                                 v.photo
                                   ? `<img src="${v.photo}" alt="${escapeHtml(v.en)}" class="sv-photo" />`
@@ -1132,18 +1241,39 @@ export function openBedtimeStoryStudio({
       </div>
     `;
 
-    document.getElementById('wl-close').addEventListener('click', () => {
-      sound.stopSpeech();
+    document.getElementById('wl-close')?.addEventListener('click', () => {
+      stopStoryAudio();
       sound.playTap();
       overlay.classList.add('hidden');
       overlay.innerHTML = '';
       if (onClose) onClose();
     });
 
+    document.getElementById('btn-story-shelf')?.addEventListener('click', () => {
+      stopStoryAudio();
+      sound.playTap();
+      story = null;
+      pageIdx = 0;
+      renderStory();
+    });
+
+    document.getElementById('btn-toggle-custom-story')?.addEventListener('click', () => {
+      sound.playTap();
+      showCustomDrawer = !showCustomDrawer;
+      renderStory();
+    });
+
+    overlay.querySelectorAll('[data-story-id]').forEach((b) => {
+      b.addEventListener('click', () => {
+        sound.playTap();
+        openClassicStory(b.dataset.storyId);
+      });
+    });
+
     overlay.querySelectorAll('[data-story-theme]').forEach((b) => {
       b.addEventListener('click', () => {
         sound.playTap();
-        createStory(b.dataset.storyTheme);
+        createCustomStory(b.dataset.storyTheme);
       });
     });
 
@@ -1157,10 +1287,24 @@ export function openBedtimeStoryStudio({
       document.getElementById('btn-story-vi')?.addEventListener('click', () => {
         playStoryVi(pg.vi);
       });
+      document.getElementById('btn-story-both')?.addEventListener('click', () => {
+        playStoryBoth(pg);
+      });
       document.getElementById('btn-story-focus')?.addEventListener('click', () => {
         audioPressToken += 1;
         updateStoryAudioButtons(null);
         sound.speak(pg.focusEn);
+      });
+      overlay.querySelectorAll('[data-story-page]').forEach((dot) => {
+        dot.addEventListener('click', () => {
+          const idx = Number(dot.dataset.storyPage);
+          if (!Number.isNaN(idx) && idx !== pageIdx && idx >= 0 && idx < story.pages.length) {
+            stopStoryAudio();
+            pageIdx = idx;
+            sound.playTap();
+            renderStory();
+          }
+        });
       });
       overlay.querySelectorAll('[data-sv-speak]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -1172,7 +1316,7 @@ export function openBedtimeStoryStudio({
         });
       });
       document.getElementById('btn-story-practice')?.addEventListener('click', () => {
-        sound.stopSpeech();
+        stopStoryAudio();
         sound.playTap();
         const customWords = {};
         const wordIds = [];
@@ -1193,8 +1337,8 @@ export function openBedtimeStoryStudio({
         }
         onStartStoryPractice({
           id: `story_${Date.now()}`,
-          title: story.titleVi || story.titleEn || 'Từ vựng truyện ngủ',
-          icon: '🌙',
+          title: story.titleVi || story.titleEn || 'Từ vựng truyện cổ tích',
+          icon: '📚',
           xp: 25,
           wordIds,
           customWords,
@@ -1203,34 +1347,37 @@ export function openBedtimeStoryStudio({
       });
       document.getElementById('btn-story-prev')?.addEventListener('click', () => {
         if (pageIdx > 0) {
+          stopStoryAudio();
           pageIdx--;
-          activeAudioBtn = null;
           sound.playTap();
           renderStory();
-          playStoryEn(story.pages[pageIdx].en);
         }
       });
       document.getElementById('btn-story-next')?.addEventListener('click', () => {
         if (pageIdx < story.pages.length - 1) {
+          stopStoryAudio();
           pageIdx++;
-          activeAudioBtn = null;
           sound.playTap();
           renderStory();
-          playStoryEn(story.pages[pageIdx].en);
         }
       });
       document.getElementById('btn-story-finish')?.addEventListener('click', () => {
+        stopStoryAudio();
         if (!rewarded) {
           rewarded = true;
           state.xp += 20;
           state.todayXp += 20;
           state.coins = (state.coins || 0) + 10;
           state.storiesReadCount = (state.storiesReadCount || 0) + 1;
+          if (story.id && !state.readStoryIds.includes(story.id)) {
+            state.readStoryIds.push(story.id);
+          }
           saveState(state);
           sound.playCelebration();
           launchConfetti(2200);
         }
         story = null;
+        pageIdx = 0;
         renderStory();
       });
     }

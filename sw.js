@@ -1,4 +1,4 @@
-const CACHE_NAME = 'minhstudy-pwa-v43';
+const CACHE_NAME = 'minhstudy-pwa-v44';
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -13,6 +13,7 @@ const APP_SHELL = [
   '/js/aiPhoto.js',
   '/js/talkPractice.js',
   '/js/phonicsData.js',
+  '/js/storyLibrary.js',
   '/js/certificate.js',
   '/js/wonderland.js',
   '/js/app.js',
