@@ -50,13 +50,12 @@ let serverHasGeminiKey = false;
 
 // --- Speaking Practice State ---
 const talkState = {
-  topicId: 'greetings',
+  topicId: 'free_chat',
   messages: [], // [{ role: 'kidi' | 'kid', ... }]
   turnIndex: 0,
   loading: false,
   recording: false,
   isHolding: false,
-  showKeyboard: false,
   micHint: '',
   activeRec: null,
 };
@@ -877,7 +876,7 @@ function renderTalkTab() {
             <span>${voicePersona.emoji}</span>
             <span>${escapeHtml(voicePersona.shortName)} ▾</span>
           </button>
-          <button class="talk-reset-btn" id="btn-talk-restart" title="Làm mới">🔄</button>
+          <button class="talk-reset-btn" id="btn-talk-restart" title="Đổi câu hỏi mới">🎲</button>
         </div>
       </div>
 
@@ -997,50 +996,22 @@ function renderTalkTab() {
 
       <div class="talk-mic-hint ${talkState.micHint ? '' : 'hidden'}" id="talk-mic-hint">${escapeHtml(talkState.micHint)}</div>
 
-      <div class="talk-input-bar">
-        ${
-          hasSpeechRec
-            ? `
-          <button
-            type="button"
-            id="btn-talk-mic"
-            class="btn-3d ${talkState.recording ? 'btn-coral is-holding' : 'btn-blue'} talk-mic-main btn-hold-mic"
-            ${talkState.loading ? 'disabled' : ''}
-          >
-            <span class="hold-mic-ico">${SVG_ICONS.mic}</span>
-            <span class="hold-mic-label">${talkState.recording ? 'Đang nghe... Thả để gửi' : 'GIỮ ĐỂ NÓI'}</span>
-          </button>
-        `
-            : `
-          <button type="button" id="btn-talk-kbd-open" class="btn-3d btn-blue talk-mic-main">
-            ⌨️ GÕ TIẾNG ANH
-          </button>
-        `
-        }
+      <div class="talk-mic-stage">
         <button
           type="button"
-          id="btn-talk-toggle-kbd"
-          class="talk-kbd-toggle ${talkState.showKeyboard ? 'active' : ''}"
-          title="Gõ bàn phím"
-        >⌨️</button>
+          id="btn-talk-mic"
+          class="talk-mic-orb btn-hold-mic ${talkState.recording ? 'is-holding' : ''}"
+          aria-label="Giữ để nói Tiếng Anh"
+          ${talkState.loading ? 'disabled' : ''}
+        >
+          <span class="talk-orb-ring talk-orb-ring--1" aria-hidden="true"></span>
+          <span class="talk-orb-ring talk-orb-ring--2" aria-hidden="true"></span>
+          <span class="hold-mic-ico">${SVG_ICONS.mic}</span>
+        </button>
+        <div class="talk-mic-caption ${talkState.recording ? 'is-holding' : ''}" id="talk-mic-caption">
+          ${talkState.recording ? 'ĐANG NGHE... THẢ ĐỂ GỬI' : 'GIỮ ĐỂ NÓI'}
+        </div>
       </div>
-
-      ${
-        talkState.showKeyboard || !hasSpeechRec
-          ? `
-        <form class="talk-text-form" id="talk-text-form">
-          <input
-            type="text"
-            id="talk-text-input"
-            class="kid-input talk-text-input"
-            placeholder="I like dogs..."
-            autocomplete="off"
-          />
-          <button type="submit" class="btn-3d btn-green talk-send-btn" ${talkState.loading ? 'disabled' : ''}>Gửi</button>
-        </form>
-      `
-          : ''
-      }
     </div>
   `;
 
@@ -1134,29 +1105,6 @@ function renderTalkTab() {
     });
   });
 
-  document.getElementById('btn-talk-toggle-kbd')?.addEventListener('click', () => {
-    sound.playTap();
-    talkState.showKeyboard = !talkState.showKeyboard;
-    renderTalkTab();
-    if (talkState.showKeyboard) {
-      document.getElementById('talk-text-input')?.focus();
-    }
-  });
-
-  document.getElementById('btn-talk-kbd-open')?.addEventListener('click', () => {
-    talkState.showKeyboard = true;
-    renderTalkTab();
-    document.getElementById('talk-text-input')?.focus();
-  });
-
-  document.getElementById('talk-text-form')?.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const input = document.getElementById('talk-text-input');
-    const txt = input?.value.trim();
-    if (!txt) return;
-    submitKidSpeech(txt);
-  });
-
   const talkMicBtn = document.getElementById('btn-talk-mic');
   if (talkMicBtn) {
     talkMicBtn.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -1182,11 +1130,12 @@ function renderTalkTab() {
 function updateTalkMicVisual(isHolding, hintText = null) {
   const btn = document.getElementById('btn-talk-mic');
   if (btn) {
-    btn.classList.toggle('btn-coral', isHolding);
     btn.classList.toggle('is-holding', isHolding);
-    btn.classList.toggle('btn-blue', !isHolding);
-    const lbl = btn.querySelector('.hold-mic-label');
-    if (lbl) lbl.textContent = isHolding ? 'Đang nghe... Thả để gửi' : 'GIỮ ĐỂ NÓI';
+  }
+  const caption = document.getElementById('talk-mic-caption');
+  if (caption) {
+    caption.classList.toggle('is-holding', isHolding);
+    caption.textContent = isHolding ? 'ĐANG NGHE... THẢ ĐỂ GỬI' : 'GIỮ ĐỂ NÓI';
   }
   if (hintText !== null) {
     talkState.micHint = hintText;
@@ -1219,9 +1168,7 @@ function startHoldTalkMic() {
 
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SpeechRec) {
-    talkState.showKeyboard = true;
-    talkState.micHint = 'Trình duyệt này chưa hỗ trợ Micro — bé hãy chạm câu gợi ý hoặc gõ nhé!';
-    renderTalkTab();
+    updateTalkMicVisual(false, '✨ Trình duyệt này chưa hỗ trợ Micro — bé hãy chạm vào câu gợi ý bên trên để tập nói nha!');
     return;
   }
 

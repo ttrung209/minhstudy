@@ -6652,3 +6652,112 @@ body {
   transform: translateY(2px);
   box-shadow: none;
 }
+
+/* Centered Big Circular 3D Hold-to-Talk Microphone Orb */
+.talk-mic-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 6px 0 2px;
+}
+
+.talk-mic-orb {
+  position: relative;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  border: 4px solid #ffffff;
+  background: linear-gradient(160deg, #38bdf8 0%, #0284c7 100%);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow:
+    0 7px 0 #0369a1,
+    0 12px 24px rgba(2, 132, 199, 0.36);
+  transition: transform 0.14s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+
+.talk-mic-orb:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.talk-mic-orb .hold-mic-ico .ui-svg {
+  width: 36px;
+  height: 36px;
+  position: relative;
+  z-index: 2;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.18));
+}
+
+.talk-orb-ring {
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(56, 189, 248, 0.38);
+  pointer-events: none;
+  opacity: 0.7;
+}
+
+.talk-orb-ring--2 {
+  inset: -13px;
+  border-color: rgba(56, 189, 248, 0.18);
+}
+
+.talk-mic-orb.is-holding {
+  background: linear-gradient(160deg, #ff5e7e 0%, #e11d48 100%);
+  transform: translateY(4px) scale(1.06);
+  box-shadow:
+    0 3px 0 #9f1239,
+    0 0 0 10px rgba(244, 63, 94, 0.24),
+    0 10px 26px rgba(225, 29, 72, 0.42);
+  animation: talkOrbPulse 0.95s ease-in-out infinite;
+}
+
+.talk-mic-orb.is-holding .talk-orb-ring--1 {
+  border-color: rgba(251, 113, 133, 0.65);
+  animation: talkRingRipple 1.1s ease-out infinite;
+}
+
+.talk-mic-orb.is-holding .talk-orb-ring--2 {
+  border-color: rgba(251, 113, 133, 0.45);
+  animation: talkRingRipple 1.1s ease-out 0.35s infinite;
+}
+
+.talk-mic-caption {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  color: var(--blue-dark);
+  text-transform: uppercase;
+  user-select: none;
+}
+
+.talk-mic-caption.is-holding {
+  color: #e11d48;
+}
+
+@keyframes talkOrbPulse {
+  0%, 100% {
+    box-shadow: 0 3px 0 #9f1239, 0 0 0 8px rgba(244, 63, 94, 0.24), 0 10px 24px rgba(225, 29, 72, 0.38);
+  }
+  50% {
+    box-shadow: 0 3px 0 #9f1239, 0 0 0 15px rgba(244, 63, 94, 0.12), 0 12px 30px rgba(225, 29, 72, 0.48);
+  }
+}
+
+@keyframes talkRingRipple {
+  0% {
+    transform: scale(0.96);
+    opacity: 0.85;
+  }
+  100% {
+    transform: scale(1.32);
+    opacity: 0;
+  }
+}
