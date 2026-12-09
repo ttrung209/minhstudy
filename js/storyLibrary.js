@@ -42,6 +42,14 @@ export const CLASSIC_STORIES = [
         emoji: '😊',
       },
     ],
+    vocabList: [
+      { en: 'Fox', vi: 'Con cáo', ipa: '/fɑːks/', emoji: '🦊' },
+      { en: 'Tree', vi: 'Cái cây' },
+      { en: 'Purple', vi: 'Màu tím' },
+      { en: 'Sweet', vi: 'Ngọt ngào', ipa: '/swiːt/', emoji: '🍬' },
+      { en: 'Help', vi: 'Giúp đỡ', ipa: '/help/', emoji: '🤝' },
+      { en: 'Share', vi: 'Chia sẻ', ipa: '/ʃer/', emoji: '💛' },
+    ],
   },
   {
     id: 'bunny_turtle',
@@ -80,6 +88,14 @@ export const CLASSIC_STORIES = [
         focusVi: 'Giỏi lắm!',
         emoji: '🌟',
       },
+    ],
+    vocabList: [
+      { en: 'Run', vi: 'Chạy' },
+      { en: 'Tree', vi: 'Cái cây' },
+      { en: 'Fast', vi: 'Nhanh', ipa: '/fæst/', emoji: '⚡' },
+      { en: 'Slow', vi: 'Chậm rãi', ipa: '/sloʊ/', emoji: '🐌' },
+      { en: 'Race', vi: 'Cuộc thi chạy', ipa: '/reɪs/', emoji: '🏁' },
+      { en: 'Clap', vi: 'Vỗ tay', ipa: '/klæp/', emoji: '👏' },
     ],
   },
   {
@@ -120,6 +136,14 @@ export const CLASSIC_STORIES = [
         emoji: '☀️',
       },
     ],
+    vocabList: [
+      { en: 'Rabbit', vi: 'Con thỏ' },
+      { en: 'Kind', vi: 'Tốt bụng', ipa: '/kaɪnd/', emoji: '💛' },
+      { en: 'Friend', vi: 'Bạn bè', ipa: '/frend/', emoji: '🤝' },
+      { en: 'Warm', vi: 'Ấm áp', ipa: '/wɔːrm/', emoji: '🌤️' },
+      { en: 'Clever', vi: 'Thông minh', ipa: '/ˈklev.ər/', emoji: '💡' },
+      { en: 'Smile', vi: 'Mỉm cười', ipa: '/smaɪl/', emoji: '😊' },
+    ],
   },
   {
     id: 'sweet_duckling',
@@ -158,6 +182,14 @@ export const CLASSIC_STORIES = [
         focusVi: 'Cầu vồng',
         emoji: '🌈',
       },
+    ],
+    vocabList: [
+      { en: 'Yellow', vi: 'Màu vàng' },
+      { en: 'Water', vi: 'Nước mát' },
+      { en: 'Jump', vi: 'Nhảy lên' },
+      { en: 'Pond', vi: 'Ao nước', ipa: '/pɑːnd/', emoji: '🪷' },
+      { en: 'Cute', vi: 'Đáng yêu', ipa: '/kjuːt/', emoji: '🥰' },
+      { en: 'Special', vi: 'Đặc biệt', ipa: '/ˈspeʃ.əl/', emoji: '✨' },
     ],
   },
   {
@@ -198,6 +230,14 @@ export const CLASSIC_STORIES = [
         emoji: '💖',
       },
     ],
+    vocabList: [
+      { en: 'Table', vi: 'Cái bàn' },
+      { en: 'Yummy', vi: 'Ngon quá', ipa: '/ˈjʌm.i/', emoji: '😋' },
+      { en: 'Sweet', vi: 'Ngọt ngào', ipa: '/swiːt/', emoji: '🍓' },
+      { en: 'Hungry', vi: 'Đói bụng', ipa: '/ˈhʌŋ.ɡri/', emoji: '🍽️' },
+      { en: 'Eat', vi: 'Ăn', ipa: '/iːt/', emoji: '🍴' },
+      { en: 'Share', vi: 'Chia sẻ', ipa: '/ʃer/', emoji: '🤝' },
+    ],
   },
   {
     id: 'frog_friends',
@@ -236,6 +276,14 @@ export const CLASSIC_STORIES = [
         focusVi: 'Nhảy múa',
         emoji: '💃',
       },
+    ],
+    vocabList: [
+      { en: 'Duck', vi: 'Con vịt' },
+      { en: 'Bird', vi: 'Con chim' },
+      { en: 'Sing', vi: 'Ca hát' },
+      { en: 'Hand', vi: 'Bàn tay' },
+      { en: 'Leaf', vi: 'Chiếc lá', ipa: '/liːf/', emoji: '🍃' },
+      { en: 'Play', vi: 'Vui chơi', ipa: '/pleɪ/', emoji: '🎈' },
     ],
   },
   {
@@ -276,6 +324,14 @@ export const CLASSIC_STORIES = [
         emoji: '🌈',
       },
     ],
+    vocabList: [
+      { en: 'Cloud', vi: 'Đám mây' },
+      { en: 'Sun', vi: 'Mặt trời' },
+      { en: 'Ear', vi: 'Đôi tai' },
+      { en: 'Sky', vi: 'Bầu trời', ipa: '/skaɪ/', emoji: '🌤️' },
+      { en: 'Butterfly', vi: 'Con bướm', ipa: '/ˈbʌt.ər.flaɪ/', emoji: '🦋' },
+      { en: 'Dry', vi: 'Khô ráo', ipa: '/draɪ/', emoji: '✨' },
+    ],
   },
   {
     id: 'monkey_banana',
@@ -314,6 +370,14 @@ export const CLASSIC_STORIES = [
         focusVi: 'Cảm ơn',
         emoji: '💛',
       },
+    ],
+    vocabList: [
+      { en: 'Yellow', vi: 'Màu vàng' },
+      { en: 'Jump', vi: 'Nhảy lên' },
+      { en: 'Mom', vi: 'Mẹ' },
+      { en: 'Dad', vi: 'Ba' },
+      { en: 'Garden', vi: 'Khu vườn', ipa: '/ˈɡɑːr.dən/', emoji: '🌻' },
+      { en: 'Hug', vi: 'Ôm ấp', ipa: '/hʌɡ/', emoji: '🤗' },
     ],
   },
   {
@@ -354,6 +418,14 @@ export const CLASSIC_STORIES = [
         emoji: '⭐',
       },
     ],
+    vocabList: [
+      { en: 'Water', vi: 'Nước biển' },
+      { en: 'Sing', vi: 'Ca hát' },
+      { en: 'Blue', vi: 'Màu xanh dương' },
+      { en: 'Ocean', vi: 'Đại dương', ipa: '/ˈoʊ.ʃən/', emoji: '🌊' },
+      { en: 'Wave', vi: 'Sóng biển', ipa: '/weɪv/', emoji: '🌊' },
+      { en: 'Sand', vi: 'Bãi cát', ipa: '/sænd/', emoji: '🏖️' },
+    ],
   },
   {
     id: 'sleepy_star',
@@ -392,6 +464,14 @@ export const CLASSIC_STORIES = [
         focusVi: 'Ngủ ngon',
         emoji: '💤',
       },
+    ],
+    vocabList: [
+      { en: 'Sleepy', vi: 'Buồn ngủ' },
+      { en: 'Cloud', vi: 'Đám mây' },
+      { en: 'Eye', vi: 'Đôi mắt' },
+      { en: 'Baby', vi: 'Em bé' },
+      { en: 'Night', vi: 'Ban đêm', ipa: '/naɪt/', emoji: '🌃' },
+      { en: 'Dream', vi: 'Giấc mơ đẹp', ipa: '/driːm/', emoji: '💭' },
     ],
   },
 ];

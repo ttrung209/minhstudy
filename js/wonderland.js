@@ -968,7 +968,7 @@ export function openBedtimeStoryStudio({
   function buildStoryVocab(st) {
     const raw = [];
     const seen = new Set();
-    const pushItem = (en, vi, phonetic = '', emoji = '✨') => {
+    const pushItem = (en, vi, phonetic = '', emoji = '✨', ipa = '') => {
       const cleanEn = String(en || '').trim();
       if (!cleanEn) return;
       const key = cleanEn.toLowerCase();
@@ -979,7 +979,7 @@ export function openBedtimeStoryStudio({
         id: match?.id || `sv_${key.replace(/[^a-z0-9\u4e00-\u9fff]+/g, '_')}`,
         en: match?.en || cleanEn,
         vi: vi || match?.vi || '',
-        ipa: match?.ipa || '',
+        ipa: ipa || match?.ipa || '',
         phonetic: phonetic || match?.phonetic || '',
         emoji: match?.emoji || emoji || '✨',
         photo: match?.photo || '',
@@ -987,13 +987,13 @@ export function openBedtimeStoryStudio({
       });
     };
 
-    if (Array.isArray(st?.vocabList)) {
-      for (const v of st.vocabList) pushItem(v.en, v.vi, v.phonetic, v.emoji);
-    }
     for (const pg of st?.pages || []) {
-      pushItem(pg.focusEn, pg.focusVi, '', pg.emoji);
+      pushItem(pg.focusEn, pg.focusVi, '', pg.emoji, pg.focusPinyin || pg.focusIpa || '');
     }
-    return raw.slice(0, 6);
+    if (Array.isArray(st?.vocabList)) {
+      for (const v of st.vocabList) pushItem(v.en, v.vi, v.phonetic, v.emoji, v.ipa || v.pinyin || '');
+    }
+    return raw.slice(0, 10);
   }
 
   function openClassicStory(storyId) {
@@ -1251,7 +1251,7 @@ export function openBedtimeStoryStudio({
                               }
                               <div class="sv-info">
                                 <strong>${escapeHtml(v.en)}</strong>
-                                ${v.ipa ? `<span class="sv-ipa">${escapeHtml(v.ipa)}</span>` : ''}
+                                ${v.ipa ? `<span class="sv-ipa">${isZh ? renderTonePinyinHtml(v.ipa) : escapeHtml(v.ipa)}</span>` : ''}
                                 <small>${escapeHtml(v.vi)}</small>
                               </div>
                               <span class="sv-ico">${SVG_ICONS.speaker}</span>
