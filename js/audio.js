@@ -58,7 +58,7 @@ export function getVoicePersona(id) {
   return VOICE_PERSONAS.find((p) => p.id === id) || VOICE_PERSONAS[0];
 }
 
-const AUDIO_CACHE_NAME = 'minhstudy-audio-v3';
+const AUDIO_CACHE_NAME = 'minhstudy-audio-v4';
 const NORTHERN_VI_BLOCKLIST = ['google tiếng việt', 'hoaimy', 'namminh', 'microsoft'];
 
 function slugifyEn(s) {
