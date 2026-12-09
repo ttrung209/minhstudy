@@ -238,9 +238,15 @@ body {
   width: 128px;
   height: 128px;
   object-fit: cover;
+  object-position: center;
   border-radius: 32px;
   border: 4px solid #ffffff;
   box-shadow: 0 10px 26px rgba(88, 204, 2, 0.2);
+  display: block;
+}
+
+.mascot-hero-video {
+  background: #fff5f8;
 }
 
 .onboarding-title {
@@ -1061,6 +1067,17 @@ body {
   font-size: 19px;
   margin-top: 8px;
   color: var(--ink);
+  line-height: 1.15;
+}
+
+.vocab-ipa {
+  font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  color: #0284c7;
+  letter-spacing: 0.01em;
+  margin-top: 2px;
+  line-height: 1.25;
 }
 
 .vocab-phonetic {
@@ -1618,6 +1635,19 @@ body {
   color: var(--ink);
 }
 
+.intro-word-ipa {
+  font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  display: inline-block;
+  margin-top: 5px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #e0f2fe;
+  color: #0369a1;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.015em;
+}
+
 .intro-word-phonetic {
   margin-top: 4px;
   font-size: 14px;
@@ -1873,11 +1903,26 @@ body {
   font-size: 28px;
 }
 
+.wp-text-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+}
+
 .wp-en {
   font-family: var(--font-display);
   font-size: 26px;
   font-weight: 800;
   line-height: 1.1;
+}
+
+.wp-ipa {
+  font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  color: #0369a1;
+  margin-top: 2px;
 }
 
 .wp-ph {
@@ -2493,6 +2538,29 @@ body {
   font-family: var(--font-display);
   font-size: 17px;
   font-weight: 800;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.guide-word-ipa {
+  font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #0369a1;
+  background: #e0f2fe;
+  padding: 1px 7px;
+  border-radius: 999px;
+}
+
+.sv-ipa {
+  display: block;
+  font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  color: #0284c7;
+  line-height: 1.25;
 }
 
 .guide-word-phonetic {
@@ -4384,10 +4452,12 @@ body {
   transform: scale(0.92) rotate(-4deg);
 }
 
-.hero-mascot-btn img {
+.hero-mascot-btn img,
+.hero-mascot-btn video {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center;
   border-radius: 20px;
   display: block;
 }
@@ -5773,6 +5843,7 @@ body {
   height: 176px;
   border-radius: 36px;
   object-fit: cover;
+  object-position: center;
   border: 4px solid #ffffff;
   box-shadow: 0 12px 24px rgba(15, 23, 42, 0.16);
   display: block;

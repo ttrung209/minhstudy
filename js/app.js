@@ -31,8 +31,9 @@ import {
 } from './aiPhoto.js';
 import { SPEAK_SPEEDS, TALK_TOPICS, sendTalkTurn } from './talkPractice.js';
 import { SVG_ICONS } from './icons.js';
-import { preloadLessonVideos, warmStartupVideos } from './videoCache.js';
+import { getInstantVideoSrc, preloadLessonVideos, warmStartupVideos } from './videoCache.js';
 import {
+  PET_LV1_VIDEOS,
   getPetMeta,
   getPetEvolutionInfo,
   syncPetNeeds,
@@ -43,6 +44,8 @@ import {
   openPhonicsStudio,
   openCertificateModal,
 } from './wonderland.js';
+
+const MINH_LAUGH_VIDEO = '/assets/video/minh-laugh.mp4?v=48';
 
 // --- Global App State ---
 let state = loadState();
@@ -376,7 +379,13 @@ function renderOnboarding() {
     <div class="onboarding-screen">
       <div class="onboarding-hero">
         <div class="mascot-stage">
-          <img src="/assets/images/minh-laugh.jpg" alt="Mình Study" class="mascot-hero-img bounce-slow" />
+          <video
+            src="${getInstantVideoSrc(MINH_LAUGH_VIDEO)}"
+            poster="/assets/images/minh-laugh.jpg"
+            class="mascot-hero-img mascot-hero-video"
+            autoplay loop muted playsinline preload="auto"
+            aria-label="Mình Study"
+          ></video>
         </div>
         <h1 class="onboarding-title">Chào bé! Chào mừng đến <span>Mình Study</span> ✨</h1>
       </div>
@@ -513,7 +522,13 @@ function renderLearnTab() {
           </div>
           <button class="hero-mascot-btn kidi-live-avatar" id="btn-kidi-hi" title="Chạm Mình Study nè!">
             <span class="mascot-ring"></span>
-            <img src="/assets/images/minh-laugh.jpg" alt="Mình Study" />
+            <video
+              src="${getInstantVideoSrc(MINH_LAUGH_VIDEO)}"
+              poster="/assets/images/minh-laugh.jpg"
+              class="hero-mascot-video"
+              autoplay loop muted playsinline preload="auto"
+              aria-label="Mình Study"
+            ></video>
           </button>
         </div>
 
@@ -1875,7 +1890,7 @@ function openUnitGuideModal(unitId) {
           <div class="guide-word-row" data-speak-word="${escapeHtml(w.en)}">
             ${renderWordVisual(w, 'sm')}
             <div class="guide-word-info">
-              <div class="guide-word-en">${escapeHtml(w.en)} <span class="guide-word-phonetic">(${escapeHtml(w.phonetic)})</span></div>
+              <div class="guide-word-en">${escapeHtml(w.en)} ${w.ipa ? `<span class="guide-word-ipa">${escapeHtml(w.ipa)}</span>` : ''}</div>
               <div class="guide-word-vi">${escapeHtml(w.vi)}</div>
               <div class="guide-word-ex">💬 ${escapeHtml(w.exampleEn)} — <em>${escapeHtml(w.exampleVi)}</em></div>
             </div>
@@ -1967,6 +1982,7 @@ function renderVocabTab() {
               ${learned ? `<span class="vocab-learned-badge" title="Bé đã học">⭐</span>` : ''}
               ${renderWordVisual(word, 'md')}
               <div class="vocab-en">${escapeHtml(word.en)}</div>
+              ${word.ipa ? `<div class="vocab-ipa">${escapeHtml(word.ipa)}</div>` : ''}
               <div class="vocab-vi">${escapeHtml(word.vi)}</div>
               <div class="vocab-card-actions">
                 <button class="vocab-speak-btn" data-speak="${escapeHtml(word.en)}" aria-label="Nghe">${SVG_ICONS.speaker}<span>Nghe</span></button>
@@ -2645,6 +2661,7 @@ function renderLessonExercise() {
       <div class="intro-flashcard" id="intro-card">
         ${renderWordVisual(word, 'xl')}
         <div class="intro-word-en">${escapeHtml(word.en)}</div>
+        ${word.ipa ? `<div class="intro-word-ipa">${escapeHtml(word.ipa)}</div>` : ''}
         <div class="intro-word-vi">${escapeHtml(word.vi)}</div>
         <div class="intro-audio-row">
           <button class="btn-audio-big" id="btn-play-normal">
@@ -2733,7 +2750,10 @@ function renderLessonExercise() {
       <h2 class="ex-heading ex-heading--center ex-heading--svg">Chọn hình đúng ${SVG_ICONS.sparkle}</h2>
       <div class="word-prompt-banner" id="btn-play-normal">
         <span class="wp-speaker">${SVG_ICONS.speaker}</span>
-        <div class="wp-en">${escapeHtml(target.en)}</div>
+        <div class="wp-text-wrap">
+          <div class="wp-en">${escapeHtml(target.en)}</div>
+          ${target.ipa ? `<div class="wp-ipa">${escapeHtml(target.ipa)}</div>` : ''}
+        </div>
       </div>
       <div class="pic-options-grid">
         ${ex.optionIds
@@ -2863,6 +2883,7 @@ function renderLessonExercise() {
       <div class="speak-card">
         ${renderWordVisual(word, 'lg')}
         <div class="intro-word-en">${escapeHtml(word.en)}</div>
+        ${word.ipa ? `<div class="intro-word-ipa">${escapeHtml(word.ipa)}</div>` : ''}
         <div class="intro-word-vi">${escapeHtml(word.vi)}</div>
         <button class="slow-turtle-pill" id="btn-play-normal" style="margin-top:8px">${SVG_ICONS.speaker}<span>Nghe mẫu</span></button>
       </div>
@@ -2992,7 +3013,7 @@ function bindExerciseEvents(ex) {
         showFeedbackDrawer({
           correct: true,
           title: PRAISE_MESSAGES[Math.floor(Math.random() * PRAISE_MESSAGES.length)],
-          detail: `${target.en} (${target.phonetic}) = ${target.vi}`,
+          detail: `${target.en} ${target.ipa || `(${target.phonetic})`} = ${target.vi}`,
         });
       } else {
         sound.playWrong();
@@ -3306,7 +3327,7 @@ function bindExerciseEvents(ex) {
       showFeedbackDrawer({
         correct: true,
         title: msg || 'Bé phát âm to và rõ lắm! 🎤🌟',
-        detail: `${word.en} (${word.phonetic}) — ${word.vi}`,
+        detail: `${word.en} ${word.ipa || `(${word.phonetic})`} — ${word.vi}`,
       });
     };
 
@@ -3809,4 +3830,7 @@ document.querySelectorAll('#bottom-nav .nav-item').forEach((btn) => {
 initAndroidBackNavigation();
 backNav.initialized = true;
 render();
-warmStartupVideos(WORDS);
+warmStartupVideos(WORDS, [
+  MINH_LAUGH_VIDEO,
+  PET_LV1_VIDEOS[state.pet?.species || 'puppy'],
+]);

@@ -13,6 +13,14 @@ import { compressImageFile } from './aiPhoto.js';
 import { PHONICS_DECK, KARAOKE_SONGS, KARAOKE_CATEGORIES } from './phonicsData.js';
 import { CLASSIC_STORIES } from './storyLibrary.js';
 import { renderCertificateDataUrl, shareOrDownloadCertificate } from './certificate.js';
+import { getInstantVideoSrc, preloadVideoUrls } from './videoCache.js';
+
+export const PET_LV1_VIDEOS = {
+  puppy: '/assets/video/pet-puppy.mp4?v=48',
+  kitten: '/assets/video/pet-kitten.mp4?v=48',
+  dragon: '/assets/video/pet-dragon.mp4?v=48',
+  bunny: '/assets/video/pet-bunny.mp4?v=48',
+};
 
 export const PET_SPECIES = [
   { id: 'puppy', name: 'Cún Bông', en: 'Puppy', img: '/assets/images/pet-puppy.jpg', bg: '#FFF4CC', line: 'Woof woof! I love learning with you!' },
@@ -139,6 +147,7 @@ export function getPetEvolutionInfo(pet = {}) {
   const nextStage = PET_EVOLUTION_STAGES[currentIdx + 1] || null;
   const currentTitle = currentStage.titleBySpecies[species] || currentStage.titleBySpecies.puppy;
   const currentImg = getPetStageImage(species, currentStage);
+  const currentVideo = currentStage.stage === 1 ? (PET_LV1_VIDEOS[species] || '') : '';
 
   let nextTitle = '';
   let nextImg = '';
@@ -161,6 +170,7 @@ export function getPetEvolutionInfo(pet = {}) {
     currentStage,
     currentTitle,
     currentImg,
+    currentVideo,
     nextStage,
     nextTitle,
     nextImg,
@@ -282,6 +292,7 @@ export function getPetMeta(speciesId) {
 export function openPetStudio({ state, saveState, sound, launchConfetti, overlay, onClose }) {
   let petTab = 'care'; // 'care' | 'evo' | 'shop' | 'species'
   let floatFeedback = '';
+  preloadVideoUrls(Object.values(PET_LV1_VIDEOS));
 
   function renderPet() {
     const pet = state.pet;
@@ -322,7 +333,11 @@ export function openPetStudio({ state, saveState, sound, launchConfetti, overlay
 
             <button type="button" class="pet-avatar-stage" id="btn-pet-hug" title="Chạm để cưng nựng bé thú cưng!">
               ${hatItem ? `<span class="pet-wear pet-wear--hat" data-species="${pet.species}" data-hat="${hatItem.id}">${hatItem.emoji}</span>` : ''}
-              <img src="${evo.currentImg}" alt="${escapeHtml(evo.currentTitle)}" class="pet-main-photo" />
+              ${
+                evo.currentVideo
+                  ? `<video src="${getInstantVideoSrc(evo.currentVideo)}" poster="${evo.currentImg}" class="pet-main-photo pet-main-video" autoplay loop muted playsinline preload="auto" aria-label="${escapeHtml(evo.currentTitle)}"></video>`
+                  : `<img src="${evo.currentImg}" alt="${escapeHtml(evo.currentTitle)}" class="pet-main-photo" />`
+              }
               ${accItem ? `<span class="pet-wear pet-wear--acc" data-species="${pet.species}" data-acc="${accItem.id}">${accItem.emoji}</span>` : ''}
               ${floatFeedback ? `<span class="pet-float-pop">${floatFeedback}</span>` : ''}
             </button>
@@ -956,6 +971,7 @@ export function openBedtimeStoryStudio({
         id: match?.id || `sv_${key.replace(/[^a-z0-9]+/g, '_')}`,
         en: match?.en || cleanEn,
         vi: vi || match?.vi || '',
+        ipa: match?.ipa || '',
         phonetic: phonetic || match?.phonetic || '',
         emoji: match?.emoji || emoji || '✨',
         photo: match?.photo || '',
@@ -1215,6 +1231,7 @@ export function openBedtimeStoryStudio({
                               }
                               <div class="sv-info">
                                 <strong>${escapeHtml(v.en)}</strong>
+                                ${v.ipa ? `<span class="sv-ipa">${escapeHtml(v.ipa)}</span>` : ''}
                                 <small>${escapeHtml(v.vi)}</small>
                               </div>
                               <span class="sv-ico">${SVG_ICONS.speaker}</span>
@@ -1327,6 +1344,7 @@ export function openBedtimeStoryStudio({
               id: v.id,
               en: v.en,
               vi: v.vi || v.en,
+              ipa: v.ipa || '',
               phonetic: v.phonetic || '',
               emoji: v.emoji || '✨',
               photo: v.photo || '',

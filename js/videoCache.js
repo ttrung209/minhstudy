@@ -81,22 +81,40 @@ export function preloadLessonVideos(lesson, wordMap) {
 }
 
 /**
- * Gently warm up the first batch of animated word videos during idle time
- * right after the home screen paints so Lesson 1 plays at 0ms!
+ * Preload an explicit list of video URLs into Cache API + in-memory blob: URLs.
  */
-export function warmStartupVideos(wordsMap, maxCount = 6) {
-  if (typeof window === 'undefined' || !wordsMap) return;
+export function preloadVideoUrls(urls = []) {
+  if (!Array.isArray(urls) || !urls.length) return;
+  for (const u of urls) {
+    if (u) fetchAndCacheBlobUrl(u);
+  }
+}
+
+/**
+ * Gently warm up the first batch of animated videos during idle time
+ * right after the first screen paints so transitions play at 0ms!
+ */
+export function warmStartupVideos(wordsMap, extraUrls = [], maxCount = 6) {
+  if (typeof window === 'undefined') return;
   const urls = [];
-  for (const w of Object.values(wordsMap)) {
-    if (w?.animVideo) {
-      urls.push(w.animVideo);
-      if (urls.length >= maxCount) break;
+  if (Array.isArray(extraUrls)) {
+    for (const u of extraUrls) {
+      if (u && !urls.includes(u)) urls.push(u);
+    }
+  }
+  if (wordsMap) {
+    let added = 0;
+    for (const w of Object.values(wordsMap)) {
+      if (w?.animVideo && !urls.includes(w.animVideo)) {
+        urls.push(w.animVideo);
+        added++;
+        if (added >= maxCount) break;
+      }
     }
   }
   if (!urls.length) return;
 
   const run = () => {
-    // Load sequentially/pairs gently so we never compete with initial Home paint
     Promise.allSettled(urls.map((u) => fetchAndCacheBlobUrl(u)));
   };
 
