@@ -152,8 +152,8 @@ function getDistractors(targetId, poolIds, wordMap, count = 3) {
   return picked;
 }
 
-export function buildLessonExercises(lesson) {
-  const wordMap = { ...WORDS, ...(lesson.customWords || {}) };
+export function buildLessonExercises(lesson, baseWords = WORDS) {
+  const wordMap = { ...baseWords, ...(lesson.customWords || {}) };
   const wordIds = lesson.wordIds.filter((id) => wordMap[id]);
   const exercises = [];
 

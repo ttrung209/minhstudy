@@ -6,6 +6,7 @@ const STORAGE_KEY = 'kidigo_state_v1';
 
 const DEFAULT_STATE = {
   onboarded: false,
+  lang: 'en', // 'en' (Tiếng Anh) | 'zh' (Tiếng Trung)
   kidName: 'Bé Yêu',
   avatarId: 'minh_laugh',
   xp: 0,
@@ -14,18 +15,24 @@ const DEFAULT_STATE = {
   lastActiveDate: null,
   dailyGoalXp: 40,
   todayXp: 0,
-  completedLessons: {}, // { lessonId: { stars: 3, bestAccuracy: 100, count: 1 } }
-  learnedWordIds: [],
+  completedLessons: {}, // English { lessonId: { stars: 3, bestAccuracy: 100, count: 1 } }
+  completedLessonsZh: {}, // Chinese { lessonId: { stars: 3, bestAccuracy: 100, count: 1 } }
+  learnedWordIds: [], // English learned word IDs
+  learnedWordIdsZh: [], // Chinese learned word IDs
   unlockedStickers: ['st_hello'],
-  openedChests: [], // [unitId]
+  openedChests: [], // English [unitId]
+  openedChestsZh: [], // Chinese [unitId]
   aiLessons: [], // Saved AI photo lessons
   talkTurnsCount: 0,
   coins: 60, // Sao thưởng dùng chăm sóc & mua đồ cho Thú Cưng
   huntFoundIds: [], // Đồ vật đã săn thành công qua Camera AI
   storiesReadCount: 0,
-  readStoryIds: [], // Danh sách ID truyện cổ tích bé đã đọc xong
-  sungSongIds: [], // Danh sách ID bài hát Karaoke bé đã hát xong
-  phonicsMastered: [],
+  readStoryIds: [], // English fairy tales read
+  readStoryIdsZh: [], // Chinese fairy tales read
+  sungSongIds: [], // English karaoke songs sung
+  sungSongIdsZh: [], // Chinese karaoke songs sung
+  phonicsMastered: [], // English Phonics A-Z mastered
+  pinyinMastered: [], // Chinese Pinyin mastered
   pet: {
     species: 'puppy', // 'puppy' | 'kitten' | 'dragon' | 'bunny'
     name: 'Milo',
@@ -104,6 +111,40 @@ export function saveState(state) {
   } catch {
     // Ignore storage quota errors
   }
+}
+
+export function getLangProgress(state) {
+  const isZh = state?.lang === 'zh';
+  if (isZh) {
+    state.completedLessonsZh = state.completedLessonsZh || {};
+    state.learnedWordIdsZh = state.learnedWordIdsZh || [];
+    state.openedChestsZh = state.openedChestsZh || [];
+    state.readStoryIdsZh = state.readStoryIdsZh || [];
+    state.sungSongIdsZh = state.sungSongIdsZh || [];
+    state.pinyinMastered = state.pinyinMastered || [];
+    return {
+      completedLessons: state.completedLessonsZh,
+      learnedWordIds: state.learnedWordIdsZh,
+      openedChests: state.openedChestsZh,
+      readStoryIds: state.readStoryIdsZh,
+      sungSongIds: state.sungSongIdsZh,
+      phonicsMastered: state.pinyinMastered,
+    };
+  }
+  state.completedLessons = state.completedLessons || {};
+  state.learnedWordIds = state.learnedWordIds || [];
+  state.openedChests = state.openedChests || [];
+  state.readStoryIds = state.readStoryIds || [];
+  state.sungSongIds = state.sungSongIds || [];
+  state.phonicsMastered = state.phonicsMastered || [];
+  return {
+    completedLessons: state.completedLessons,
+    learnedWordIds: state.learnedWordIds,
+    openedChests: state.openedChests,
+    readStoryIds: state.readStoryIds,
+    sungSongIds: state.sungSongIds,
+    phonicsMastered: state.phonicsMastered,
+  };
 }
 
 export function resetState() {

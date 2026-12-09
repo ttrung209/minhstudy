@@ -8,10 +8,13 @@
 // ============================================================
 
 import { WORDS, getAllLessonsFlat } from './curriculum.js';
+import { WORDS_ZH, getWordsForLang, renderTonePinyinHtml } from './curriculumZh.js';
 import { SVG_ICONS } from './icons.js';
 import { compressImageFile } from './aiPhoto.js';
 import { PHONICS_DECK, KARAOKE_SONGS, KARAOKE_CATEGORIES } from './phonicsData.js';
+import { FOUR_TONES_DEMO, PINYIN_DECK, KARAOKE_SONGS_ZH } from './phonicsDataZh.js';
 import { CLASSIC_STORIES } from './storyLibrary.js';
+import { CLASSIC_STORIES_ZH } from './storyLibraryZh.js';
 import { renderCertificateDataUrl, shareOrDownloadCertificate } from './certificate.js';
 import { getInstantVideoSrc, preloadVideoUrls } from './videoCache.js';
 
@@ -871,6 +874,9 @@ export function openBedtimeStoryStudio({
   onClose,
   onStartStoryPractice,
 }) {
+  const isZh = state?.lang === 'zh';
+  const activeWordDict = getWordsForLang(state?.lang || 'en');
+  const storyCatalog = isZh ? CLASSIC_STORIES_ZH : CLASSIC_STORIES;
   let story = null;
   let pageIdx = 0;
   let loading = false;
@@ -880,17 +886,19 @@ export function openBedtimeStoryStudio({
   let audioPressToken = 0;
 
   if (!Array.isArray(state.readStoryIds)) state.readStoryIds = [];
+  if (!Array.isArray(state.readStoryIdsZh)) state.readStoryIdsZh = [];
 
   function updateStoryAudioButtons(which) {
     activeAudioBtn = which;
     const enBtn = document.getElementById('btn-story-en');
     const viBtn = document.getElementById('btn-story-vi');
     const bothBtn = document.getElementById('btn-story-both');
+    const targetLangLabel = isZh ? 'Trung' : 'Anh';
     if (enBtn) {
       enBtn.classList.toggle('is-playing', which === 'en');
       enBtn.setAttribute('aria-pressed', which === 'en' ? 'true' : 'false');
       const sp = enBtn.querySelector('span');
-      if (sp) sp.textContent = which === 'en' ? 'Đang đọc Anh...' : 'Đọc Tiếng Anh';
+      if (sp) sp.textContent = which === 'en' ? `Đang đọc ${targetLangLabel}...` : `Đọc Tiếng ${targetLangLabel}`;
     }
     if (viBtn) {
       viBtn.classList.toggle('is-playing', which === 'vi');
@@ -900,7 +908,7 @@ export function openBedtimeStoryStudio({
     }
     if (bothBtn) {
       bothBtn.classList.toggle('is-playing', which === 'both');
-      bothBtn.textContent = which === 'both' ? '⏹️ Đang đọc song ngữ... (Bấm dừng)' : '🎧 Nghe cả Anh → Việt trang này';
+      bothBtn.textContent = which === 'both' ? '⏹️ Đang đọc song ngữ... (Bấm dừng)' : `🎧 Nghe cả ${targetLangLabel} → Việt trang này`;
     }
   }
 
@@ -966,9 +974,9 @@ export function openBedtimeStoryStudio({
       const key = cleanEn.toLowerCase();
       if (seen.has(key)) return;
       seen.add(key);
-      const match = Object.values(WORDS).find((w) => w.en.toLowerCase() === key);
+      const match = Object.values(activeWordDict).find((w) => w.en.toLowerCase() === key);
       raw.push({
-        id: match?.id || `sv_${key.replace(/[^a-z0-9]+/g, '_')}`,
+        id: match?.id || `sv_${key.replace(/[^a-z0-9\u4e00-\u9fff]+/g, '_')}`,
         en: match?.en || cleanEn,
         vi: vi || match?.vi || '',
         ipa: match?.ipa || '',
@@ -989,7 +997,7 @@ export function openBedtimeStoryStudio({
   }
 
   function openClassicStory(storyId) {
-    const picked = CLASSIC_STORIES.find((s) => s.id === storyId);
+    const picked = storyCatalog.find((s) => s.id === storyId);
     if (!picked) return;
     stopStoryAudio();
     story = picked;
@@ -1001,7 +1009,7 @@ export function openBedtimeStoryStudio({
     sound.prefetchEnglish(
       [...story.pages.map((p) => p.en), ...vocab.map((v) => v.en)],
       null,
-      { allowCloud: true }
+      { allowCloud: true, lang: isZh ? 'zh' : 'en' }
     );
     sound.prefetchVietnamese(story.pages.map((p) => p.vi));
   }
@@ -1052,17 +1060,21 @@ export function openBedtimeStoryStudio({
     }
   }
 
-  function findFocusPhoto(focusEn) {
+  function findFocusPhoto(pg) {
+    if (pg?.photo) return pg.photo;
+    const focusEn = pg?.focusEn;
     if (!focusEn) return '';
     const key = String(focusEn).toLowerCase().trim();
-    const match = Object.values(WORDS).find((w) => w.en.toLowerCase() === key && w.photo);
+    const match = Object.values(activeWordDict).find((w) => w.en.toLowerCase() === key && w.photo);
     return match ? match.photo : '';
   }
 
   function renderStory() {
-    const readSet = new Set(state.readStoryIds || []);
-    const readCount = CLASSIC_STORIES.filter((s) => readSet.has(s.id)).length;
+    const readArr = isZh ? (state.readStoryIdsZh || []) : (state.readStoryIds || []);
+    const readSet = new Set(readArr);
+    const readCount = storyCatalog.filter((s) => readSet.has(s.id)).length;
     const isReading = Boolean(story && !loading);
+    const targetLangLabel = isZh ? 'Trung' : 'Anh';
 
     overlay.classList.remove('hidden');
     overlay.innerHTML = `
@@ -1073,8 +1085,8 @@ export function openBedtimeStoryStudio({
               ? `<button class="lesson-close-btn storybook-back-btn" id="btn-story-shelf" aria-label="Về kệ sách">←</button>`
               : `<button class="lesson-close-btn" id="wl-close" aria-label="Đóng">✕</button>`
           }
-          <div class="wl-topbar-title storybook-topbar-title">📚 Truyện Cổ Tích</div>
-          <div class="wl-coin-pill storybook-count-pill">⭐ ${readCount}/${CLASSIC_STORIES.length}</div>
+          <div class="wl-topbar-title storybook-topbar-title">📚 Truyện Cổ Tích ${isZh ? '🇨🇳' : ''}</div>
+          <div class="wl-coin-pill storybook-count-pill">⭐ ${readCount}/${storyCatalog.length}</div>
         </div>
 
         <div class="wl-scroll storybook-scroll">
@@ -1085,29 +1097,34 @@ export function openBedtimeStoryStudio({
               <img src="/assets/images/hub-story.jpg" alt="Truyện cổ tích" class="storybook-banner-ico" />
               <div class="storybook-banner-text">
                 <h2>Kệ Truyện Cổ Tích của ${escapeHtml(state.kidName)} ✨</h2>
-                <p>10 câu chuyện ngụ ngôn &amp; cổ tích song ngữ Anh–Việt cực dễ thương. Chọn 1 quyển để đọc &amp; nghe ngay nha!</p>
+                <p>10 câu chuyện ngụ ngôn &amp; cổ tích song ngữ ${targetLangLabel}–Việt cực dễ thương. Chọn 1 quyển để đọc &amp; nghe ngay nha!</p>
               </div>
             </div>
 
             <div class="story-shelf-grid">
-              ${CLASSIC_STORIES.map((s) => {
+              ${storyCatalog.map((s) => {
                 const isDone = readSet.has(s.id);
+                const coverSrc = s.cover || s.coverPhoto;
+                const coverBg = s.bg || s.accentBg || '#f5f3ff';
                 return `
                   <button type="button" class="story-book-card ${isDone ? 'is-read' : ''}" data-story-id="${s.id}">
-                    <div class="story-book-cover-wrap" style="background:${s.bg}">
-                      <img src="${s.cover}" alt="${escapeHtml(s.titleVi)}" class="story-book-cover" loading="lazy" />
+                    <div class="story-book-cover-wrap" style="background:${coverBg}">
+                      <img src="${coverSrc}" alt="${escapeHtml(s.titleVi)}" class="story-book-cover" loading="lazy" />
                       <span class="story-book-tag">${escapeHtml(s.tag)}</span>
                       ${isDone ? `<span class="story-book-done">✓ Đã đọc</span>` : ''}
                     </div>
                     <div class="story-book-meta">
                       <strong>${escapeHtml(s.titleVi)}</strong>
-                      <small>${escapeHtml(s.titleEn)}</small>
+                      <small>${escapeHtml(s.titleEn)}${s.titlePinyin ? ` · ${escapeHtml(s.titlePinyin)}` : ''}</small>
                     </div>
                   </button>
                 `;
               }).join('')}
             </div>
 
+            ${
+              !isZh
+                ? `
             <!-- Optional collapsible custom story composer at the very bottom -->
             <div class="story-custom-box">
               <button type="button" class="story-custom-toggle" id="btn-toggle-custom-story">
@@ -1131,7 +1148,9 @@ export function openBedtimeStoryStudio({
               `
                   : ''
               }
-            </div>
+            </div>`
+                : ''
+            }
           `
               : loading
               ? `
@@ -1144,14 +1163,14 @@ export function openBedtimeStoryStudio({
               : (() => {
                   const pg = story.pages[pageIdx];
                   const total = story.pages.length;
-                  const focusPhoto = findFocusPhoto(pg.focusEn);
+                  const focusPhoto = findFocusPhoto(pg);
                   const isLast = pageIdx === total - 1;
                   const storyVocab = buildStoryVocab(story);
                   return `
                     <div class="story-reader-head">
                       <div class="story-reader-titles">
                         <h2>${escapeHtml(story.titleVi || story.titleEn)}</h2>
-                        ${story.titleEn && story.titleVi ? `<small>${escapeHtml(story.titleEn)}</small>` : ''}
+                        ${story.titleEn && story.titleVi ? `<small>${escapeHtml(story.titleEn)}${story.titlePinyin ? ` (${escapeHtml(story.titlePinyin)})` : ''}</small>` : ''}
                       </div>
                       <div class="story-page-dots" role="tablist" aria-label="Chọn trang">
                         ${story.pages
@@ -1174,25 +1193,26 @@ export function openBedtimeStoryStudio({
                         ${
                           pg.focusEn
                             ? `<button type="button" class="story-vocab-pill story-vocab-pill--light" id="btn-story-focus">
-                                 ${SVG_ICONS.speaker} <strong>${escapeHtml(pg.focusEn)}</strong> · ${escapeHtml(pg.focusVi || '')}
+                                 ${SVG_ICONS.speaker} <strong>${escapeHtml(pg.focusEn)}</strong>${pg.focusPinyin ? ` <span class="story-pill-py">${renderTonePinyinHtml(pg.focusPinyin)}</span>` : ''} · ${escapeHtml(pg.focusVi || '')}
                                </button>`
                             : ''
                         }
                       </div>
 
                       <div class="story-text-en story-text-en--light">${escapeHtml(pg.en)}</div>
+                      ${pg.pinyin ? `<div class="story-text-pinyin">${renderTonePinyinHtml(pg.pinyin)}</div>` : ''}
                       <div class="story-text-vi story-text-vi--light">${escapeHtml(pg.vi)}</div>
 
                       <div class="story-audio-bar">
                         <button type="button" class="story-audio-btn story-audio-btn--en ${activeAudioBtn === 'en' ? 'is-playing' : ''}" id="btn-story-en" aria-pressed="${activeAudioBtn === 'en' ? 'true' : 'false'}">
-                          ${SVG_ICONS.speaker}<span>${activeAudioBtn === 'en' ? 'Đang đọc Anh...' : 'Đọc Tiếng Anh'}</span>
+                          ${SVG_ICONS.speaker}<span>${activeAudioBtn === 'en' ? `Đang đọc ${targetLangLabel}...` : `Đọc Tiếng ${targetLangLabel}`}</span>
                         </button>
                         <button type="button" class="story-audio-btn story-audio-btn--vi-light ${activeAudioBtn === 'vi' ? 'is-playing' : ''}" id="btn-story-vi" aria-pressed="${activeAudioBtn === 'vi' ? 'true' : 'false'}">
                           🇻🇳 <span>${activeAudioBtn === 'vi' ? 'Đang đọc Việt...' : 'Đọc Tiếng Việt'}</span>
                         </button>
                       </div>
                       <button type="button" class="story-both-btn ${activeAudioBtn === 'both' ? 'is-playing' : ''}" id="btn-story-both">
-                        ${activeAudioBtn === 'both' ? '⏹️ Đang đọc song ngữ... (Bấm dừng)' : '🎧 Nghe cả Anh → Việt trang này'}
+                        ${activeAudioBtn === 'both' ? '⏹️ Đang đọc song ngữ... (Bấm dừng)' : `🎧 Nghe cả ${targetLangLabel} → Việt trang này`}
                       </button>
 
                       ${
@@ -1387,8 +1407,9 @@ export function openBedtimeStoryStudio({
           state.todayXp += 20;
           state.coins = (state.coins || 0) + 10;
           state.storiesReadCount = (state.storiesReadCount || 0) + 1;
-          if (story.id && !state.readStoryIds.includes(story.id)) {
-            state.readStoryIds.push(story.id);
+          const readArrRef = isZh ? (state.readStoryIdsZh = state.readStoryIdsZh || []) : (state.readStoryIds = state.readStoryIds || []);
+          if (story.id && !readArrRef.includes(story.id)) {
+            readArrRef.push(story.id);
           }
           saveState(state);
           sound.playCelebration();
@@ -1408,9 +1429,12 @@ export function openBedtimeStoryStudio({
 // Feature #4: Sing-Along Karaoke (Default) & Phonics A-Z Studio
 // ============================================================
 export function openPhonicsStudio({ state, saveState, sound, overlay, onClose }) {
+  const isZh = state?.lang === 'zh';
+  const songsList = isZh ? KARAOKE_SONGS_ZH : KARAOKE_SONGS;
+  const deckList = isZh ? PINYIN_DECK : PHONICS_DECK;
   let subTab = 'karaoke'; // 'karaoke' (default) | 'phonics'
   let activeIdx = 0;
-  let activeSongId = KARAOKE_SONGS[0].id;
+  let activeSongId = songsList[0].id;
   let activeCategory = 'all';
   let playingMode = null; // null | 'vocal' | 'bgm'
   let karaokeBanner = '';
@@ -1420,6 +1444,9 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
   let waitTimer = null;
   let wordTimers = [];
   state.sungSongIds = state.sungSongIds || [];
+  state.sungSongIdsZh = state.sungSongIdsZh || [];
+  state.phonicsMastered = state.phonicsMastered || [];
+  state.pinyinMastered = state.pinyinMastered || [];
 
   function clearWordHighlights() {
     for (const t of wordTimers) clearTimeout(t);
@@ -1687,9 +1714,11 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
     state.xp += 15;
     state.todayXp += 15;
     state.coins = (state.coins || 0) + 10;
-    state.sungSongIds = state.sungSongIds || [];
-    if (song.id && !state.sungSongIds.includes(song.id)) {
-      state.sungSongIds.push(song.id);
+    const sungArr = isZh
+      ? (state.sungSongIdsZh = state.sungSongIdsZh || [])
+      : (state.sungSongIds = state.sungSongIds || []);
+    if (song.id && !sungArr.includes(song.id)) {
+      sungArr.push(song.id);
     }
     saveState(state);
     sound.playCelebration();
@@ -1697,27 +1726,27 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
   }
 
   function renderPhonics({ scrollTop = false } = {}) {
-    const item = PHONICS_DECK[activeIdx];
-    const songIdx = Math.max(0, KARAOKE_SONGS.findIndex((s) => s.id === activeSongId));
-    const song = KARAOKE_SONGS[songIdx] || KARAOKE_SONGS[0];
-    const sungIds = state.sungSongIds || [];
-    const masteredLetters = state.phonicsMastered || [];
+    const item = deckList[activeIdx] || deckList[0];
+    const songIdx = Math.max(0, songsList.findIndex((s) => s.id === activeSongId));
+    const song = songsList[songIdx] || songsList[0];
+    const sungIds = isZh ? (state.sungSongIdsZh || []) : (state.sungSongIds || []);
+    const masteredLetters = isZh ? (state.pinyinMastered || []) : (state.phonicsMastered || []);
     const filteredSongs =
       activeCategory === 'all'
-        ? KARAOKE_SONGS
-        : KARAOKE_SONGS.filter((s) => s.category === activeCategory);
+        ? songsList
+        : songsList.filter((s) => s.category === activeCategory);
 
     overlay.classList.remove('hidden');
     overlay.innerHTML = `
       <div class="lesson-shell wonderland-shell wonderland-shell--music">
         <div class="wl-topbar">
           <button class="lesson-close-btn" id="wl-close">✕</button>
-          <div class="wl-topbar-title">🎵 Hát Vui & Phonics</div>
+          <div class="wl-topbar-title">🎵 ${isZh ? 'Hát Vui & Pinyin 🇨🇳' : 'Hát Vui & Phonics'}</div>
           <div class="wl-coin-pill">
             ${
               subTab === 'karaoke'
-                ? `🎤 <strong>${sungIds.length}/${KARAOKE_SONGS.length}</strong>`
-                : `⭐ <strong>${masteredLetters.length}/26</strong>`
+                ? `🎤 <strong>${sungIds.length}/${songsList.length}</strong>`
+                : `⭐ <strong>${masteredLetters.length}/${deckList.length}</strong>`
             }
           </div>
         </div>
@@ -1725,10 +1754,10 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
         <div class="wl-scroll" id="phonics-scroll">
           <div class="wl-subtabs wl-subtabs--music">
             <button class="wl-subtab ${subTab === 'karaoke' ? 'active' : ''}" data-phtab="karaoke">
-              🎤 Hát Karaoke <span class="subtab-count">${KARAOKE_SONGS.length}</span>
+              🎤 Hát Karaoke <span class="subtab-count">${songsList.length}</span>
             </button>
             <button class="wl-subtab ${subTab === 'phonics' ? 'active' : ''}" data-phtab="phonics">
-              🔤 Bảng Phiên Âm A–Z
+              ${isZh ? '🀄 4 Thanh & Pinyin' : '🔤 Bảng Phiên Âm A–Z'}
             </button>
           </div>
 
@@ -1747,7 +1776,7 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
                 </div>
                 <div class="karaoke-stage-meta">
                   <div class="karaoke-meta-pills">
-                    <span class="karaoke-meta-pill">Bài ${songIdx + 1}/${KARAOKE_SONGS.length}</span>
+                    <span class="karaoke-meta-pill">Bài ${songIdx + 1}/${songsList.length}</span>
                     ${song.tag ? `<span class="karaoke-meta-pill">${escapeHtml(song.tag)}</span>` : ''}
                     ${sungIds.includes(song.id) ? `<span class="karaoke-meta-pill is-sung">✓ Đã hát</span>` : ''}
                   </div>
@@ -1766,11 +1795,12 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
                     const tokens = getLineWordTokens(ln);
                     return `
                   <button type="button" class="karaoke-line ${activeLineIdx === i ? 'active' : ''}" data-kline="${i}">
-                    <div class="kl-en">
+                    <div class="kl-en ${isZh ? 'kl-en--zh' : ''}">
                       ${tokens
                         .map((tok, wIdx) => `<span class="kl-word" data-kword="${wIdx}">${escapeHtml(tok.text)}</span>`)
-                        .join(' ')}
+                        .join(isZh ? '' : ' ')}
                     </div>
+                    ${ln.pinyin ? `<div class="kl-pinyin">${escapeHtml(ln.pinyin)}</div>` : ''}
                     <div class="kl-vi">${escapeHtml(ln.vi)}</div>
                     <div class="kl-progress-track" aria-hidden="true"><div class="kl-progress-fill"></div></div>
                   </button>
@@ -1805,7 +1835,7 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
 
             <div class="karaoke-playlist-section">
               <div class="karaoke-playlist-head">
-                <h4>🎶 Danh sách ${KARAOKE_SONGS.length} bài hát cho bé</h4>
+                <h4>🎶 Danh sách ${songsList.length} bài hát ${isZh ? 'Tiếng Trung' : 'cho bé'}</h4>
                 <span>Chạm để đổi bài</span>
               </div>
 
@@ -1813,8 +1843,8 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
                 ${KARAOKE_CATEGORIES.map((cat) => {
                   const count =
                     cat.id === 'all'
-                      ? KARAOKE_SONGS.length
-                      : KARAOKE_SONGS.filter((s) => s.category === cat.id).length;
+                      ? songsList.length
+                      : songsList.filter((s) => s.category === cat.id).length;
                   return `
                     <button type="button" class="karaoke-cat-pill ${activeCategory === cat.id ? 'active' : ''}" data-kcat="${cat.id}">
                       <span>${cat.emoji}</span>
@@ -1858,26 +1888,50 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
             </div>
           `
               : `
+            ${
+              isZh
+                ? `
+              <div class="tones-demo-card">
+                <div class="tones-demo-head">
+                  <strong>🎵 4 Thanh Điệu Tiếng Trung</strong>
+                  <small>Chạm từng thanh để nghe sự khác nhau nha!</small>
+                </div>
+                <div class="tones-demo-grid">
+                  ${FOUR_TONES_DEMO.map(
+                    (t) => `
+                    <button type="button" class="tone-tile" data-tone-speak="${escapeHtml(t.speak)}" style="background:${t.bg}; border-color:${t.color}33">
+                      <span class="tone-num" style="color:${t.color}">Thanh ${t.tone} (${t.mark})</span>
+                      <strong class="tone-syl" style="color:${t.color}">${escapeHtml(t.syl)}</strong>
+                      <span class="tone-hz">${escapeHtml(t.hanzi)}</span>
+                      <small class="tone-vi">${escapeHtml(t.vi)}</small>
+                    </button>
+                  `
+                  ).join('')}
+                </div>
+              </div>
+            `
+                : ''
+            }
             <div class="phonics-progress-head">
               <div>
-                <h4>🌈 Bảng Phiên Âm Phonics A–Z</h4>
-                <small>Chạm từng chữ cái để nghe ghép vần chuẩn giọng bản xứ</small>
+                <h4>${isZh ? '🀄 Bảng Ghép Âm Pinyin cơ bản' : '🌈 Bảng Phiên Âm Phonics A–Z'}</h4>
+                <small>${isZh ? 'Chạm từng âm Pinyin để nghe giọng chuẩn Bắc Kinh' : 'Chạm từng chữ cái để nghe ghép vần chuẩn giọng bản xứ'}</small>
               </div>
               <div class="phonics-step-nav">
-                <button type="button" class="phonics-nav-btn" id="btn-ph-prev" aria-label="Chữ trước">◀</button>
-                <button type="button" class="phonics-nav-btn" id="btn-ph-next" aria-label="Chữ tiếp">▶</button>
+                <button type="button" class="phonics-nav-btn" id="btn-ph-prev" aria-label="Âm trước">◀</button>
+                <button type="button" class="phonics-nav-btn" id="btn-ph-next" aria-label="Âm tiếp">▶</button>
               </div>
             </div>
 
             <div class="phonics-hero-card" style="background:${item.bg}">
               <div class="phonics-hero-top">
                 <div class="phonics-big-letter">
-                  <span>${item.letter}</span><small>${item.letter.toLowerCase()}</small>
+                  <span>${item.letter}</span>${isZh ? '' : `<small>${item.letter.toLowerCase()}</small>`}
                 </div>
                 <div class="phonics-sound-meta">
                   <span class="phonics-ipa-badge">${escapeHtml(item.sound)}</span>
                   <div class="phonics-vi-cue">Đọc âm: <strong>“${escapeHtml(item.viCue)}”</strong></div>
-                  <div class="phonics-word-line"><strong>${escapeHtml(item.word)}</strong> — ${escapeHtml(item.vi)}</div>
+                  <div class="phonics-word-line"><strong>${escapeHtml(item.word)}</strong>${item.pinyin ? ` <span class="ph-zh-py">${renderTonePinyinHtml(item.pinyin)}</span>` : ''} — ${escapeHtml(item.vi)}</div>
                 </div>
                 ${
                   item.photo
@@ -1897,12 +1951,12 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
             </div>
 
             <div class="phonics-az-grid">
-              ${PHONICS_DECK.map((p, idx) => {
+              ${deckList.map((p, idx) => {
                 const learned = masteredLetters.includes(p.letter);
                 return `
                   <button type="button" class="az-tile ${idx === activeIdx ? 'active' : ''} ${learned ? 'learned' : ''}" data-az-idx="${idx}">
                     <strong>${p.letter}</strong>
-                    <small>${p.letter.toLowerCase()}</small>
+                    ${isZh ? '' : `<small>${p.letter.toLowerCase()}</small>`}
                   </button>
                 `;
               }).join('')}
@@ -1937,52 +1991,60 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
     });
 
     if (subTab === 'phonics') {
+      overlay.querySelectorAll('[data-tone-speak]').forEach((b) => {
+        b.addEventListener('click', () => {
+          sound.playTap();
+          sound.speak(b.dataset.toneSpeak, { rate: 0.72, lang: 'zh' });
+        });
+      });
       document.getElementById('btn-ph-prev')?.addEventListener('click', () => {
-        activeIdx = (activeIdx - 1 + PHONICS_DECK.length) % PHONICS_DECK.length;
+        activeIdx = (activeIdx - 1 + deckList.length) % deckList.length;
         sound.playTap();
-        sound.speak(PHONICS_DECK[activeIdx].chant, { rate: 0.76 });
+        sound.speak(deckList[activeIdx].chant, { rate: 0.76, lang: isZh ? 'zh' : 'en' });
         renderPhonics();
       });
       document.getElementById('btn-ph-next')?.addEventListener('click', () => {
-        activeIdx = (activeIdx + 1) % PHONICS_DECK.length;
+        activeIdx = (activeIdx + 1) % deckList.length;
         sound.playTap();
-        sound.speak(PHONICS_DECK[activeIdx].chant, { rate: 0.76 });
+        sound.speak(deckList[activeIdx].chant, { rate: 0.76, lang: isZh ? 'zh' : 'en' });
         renderPhonics();
       });
       document.getElementById('btn-ph-chant')?.addEventListener('click', () => {
-        sound.speak(item.chant, { rate: 0.74 });
+        sound.speak(item.chant, { rate: 0.74, lang: isZh ? 'zh' : 'en' });
       });
       document.getElementById('btn-ph-word')?.addEventListener('click', () => {
-        sound.speak(item.word);
+        sound.speak(item.word, { lang: isZh ? 'zh' : 'en' });
       });
       overlay.querySelectorAll('[data-az-idx]').forEach((b) => {
         b.addEventListener('click', () => {
           activeIdx = Number(b.dataset.azIdx);
-          const picked = PHONICS_DECK[activeIdx];
-          state.phonicsMastered = state.phonicsMastered || [];
-          if (!state.phonicsMastered.includes(picked.letter)) {
-            state.phonicsMastered.push(picked.letter);
+          const picked = deckList[activeIdx];
+          const masterRef = isZh
+            ? (state.pinyinMastered = state.pinyinMastered || [])
+            : (state.phonicsMastered = state.phonicsMastered || []);
+          if (!masterRef.includes(picked.letter)) {
+            masterRef.push(picked.letter);
             state.xp += 3;
             state.todayXp += 3;
             saveState(state);
           }
           sound.playTap();
-          sound.speak(picked.chant, { rate: 0.76 });
+          sound.speak(picked.chant, { rate: 0.76, lang: isZh ? 'zh' : 'en' });
           renderPhonics();
         });
       });
     } else {
       document.getElementById('btn-karaoke-prev')?.addEventListener('click', () => {
         stopKaraoke();
-        const prevIdx = (songIdx - 1 + KARAOKE_SONGS.length) % KARAOKE_SONGS.length;
-        activeSongId = KARAOKE_SONGS[prevIdx].id;
+        const prevIdx = (songIdx - 1 + songsList.length) % songsList.length;
+        activeSongId = songsList[prevIdx].id;
         sound.playTap();
         renderPhonics();
       });
       document.getElementById('btn-karaoke-next')?.addEventListener('click', () => {
         stopKaraoke();
-        const nextIdx = (songIdx + 1) % KARAOKE_SONGS.length;
-        activeSongId = KARAOKE_SONGS[nextIdx].id;
+        const nextIdx = (songIdx + 1) % songsList.length;
+        activeSongId = songsList[nextIdx].id;
         sound.playTap();
         renderPhonics();
       });
@@ -2014,7 +2076,7 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
           });
           playLineMelody(ln.notes, { instrumental: false });
           scheduleWordHighlights(lineIdx, ln, { instrumental: false, myRun });
-          sound.speak(ln.en, { rate: 0.78 });
+          sound.speak(ln.en, { rate: 0.78, lang: isZh ? 'zh' : 'en' });
         });
       });
       document.getElementById('btn-karaoke-play')?.addEventListener('click', () => {

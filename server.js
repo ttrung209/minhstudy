@@ -13,7 +13,7 @@ const {
   generateBedtimeStoryWithGemini,
   buildFallbackBedtimeStory,
 } = require('./lib/aiEngine');
-const { synthesizeEnglish, synthesizeSouthernVi } = require('./lib/cloudTts');
+const { synthesizeEnglish, synthesizeChinese, synthesizeSouthernVi } = require('./lib/cloudTts');
 
 function loadDotEnv() {
   try {
@@ -174,6 +174,35 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  // --- API: Mandarin Chinese Kid & Teacher TTS (GET + POST) ---
+  if ((req.method === 'GET' || req.method === 'POST') && urlPath === '/api/tts-zh') {
+    try {
+      let voice, text, rateWpm;
+      if (req.method === 'GET') {
+        const u = new URL(req.url, 'http://localhost');
+        voice = u.searchParams.get('voice') || 'Xiaoyi';
+        text = u.searchParams.get('text') || '';
+        rateWpm = Number(u.searchParams.get('rateWpm')) || 136;
+      } else {
+        const body = await readJsonBody(req);
+        voice = body.voice;
+        text = body.text;
+        rateWpm = body.rateWpm;
+      }
+      const apiKey = (req.headers['x-gemini-api-key'] || process.env.GEMINI_API_KEY || '').toString().trim();
+      const { buffer, contentType } = await synthesizeChinese({ voice, text, rateWpm, apiKey });
+      res.writeHead(200, {
+        'Content-Type': contentType,
+        'Content-Length': buffer.length,
+        'Cache-Control': 'public, max-age=31536000',
+      });
+      res.end(buffer);
+    } catch (err) {
+      sendJson(res, 503, { error: err.message || 'Chinese TTS unavailable' });
+    }
+    return;
+  }
+
   // --- API: Speaking Practice ---
   if (req.method === 'POST' && urlPath === '/api/chat-practice') {
     try {
@@ -184,6 +213,7 @@ const server = http.createServer(async (req, res) => {
         turnIndex = 0,
         history = [],
         kidName = 'Bé Yêu',
+        lang = 'en',
       } = body;
 
       const apiKey = (req.headers['x-gemini-api-key'] || process.env.GEMINI_API_KEY || '').toString().trim();
@@ -194,6 +224,7 @@ const server = http.createServer(async (req, res) => {
             userText: userText.trim(),
             history,
             kidName,
+            lang,
             apiKey,
           });
           sendJson(res, 200, result);
@@ -206,6 +237,7 @@ const server = http.createServer(async (req, res) => {
         userText: userText.trim(),
         turnIndex,
         kidName,
+        lang,
       });
       sendJson(res, 200, { mode: 'teacher_local', reply });
     } catch (err) {

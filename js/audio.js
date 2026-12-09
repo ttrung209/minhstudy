@@ -89,6 +89,7 @@ class SoundEngine {
     this.voiceRate = 0.88;
     this.voicePersona = 'baby_girl';
     this.viVoiceEnabled = true;
+    this.activeLang = 'en';
     this.geminiApiKey = '';
     this._seqTimer = null;
     this._activeSource = null;
@@ -145,11 +146,12 @@ class SoundEngine {
     }
   }
 
-  setConfig({ sfxEnabled, voiceRate, voicePersona, viVoiceEnabled, geminiApiKey } = {}) {
+  setConfig({ sfxEnabled, voiceRate, voicePersona, viVoiceEnabled, activeLang, geminiApiKey } = {}) {
     if (typeof sfxEnabled === 'boolean') this.sfxEnabled = sfxEnabled;
     if (typeof voiceRate === 'number') this.voiceRate = voiceRate;
     if (typeof voicePersona === 'string') this.voicePersona = voicePersona;
     if (typeof viVoiceEnabled === 'boolean') this.viVoiceEnabled = viVoiceEnabled;
+    if (activeLang === 'en' || activeLang === 'zh') this.activeLang = activeLang;
     if (typeof geminiApiKey === 'string') this.geminiApiKey = geminiApiKey;
   }
 
@@ -168,6 +170,22 @@ class SoundEngine {
       if (hit) return hit;
     }
     return enVoices.find((v) => v.lang === 'en-US') || enVoices[0] || null;
+  }
+
+  _pickChineseVoice(persona) {
+    const voices = this._refreshVoices();
+    const zhVoices = voices.filter((v) => {
+      const lg = (v.lang || '').toLowerCase();
+      return lg.startsWith('zh-cn') || lg.startsWith('zh_cn') || lg === 'zh' || lg.startsWith('cmn');
+    });
+    const preferred = persona.id === 'baby_girl'
+      ? ['Tingting', 'Meijia', 'Google 普通话', 'Xiaoyi', 'Sinji']
+      : ['Tingting', 'Google 普通话', 'Xiaoxiao', 'Meijia'];
+    for (const name of preferred) {
+      const hit = zhVoices.find((v) => v.name.toLowerCase().includes(name.toLowerCase()));
+      if (hit) return hit;
+    }
+    return zhVoices[0] || voices.find((v) => (v.lang || '').toLowerCase().startsWith('zh')) || null;
   }
 
   _pickSouthernViBrowserVoice() {
@@ -227,6 +245,16 @@ class SoundEngine {
       rateWpm: String(persona.enBaseWpm),
     });
     return `/api/tts-en?${qs.toString()}`;
+  }
+
+  _resolveChineseAudioUrl(cleanZh, persona) {
+    const zhVoice = persona.id === 'baby_girl' ? 'Xiaoyi' : 'Xiaoxiao';
+    const qs = new URLSearchParams({
+      voice: zhVoice,
+      text: cleanZh,
+      rateWpm: String(persona.id === 'baby_girl' ? 132 : 140),
+    });
+    return `/api/tts-zh?${qs.toString()}`;
   }
 
   _resolveViAudioUrl(cleanVi, persona) {
@@ -327,19 +355,22 @@ class SoundEngine {
     return true;
   }
 
-  // Background preloader for upcoming lesson words / talk phrases (zero lag when tapped!)
-  async prefetchEnglish(texts = [], personaId = null, { allowCloud = false } = {}) {
+  // Background preloader for upcoming lesson words / talk phrases (English or Chinese)
+  async prefetchEnglish(texts = [], personaId = null, { allowCloud = false, lang = null } = {}) {
     await this._staticIndexLoaded;
     const persona = getVoicePersona(personaId || this.voicePersona);
     const unique = [...new Set(texts.filter(Boolean))].slice(0, 6);
     for (const raw of unique) {
-      const cleanEn = String(raw)
+      const clean = String(raw)
         .replace(/[\p{Emoji_Presentation}\p{Extended_Pictographic}]/gu, ' ')
         .replace(/\s+/g, ' ')
         .trim();
-      if (!cleanEn) continue;
-      const url = this._resolveEnglishAudioUrl(cleanEn, persona);
-      if (url.startsWith('/assets/audio/') || allowCloud) {
+      if (!clean) continue;
+      const isZh = lang === 'zh' || (lang !== 'en' && /[\u4e00-\u9fff]/.test(clean));
+      const url = isZh
+        ? this._resolveChineseAudioUrl(clean, persona)
+        : this._resolveEnglishAudioUrl(clean, persona);
+      if (url.startsWith('/assets/audio/') || allowCloud || isZh) {
         this._loadAudioBuffer(url, { timeoutMs: 5500, silent: true });
       }
     }
@@ -365,10 +396,67 @@ class SoundEngine {
     }
   }
 
-  // Phát giọng Tiếng Anh (ưu tiên Static Ana/Jenny MP3 <15ms -> Cache API -> Edge Neural CDN -> Verified EN fallback)
-  async speak(text, { slow = false, rate = null, personaId = null, lang = 'en', onEnd = null } = {}) {
+  // Phát giọng Tiếng Trung chuẩn Phổ Thông (Edge Neural XiaoyiNeural/XiaoxiaoNeural -> Cache API -> Verified ZH fallback)
+  async speakZh(text, { slow = false, rate = null, personaId = null, onEnd = null } = {}) {
+    const cleanZh = String(text || '')
+      .replace(/[\p{Emoji_Presentation}\p{Extended_Pictographic}]/gu, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!cleanZh) {
+      if (onEnd) onEnd();
+      return;
+    }
+
+    this.stopSpeech();
+    const myToken = this._speechToken;
+    const persona = getVoicePersona(personaId || this.voicePersona);
+    const desiredRate = typeof rate === 'number' ? rate : slow ? 0.62 : this.voiceRate;
+    const isSlow = slow || desiredRate <= 0.68;
+    const finalPlaybackRate = isSlow ? 0.84 : 1.0;
+
+    const url = this._resolveChineseAudioUrl(cleanZh, persona);
+    const audioBuffer = await this._loadAudioBuffer(url, { timeoutMs: 5500 });
+    if (myToken !== this._speechToken) return;
+
+    if (audioBuffer) {
+      this._playDecodedBuffer(audioBuffer, finalPlaybackRate, onEnd);
+      return;
+    }
+
+    // Verified Mandarin Chinese browser fallback
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try {
+        const voice = this._pickChineseVoice(persona);
+        const utter = new SpeechSynthesisUtterance(cleanZh);
+        if (voice) utter.voice = voice;
+        utter.lang = 'zh-CN';
+        utter.rate = Math.max(0.55, Math.min(1.05, Number(desiredRate.toFixed(2))));
+        utter.pitch = persona.id === 'baby_girl' ? 1.18 : 1.0;
+        utter.volume = 1;
+        utter.onstart = () => this._emitSpeaking(true);
+        const finish = () => {
+          this._emitSpeaking(false);
+          if (onEnd) onEnd();
+        };
+        utter.onend = finish;
+        utter.onerror = finish;
+        window.speechSynthesis.speak(utter);
+        return;
+      } catch {}
+    }
+
+    if (onEnd) onEnd();
+  }
+
+  // Phát giọng Tiếng Anh hoặc Tiếng Trung tự động (ưu tiên Static/Edge Neural -> Cache API -> Native fallback)
+  async speak(text, { slow = false, rate = null, personaId = null, lang = null, onEnd = null } = {}) {
     if (lang === 'vi') {
       this.speakVi(text, { personaId, onEnd });
+      return;
+    }
+    const rawStr = String(text || '');
+    if (lang === 'zh' || (lang !== 'en' && /[\u4e00-\u9fff]/.test(rawStr))) {
+      await this.speakZh(rawStr, { slow, rate, personaId, onEnd });
       return;
     }
     const cleanEn = String(text || '')

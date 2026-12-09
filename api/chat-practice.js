@@ -14,6 +14,7 @@ module.exports = async (req, res) => {
       turnIndex = 0,
       history = [],
       kidName = 'Bé Yêu',
+      lang = 'en',
     } = body;
 
     const apiKey = (req.headers['x-gemini-api-key'] || process.env.GEMINI_API_KEY || '').toString().trim();
@@ -25,6 +26,7 @@ module.exports = async (req, res) => {
           userText: userText.trim(),
           history,
           kidName,
+          lang,
           apiKey,
         });
         res.status(200).json(result);
@@ -39,6 +41,7 @@ module.exports = async (req, res) => {
       userText: userText.trim(),
       turnIndex,
       kidName,
+      lang,
     });
     res.status(200).json({ mode: 'teacher_local', reply });
   } catch (err) {

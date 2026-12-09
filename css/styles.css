@@ -8534,3 +8534,211 @@ body {
   background: #f3e8ff;
   color: #6d28d9;
 }
+
+
+/* ============================================================
+   Bilingual Mode: 🇬🇧 Anh ⇄ 🇨🇳 Trung Switcher + 4-Tone Pinyin
+   ============================================================ */
+.lang-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.24);
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  backdrop-filter: blur(8px);
+}
+
+.lang-switcher--onboarding,
+.lang-switcher--mini {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+}
+
+.lang-opt {
+  border: none;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.92);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 900;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.16s ease, color 0.16s ease, transform 0.12s ease;
+}
+
+.lang-switcher--onboarding .lang-opt,
+.lang-switcher--mini .lang-opt {
+  color: #475569;
+  font-size: 11.5px;
+  padding: 4px 9px;
+}
+
+.lang-opt.active {
+  background: #ffffff;
+  color: #15803d;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.15);
+}
+
+.lang-switcher.is-zh .lang-opt.active {
+  color: #dc2626;
+}
+
+.onboarding-lang-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sub-header-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Warm Lucky Crimson-Coral Hero Accent when learning Chinese 🇨🇳 */
+.hero-island--zh {
+  background: linear-gradient(135deg, #e11d48 0%, #f97316 58%, #f59e0b 100%) !important;
+  box-shadow: 0 14px 30px rgba(225, 29, 72, 0.24) !important;
+}
+
+/* 4-Tone Color-Coded Mandarin Pinyin Syllables */
+.py-syl {
+  font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-weight: 700;
+}
+.py-t1 { color: #e11d48; } /* Thanh 1 (ngang cao) */
+.py-t2 { color: #16a34a; } /* Thanh 2 (đi lên) */
+.py-t3 { color: #2563eb; } /* Thanh 3 (xuống rồi lên) */
+.py-t4 { color: #9333ea; } /* Thanh 4 (rơi mạnh) */
+.py-t0 { color: #64748b; } /* Thanh nhẹ */
+
+.vocab-en--zh {
+  font-size: 22px;
+  letter-spacing: 0.03em;
+}
+
+.story-text-pinyin {
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: center;
+  margin: 4px 0 6px;
+}
+
+.story-pill-py {
+  font-size: 12px;
+}
+
+.kidi-pinyin {
+  font-size: 13px;
+  margin-top: 2px;
+  line-height: 1.4;
+}
+
+.sug-pinyin {
+  display: inline;
+  font-size: 10.5px;
+  line-height: 1.2;
+  margin-left: 4px;
+}
+
+.kl-en--zh {
+  font-size: 18px;
+  gap: 2px 1px;
+}
+
+.kl-pinyin {
+  font-size: 11.5px;
+  font-weight: 700;
+  opacity: 0.92;
+  margin-top: 2px;
+  letter-spacing: 0.01em;
+}
+
+.karaoke-line.active .kl-pinyin {
+  color: #0369a1;
+  opacity: 1;
+}
+
+/* Interactive 4 Tones Demo Card inside Chinese Pinyin Studio */
+.tones-demo-card {
+  background: #ffffff;
+  border-radius: 22px;
+  border: 2px solid #ffe4e6;
+  padding: 12px;
+  margin-bottom: 14px;
+  box-shadow: 0 6px 16px rgba(225, 29, 72, 0.07);
+}
+
+.tones-demo-head {
+  margin-bottom: 9px;
+}
+
+.tones-demo-head strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 15.5px;
+  color: var(--ink);
+}
+
+.tones-demo-head small {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.tones-demo-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.tone-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 9px 6px;
+  border-radius: 16px;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: transform 0.14s ease;
+}
+
+.tone-tile:active {
+  transform: scale(0.95);
+}
+
+.tone-num {
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.tone-syl {
+  font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 24px;
+  font-weight: 900;
+  line-height: 1.15;
+  margin-top: 2px;
+}
+
+.tone-hz {
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.tone-vi {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--ink-muted);
+  margin-top: 2px;
+  line-height: 1.25;
+}
+
+.ph-zh-py {
+  font-size: 13px;
+}

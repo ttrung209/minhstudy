@@ -444,7 +444,7 @@ export const TALK_TOPICS = [
   },
 ];
 
-export async function sendTalkTurn({ topicId, userText, turnIndex, history, kidName, apiKey }) {
+export async function sendTalkTurn({ topicId, userText, turnIndex, history, kidName, lang = 'en', apiKey }) {
   const headers = { 'Content-Type': 'application/json' };
   if (apiKey) headers['x-gemini-api-key'] = apiKey;
 
@@ -457,6 +457,7 @@ export async function sendTalkTurn({ topicId, userText, turnIndex, history, kidN
       turnIndex,
       history,
       kidName,
+      lang,
     }),
   });
 
