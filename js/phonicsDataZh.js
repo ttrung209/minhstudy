@@ -4,10 +4,10 @@
 // ============================================================
 
 export const FOUR_TONES_DEMO = [
-  { tone: 1, mark: 'ˉ', syl: 'mā', hanzi: '妈', vi: 'Mẹ (cao đều, ngang bằng)', color: '#E11D48', bg: '#FFE4E6', speak: '妈，妈妈' },
-  { tone: 2, mark: 'ˊ', syl: 'má', hanzi: '麻', vi: 'Cây gai (đi lên như dấu sắc)', color: '#16A34A', bg: '#DCFCE7', speak: '麻，芝麻' },
-  { tone: 3, mark: 'ˇ', syl: 'mǎ', hanzi: '马', vi: 'Con ngựa (xuống rồi vòng lên)', color: '#2563EB', bg: '#DBEAFE', speak: '马，小马' },
-  { tone: 4, mark: 'ˋ', syl: 'mà', hanzi: '骂', vi: 'Mắng (rơi nhanh, dứt khoát)', color: '#9333EA', bg: '#F3E8FF', speak: '大，大象' },
+  { tone: 1, mark: 'ˉ', syl: 'mā', hanzi: '妈', vi: 'Mẹ (cao đều, ngang bằng)', color: '#E11D48', bg: '#FFE4E6', speak: '妈' },
+  { tone: 2, mark: 'ˊ', syl: 'má', hanzi: '麻', vi: 'Cây gai (đi lên như dấu sắc)', color: '#16A34A', bg: '#DCFCE7', speak: '麻' },
+  { tone: 3, mark: 'ˇ', syl: 'mǎ', hanzi: '马', vi: 'Con ngựa (xuống rồi vòng lên)', color: '#2563EB', bg: '#DBEAFE', speak: '马' },
+  { tone: 4, mark: 'ˋ', syl: 'mà', hanzi: '骂', vi: 'Mắng (rơi nhanh, dứt khoát)', color: '#9333EA', bg: '#F3E8FF', speak: '骂' },
 ];
 
 export const PINYIN_DECK = [
