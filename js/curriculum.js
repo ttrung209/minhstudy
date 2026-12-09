@@ -664,42 +664,42 @@ export const WORDS = {
   // --- CHẶNG 14: HÀNH ĐỘNG VUI NHỘN ---
   run: {
     id: 'run', en: 'Run', vi: 'Chạy', phonetic: 'răn', ipa: '/rʌn/',
-    photo: '/assets/words/run.jpg?v=37', emoji: '🏃', bg: '#E8FAD8', tip: 'Chạy bộ ngoài công viên thật khỏe khoắn!',
+    photo: '/assets/words/run.jpg?v=37', animVideo: '/assets/words/video/run.mp4?v=49', animVideoSquare: true, emoji: '🏃', bg: '#E8FAD8', tip: 'Chạy bộ ngoài công viên thật khỏe khoắn!',
     exampleEn: 'Run very fast', exampleVi: 'Chạy thật là nhanh'
   },
   jump: {
     id: 'jump', en: 'Jump', vi: 'Nhảy lên', phonetic: 'chăm-p', ipa: '/dʒʌmp/',
-    photo: '/assets/words/jump.jpg?v=37', emoji: '🤸', bg: '#FFF4CC', tip: 'Bật nhảy cao lên chạm mây nào bé ơi!',
+    photo: '/assets/words/jump.jpg?v=37', animVideo: '/assets/words/video/jump.mp4?v=49', animVideoSquare: true, emoji: '🤸', bg: '#FFF4CC', tip: 'Bật nhảy cao lên chạm mây nào bé ơi!',
     exampleEn: 'I can jump', exampleVi: 'Con có thể nhảy cao'
   },
   swim: {
     id: 'swim', en: 'Swim', vi: 'Bơi lội', phonetic: 'xờ-uym', ipa: '/swɪm/',
-    photo: '/assets/words/swim.jpg?v=37', emoji: '🏊', bg: '#DFF6FF', tip: 'Bơi lội thật mát và tốt cho sức khỏe!',
+    photo: '/assets/words/swim.jpg?v=37', animVideo: '/assets/words/video/swim.mp4?v=49', animVideoSquare: true, emoji: '🏊', bg: '#DFF6FF', tip: 'Bơi lội thật mát và tốt cho sức khỏe!',
     exampleEn: 'Swim in the pool', exampleVi: 'Bơi trong hồ nước mát'
   },
   dance: {
     id: 'dance', en: 'Dance', vi: 'Nhảy múa', phonetic: 'đen-x', ipa: '/dæns/',
-    photo: '/assets/words/dance.jpg?v=37', emoji: '💃', bg: '#FFE4EC', tip: 'Mở nhạc lên cùng nhảy múa nào!',
+    photo: '/assets/words/dance.jpg?v=37', animVideo: '/assets/words/video/dance.mp4?v=49', animVideoSquare: true, emoji: '💃', bg: '#FFE4EC', tip: 'Mở nhạc lên cùng nhảy múa nào!',
     exampleEn: 'Dance with music', exampleVi: 'Nhảy múa theo tiếng nhạc'
   },
   read: {
     id: 'read', en: 'Read', vi: 'Đọc sách', phonetic: 'rít-đ', ipa: '/riːd/',
-    photo: '/assets/words/read.jpg?v=37', emoji: '📖', bg: '#DFFCF3', tip: 'Đọc sách mỗi ngày giúp bé biết thêm bao điều hay!',
+    photo: '/assets/words/read.jpg?v=37', animVideo: '/assets/words/video/read.mp4?v=49', animVideoSquare: true, emoji: '📖', bg: '#DFFCF3', tip: 'Đọc sách mỗi ngày giúp bé biết thêm bao điều hay!',
     exampleEn: 'Read a storybook', exampleVi: 'Đọc quyển truyện tranh'
   },
   draw: {
     id: 'draw', en: 'Draw', vi: 'Vẽ tranh', phonetic: 'đờ-ro', ipa: '/drɔː/',
-    photo: '/assets/words/draw.jpg?v=37', emoji: '🖍️', bg: '#FFF0D6', tip: 'Bé dùng bút sáp vẽ bức tranh thật đẹp nha!',
+    photo: '/assets/words/draw.jpg?v=37', animVideo: '/assets/words/video/draw.mp4?v=49', animVideoSquare: true, emoji: '🖍️', bg: '#FFF0D6', tip: 'Bé dùng bút sáp vẽ bức tranh thật đẹp nha!',
     exampleEn: 'Draw a picture', exampleVi: 'Vẽ một bức tranh đẹp'
   },
   sing: {
     id: 'sing', en: 'Sing', vi: 'Ca hát', phonetic: 'xing', ipa: '/sɪŋ/',
-    photo: '/assets/words/sing.jpg?v=37', emoji: '🎤', bg: '#F2E7FF', tip: 'Hát vang bài ca Tiếng Anh thật vui nè!',
+    photo: '/assets/words/sing.jpg?v=37', animVideo: '/assets/words/video/sing.mp4?v=49', animVideoSquare: true, emoji: '🎤', bg: '#F2E7FF', tip: 'Hát vang bài ca Tiếng Anh thật vui nè!',
     exampleEn: 'I love to sing', exampleVi: 'Con rất thích ca hát'
   },
   sleep: {
     id: 'sleep', en: 'Sleep', vi: 'Đi ngủ', phonetic: 'xờ-líp', ipa: '/sliːp/',
-    photo: '/assets/words/sleep.jpg?v=37', emoji: '😴', bg: '#EDE7FF', tip: 'Ngủ sớm để sáng mai dậy thật khỏe nha!',
+    photo: '/assets/words/sleep.jpg?v=37', animVideo: '/assets/words/video/sleep.mp4?v=49', animVideoSquare: true, emoji: '😴', bg: '#EDE7FF', tip: 'Ngủ sớm để sáng mai dậy thật khỏe nha!',
     exampleEn: 'Sleep tight baby', exampleVi: 'Chúc bé ngủ thật ngon'
   },
 

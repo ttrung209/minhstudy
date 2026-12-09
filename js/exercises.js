@@ -84,8 +84,9 @@ export function renderWordVisual(word, size = 'md') {
 
   if (isHero && word.animVideo) {
     const videoSrc = getInstantVideoSrc(word.animVideo);
+    const squareCls = word.animVideoSquare ? ' word-visual--video-square' : '';
     return `
-      <div class="word-visual word-visual--${size} word-visual--photo word-visual--video live-photo-stage" style="background:${word.bg || '#FFF4CC'}">
+      <div class="word-visual word-visual--${size} word-visual--photo word-visual--video${squareCls} live-photo-stage" style="background:${word.bg || '#FFF4CC'}">
         ${word.letter ? `<span class="letter-badge">${word.letter}</span>` : ''}
         <video
           src="${videoSrc}"

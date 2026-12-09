@@ -8160,6 +8160,26 @@ body {
   border-radius: 20px;
 }
 
+.intro-flashcard .word-visual--xl.word-visual--photo.word-visual--video-square,
+.word-visual--xl.word-visual--photo.word-visual--video-square {
+  width: 214px;
+  height: 214px;
+  aspect-ratio: 1 / 1;
+  border-radius: 26px;
+}
+
+.word-visual--lg.word-visual--photo.word-visual--video-square {
+  width: 168px;
+  height: 168px;
+  aspect-ratio: 1 / 1;
+  border-radius: 22px;
+}
+
+.word-visual--video-square .word-anim-video {
+  object-fit: cover;
+  object-position: center;
+}
+
 /* Vocab grid cards stay completely still & razor sharp at rest */
 .vocab-card .word-visual--photo .word-real-photo {
   animation: none;
