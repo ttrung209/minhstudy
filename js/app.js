@@ -3638,6 +3638,19 @@ function renderLessonComplete() {
   launchConfetti(3000);
   setTimeout(() => sound.speak(isZh() ? '你真棒！太厉害了！' : 'Good job! Amazing!'), 450);
 
+  // Find the very next lesson on the learning path so the kid can keep going in one tap
+  let nextLesson = null;
+  if (!lesson.isAiLesson) {
+    const flat = getAllLessonsForLang(getLang());
+    const curIdx = flat.findIndex((l) => l.id === lesson.id);
+    if (curIdx >= 0 && curIdx < flat.length - 1) nextLesson = flat[curIdx + 1];
+  }
+  const nextIsNewUnit = Boolean(nextLesson && nextLesson.unitId !== flat_unitIdOf(lesson.id));
+  const nextLessonNumber = nextLesson
+    ? (getActiveUnits().find((u) => u.id === nextLesson.unitId)?.lessons.findIndex((l) => l.id === nextLesson.id) ?? 0) + 1
+    : 0;
+  const nextDone = nextLesson ? Boolean(completedLessons[nextLesson.id]) : false;
+
   lessonOverlay.innerHTML = `
     <div class="complete-screen">
       <div class="complete-hero">
@@ -3688,13 +3701,37 @@ function renderLessonComplete() {
         </div>
       </div>
 
-      <button class="btn-3d btn-yellow btn-block" id="btn-complete-cert" style="margin-bottom:10px">
-        🏆 KHOE GIẤY KHEN LÊN ZALO / FACEBOOK
-      </button>
+      ${
+        nextLesson
+          ? `
+        <button type="button" class="next-lesson-card" id="btn-complete-next-card" style="--nl-color:${nextLesson.unitColor || 'var(--green)'}">
+          <span class="nl-icon">${nextLesson.icon || '⭐'}</span>
+          <span class="nl-text">
+            <span class="nl-tag">${nextIsNewUnit ? `🎉 MỞ KHÓA CHẶNG ${nextLesson.unitNumber}!` : `BÀI TIẾP THEO • CHẶNG ${nextLesson.unitNumber}`}</span>
+            <strong class="nl-title">Bài ${nextLessonNumber}: ${escapeHtml(nextLesson.title)}</strong>
+            ${nextDone ? `<span class="nl-sub">✓ Bé đã học rồi — ôn lại nha!</span>` : `<span class="nl-sub">+${nextLesson.xp || 10} XP đang chờ bé nè!</span>`}
+          </span>
+          <span class="nl-play">▶</span>
+        </button>
+      `
+          : ''
+      }
 
-      <button class="btn-3d btn-green btn-lg btn-block" id="btn-complete-home">
-        ${lesson.isAiLesson ? 'VỀ STUDIO ẢNH AI 📸' : 'VỀ LỘ TRÌNH HỌC 🏠'}
-      </button>
+      <div class="complete-actions">
+        ${
+          nextLesson
+            ? `<button class="btn-3d btn-green btn-lg btn-block" id="btn-complete-next">HỌC TIẾP BÀI ${nextLessonNumber} ▶</button>`
+            : ''
+        }
+        <div class="complete-actions-row">
+          <button class="btn-3d ${nextLesson ? 'btn-white' : 'btn-green btn-lg'} btn-block" id="btn-complete-home">
+            ${lesson.isAiLesson ? 'VỀ STUDIO ẢNH AI 📸' : nextLesson ? '🏠 LỘ TRÌNH' : 'VỀ LỘ TRÌNH HỌC 🏠'}
+          </button>
+          <button class="btn-3d btn-yellow btn-block" id="btn-complete-cert">
+            🏆 KHOE GIẤY KHEN
+          </button>
+        </div>
+      </div>
     </div>
   `;
 
@@ -3718,6 +3755,19 @@ function renderLessonComplete() {
     sound.playTap();
     exitLesson();
   });
+
+  const goNext = () => {
+    if (!nextLesson) return;
+    sound.playTap();
+    sound.stopSpeech();
+    startLesson(nextLesson.id);
+  };
+  document.getElementById('btn-complete-next')?.addEventListener('click', goNext);
+  document.getElementById('btn-complete-next-card')?.addEventListener('click', goNext);
+}
+
+function flat_unitIdOf(lessonId) {
+  return getAllLessonsForLang(getLang()).find((l) => l.id === lessonId)?.unitId || null;
 }
 
 // ============================================================
