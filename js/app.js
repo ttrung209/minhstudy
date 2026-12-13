@@ -8,12 +8,11 @@ import {
   STICKERS,
   WORDS,
   UNITS,
-  getAllLessonsFlat,
   getLessonById,
   getUnitWords,
 } from './curriculum.js';
 import { sound, VOICE_PERSONAS, getVoicePersona } from './audio.js';
-import { loadState, saveState, resetState, getLangProgress } from './storage.js';
+import { loadState, saveState, resetState, getLangProgress, awardXp, refreshDay, dueReviewWords, updateReviews } from './storage.js';
 import {
   getWordsForLang,
   getUnitsForLang,
@@ -134,7 +133,7 @@ const talkState = {
 };
 
 // --- AI Photo Studio UI State ---
-const aiDraft = {
+const emptyPhotoDraft = {
   photoDataUrl: '',
   thumbUrl: '',
   base64: '',
@@ -147,6 +146,9 @@ const aiDraft = {
   error: '',
   lastResult: null, // { mode, model, lesson }
 };
+
+let aiDraft = { ...emptyPhotoDraft };
+let photoSelection = 0;
 
 // --- Active Lesson Session ---
 let session = null;
@@ -400,7 +402,14 @@ function launchConfetti(durationMs = 2400) {
 // ============================================================
 // Render Router
 // ============================================================
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || !refreshDay(state)) return;
+  saveState(state);
+  if (state.onboarded && (currentTab === 'learn' || currentTab === 'profile')) render();
+});
+
 function render() {
+  refreshDay(state);
   if (!state.onboarded) {
     bottomNav.classList.add('hidden');
     renderOnboarding();
@@ -537,6 +546,7 @@ function renderOnboarding() {
 // ============================================================
 function renderLearnTab() {
   const avatar = getAvatar(state.avatarId);
+  const reviewIds = dueReviewWords(state, getActiveWords());
   const unlockedIds = getUnlockedLessonIds();
   const nextId = getNextRecommendedLessonId();
   const dailyPct = Math.min(100, Math.round((state.todayXp / state.dailyGoalXp) * 100));
@@ -617,6 +627,12 @@ function renderLearnTab() {
           </button>
         </div>
       </div>
+
+      ${reviewIds.length ? `
+        <button type="button" class="btn-3d btn-yellow btn-block" id="btn-smart-review">
+          🧠 Ôn tập thông minh · ${reviewIds.length} từ
+        </button>
+      ` : ''}
 
       <!-- Mình Study 3.0 Magic Playground Hub (#1 Săn đồ, #2 Thú cưng, #3 Truyện ngủ, #4 Phonics, #5 Giấy khen) -->
       ${(() => {
@@ -815,6 +831,16 @@ function renderLearnTab() {
     render();
   });
 
+  document.getElementById('btn-smart-review')?.addEventListener('click', () => {
+    sound.playTap();
+    startCustomLesson({
+      smartReview: true,
+      title: 'Ôn tập thông minh',
+      wordIds: reviewIds,
+      xp: reviewIds.length * 2,
+    });
+  });
+
   const openPet = () => {
     sound.playTap();
     openPetStudio({ state, saveState, sound, launchConfetti, overlay: lessonOverlay, onClose: render });
@@ -917,6 +943,15 @@ function speakTeacherLine(text, { ultraSlow = false, viPraise = '' } = {}) {
   }
 }
 
+function scheduleTeacherLine(text, delay) {
+  const conversation = talkState.messages;
+  setTimeout(() => {
+    if (currentTab === 'talk' && conversation === talkState.messages && state.settings.talkAutoSpeak !== false) {
+      speakTeacherLine(text);
+    }
+  }, delay);
+}
+
 function initTalkTopic(topicId, { autoSpeak = true } = {}) {
   const topics = isZh() ? TALK_TOPICS_ZH : TALK_TOPICS;
   const topic = topics.find((t) => t.id === topicId) || topics[0];
@@ -933,7 +968,7 @@ function initTalkTopic(topicId, { autoSpeak = true } = {}) {
     },
   ];
   if (autoSpeak && state.settings.talkAutoSpeak !== false) {
-    setTimeout(() => speakTeacherLine(opening.replyEn), 220);
+    scheduleTeacherLine(opening.replyEn, 220);
   }
   sound.prefetchEnglish(
     [opening.replyEn, ...(opening.suggestions || []).map((s) => s.en)],
@@ -1392,6 +1427,7 @@ async function submitKidSpeech(userText) {
   stopTalkMic();
   sound.playCorrect();
 
+  const conversation = talkState.messages;
   const cleanText = userText.trim();
   talkState.messages.push({ role: 'kid', text: cleanText });
   talkState.loading = true;
@@ -1399,8 +1435,7 @@ async function submitKidSpeech(userText) {
   renderTalkTab();
 
   // Award XP & track speaking progress
-  state.xp += 5;
-  state.todayXp += 5;
+  awardXp(state, 5);
   state.talkTurnsCount = (state.talkTurnsCount || 0) + 1;
 
   let unlockedTalkSticker = false;
@@ -1426,6 +1461,7 @@ async function submitKidSpeech(userText) {
       apiKey: state.settings.geminiApiKey || '',
     });
 
+    if (conversation !== talkState.messages) return;
     talkState.turnIndex += 1;
     talkState.loading = false;
     talkState.messages.push({
@@ -1433,6 +1469,7 @@ async function submitKidSpeech(userText) {
       ...data.reply,
     });
 
+    if (currentTab !== 'talk') return;
     renderTalkTab();
 
     if (unlockedTalkSticker) {
@@ -1441,7 +1478,7 @@ async function submitKidSpeech(userText) {
     }
 
     if (state.settings.talkAutoSpeak !== false && data.reply?.replyEn) {
-      setTimeout(() => speakTeacherLine(data.reply.replyEn), 120);
+      scheduleTeacherLine(data.reply.replyEn, 120);
     }
     // Prefetch suggestion replies in background so tapping speaker is 0ms instant!
     if (Array.isArray(data.reply?.suggestions)) {
@@ -1452,9 +1489,10 @@ async function submitKidSpeech(userText) {
       );
     }
   } catch (err) {
+    if (conversation !== talkState.messages) return;
     talkState.loading = false;
     talkState.micHint = `⚠️ ${err.message}`;
-    renderTalkTab();
+    if (currentTab === 'talk') renderTalkTab();
   }
 }
 
@@ -1634,8 +1672,11 @@ function renderAiPhotoTab() {
     const file = e.target.files?.[0];
     if (!file) return;
     aiDraft.error = '';
+    const selection = ++photoSelection;
     try {
       const compressed = await compressImageFile(file);
+      if (selection !== photoSelection) return;
+      aiDraft = { ...aiDraft, loading: false };
       aiDraft.photoDataUrl = compressed.dataUrl;
       aiDraft.thumbUrl = compressed.thumbUrl;
       aiDraft.base64 = compressed.base64;
@@ -1644,10 +1685,11 @@ function renderAiPhotoTab() {
       aiDraft.sampleKey = '';
       aiDraft.lastResult = null;
       sound.playMatch();
-      renderAiPhotoTab();
+      if (currentTab === 'ai_photo') renderAiPhotoTab();
     } catch (err) {
+      if (selection !== photoSelection) return;
       aiDraft.error = err.message || 'Không thể đọc ảnh đã chọn.';
-      renderAiPhotoTab();
+      if (currentTab === 'ai_photo') renderAiPhotoTab();
     }
   });
 
@@ -1657,8 +1699,11 @@ function renderAiPhotoTab() {
       if (!sample) return;
       sound.playTap();
       aiDraft.error = '';
+      const selection = ++photoSelection;
       try {
         const loaded = await loadSamplePhotoAsBase64(sample);
+        if (selection !== photoSelection) return;
+        aiDraft = { ...aiDraft, loading: false };
         aiDraft.photoDataUrl = loaded.dataUrl;
         aiDraft.thumbUrl = loaded.thumbUrl;
         aiDraft.base64 = loaded.base64;
@@ -1667,10 +1712,11 @@ function renderAiPhotoTab() {
         aiDraft.sampleKey = sample.key;
         aiDraft.hint = sample.hint;
         aiDraft.lastResult = null;
-        renderAiPhotoTab();
+        if (currentTab === 'ai_photo') renderAiPhotoTab();
       } catch (err) {
+        if (selection !== photoSelection) return;
         aiDraft.error = 'Không tải được ảnh mẫu.';
-        renderAiPhotoTab();
+        if (currentTab === 'ai_photo') renderAiPhotoTab();
       }
     });
   });
@@ -1767,8 +1813,9 @@ async function handleAnalyzePhotoClick() {
   sound.playTap();
   aiDraft.loading = true;
   aiDraft.error = '';
-  renderAiPhotoTab();
+  if (currentTab === 'ai_photo') renderAiPhotoTab();
 
+  const draft = aiDraft;
   try {
     const result = await requestAiPhotoLesson({
       imageBase64: aiDraft.base64,
@@ -1781,6 +1828,7 @@ async function handleAnalyzePhotoClick() {
       apiKey: state.settings.geminiApiKey || '',
     });
 
+    if (draft !== aiDraft) return;
     // Attach lightweight photo preview to saved lesson
     result.lesson.photoUrl = aiDraft.thumbUrl || aiDraft.photoDataUrl;
 
@@ -1790,6 +1838,7 @@ async function handleAnalyzePhotoClick() {
 
     aiDraft.lastResult = result;
     aiDraft.loading = false;
+    if (currentTab !== 'ai_photo') return;
     sound.playCelebration();
     renderAiPhotoTab();
 
@@ -1798,8 +1847,10 @@ async function handleAnalyzePhotoClick() {
       document.getElementById('ai-result-card')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }, 80);
   } catch (err) {
+    if (draft !== aiDraft) return;
     aiDraft.loading = false;
     aiDraft.error = err.message || 'Có lỗi xảy ra khi phân tích ảnh.';
+    if (currentTab !== 'ai_photo') return;
     sound.playWrong();
     renderAiPhotoTab();
   }
@@ -1895,8 +1946,7 @@ function handleChestClick(unitId) {
   }
 
   openedChests.push(unitId);
-  state.xp += 30;
-  state.todayXp += 30;
+  awardXp(state, 30);
   const sticker = STICKERS.find((s) => s.id === unit.chestStickerId);
   if (sticker && !state.unlockedStickers.includes(sticker.id)) {
     state.unlockedStickers.push(sticker.id);
@@ -2133,8 +2183,10 @@ function renderVocabTab() {
 // ============================================================
 function renderRewardsTab() {
   const unlockedCount = state.unlockedStickers.length;
-  const totalLessons = getAllLessonsFlat().length;
-  const doneCoreLessons = getAllLessonsFlat().filter((l) => state.completedLessons[l.id]).length;
+  const lessons = getAllLessonsForLang(getLang());
+  const { completedLessons } = getActiveProgress();
+  const totalLessons = lessons.length;
+  const doneCoreLessons = lessons.filter((lesson) => completedLessons[lesson.id]).length;
   const dailyPct = Math.min(100, Math.round((state.todayXp / state.dailyGoalXp) * 100));
 
   appRoot.innerHTML = `
@@ -2215,8 +2267,10 @@ function renderRewardsTab() {
 // ============================================================
 function renderProfileTab() {
   const avatar = getAvatar(state.avatarId);
-  const doneCoreLessons = getAllLessonsFlat().filter((l) => state.completedLessons[l.id]).length;
-  const totalLessons = getAllLessonsFlat().length;
+  const lessons = getAllLessonsForLang(getLang());
+  const { completedLessons } = getActiveProgress();
+  const totalLessons = lessons.length;
+  const doneCoreLessons = lessons.filter((lesson) => completedLessons[lesson.id]).length;
   const hasRealAi = Boolean(serverHasGeminiKey || state.settings.geminiApiKey);
   const unlockedCount = state.unlockedStickers.length;
   const dailyPct = Math.min(100, Math.round((state.todayXp / state.dailyGoalXp) * 100));
@@ -2285,7 +2339,7 @@ function renderProfileTab() {
         <button type="button" class="cert-cta-card" id="btn-open-certificate">
           <span class="cert-cta-trophy">🏆</span>
           <div class="cert-cta-info">
-            <strong>Tạo Giấy Khen Bé Giỏi Tiếng Anh</strong>
+            <strong>Tạo Giấy Khen Bé Giỏi Tiếng ${isZh() ? 'Trung' : 'Anh'}</strong>
             <small>Lưu ảnh đẹp & gửi khoe Ông Bà qua Zalo / Facebook</small>
           </div>
           <span class="cert-cta-pill">Tạo ngay</span>
@@ -2496,6 +2550,10 @@ function renderProfileTab() {
     `;
     document.getElementById('confirm-reset').addEventListener('click', () => {
       state = resetState();
+      talkState.messages = [];
+      talkState.loading = false;
+      photoSelection++;
+      aiDraft = { ...emptyPhotoDraft };
       sound.setConfig(state.settings);
       closeModal();
       currentTab = 'learn';
@@ -2690,6 +2748,7 @@ function startCustomLesson(lesson) {
     wordMap,
     exercises,
     index: 0,
+    reviewAnswers: lesson.smartReview ? new Map() : null,
     initialCount: exercises.length,
     totalGraded: 0,
     correctGraded: 0,
@@ -3093,6 +3152,7 @@ function bindExerciseEvents(ex) {
       session.checked = true;
       session.totalGraded++;
       const isCorrect = session.selectedOption === ex.wordId;
+      session.reviewAnswers?.set(ex.wordId, isCorrect);
       const target = getSessionWord(ex.wordId);
 
       lessonOverlay.querySelectorAll('[data-opt-id]').forEach((b) => {
@@ -3111,7 +3171,7 @@ function bindExerciseEvents(ex) {
         });
       } else {
         sound.playWrong();
-        if (!ex._retried) {
+        if (!session.reviewAnswers && !ex._retried) {
           session.exercises.push({ ...ex, _retried: true });
         }
         showFeedbackDrawer({
@@ -3609,22 +3669,27 @@ function renderLessonComplete() {
   const isFirstTime = !prev;
   const earnedXp = isFirstTime ? lesson.xp : Math.round(lesson.xp * 0.5);
 
-  state.xp += earnedXp;
-  state.todayXp += earnedXp;
+  awardXp(state, earnedXp);
   state.coins = (state.coins || 0) + 15;
   if (state.pet) {
     addPetExp(state.pet, 25);
   }
-  completedLessons[lesson.id] = {
-    stars: Math.max(stars, prev?.stars || 0),
-    bestAccuracy: Math.max(accuracy, prev?.bestAccuracy || 0),
-    count: (prev?.count || 0) + 1,
-  };
+  if (lesson.smartReview) {
+    updateReviews(state, lesson.wordIds, session.reviewAnswers);
+  } else {
+    completedLessons[lesson.id] = {
+      stars: Math.max(stars, prev?.stars || 0),
+      bestAccuracy: Math.max(accuracy, prev?.bestAccuracy || 0),
+      count: (prev?.count || 0) + 1,
+    };
 
-  for (const wId of lesson.wordIds) {
-    if (activeDict[wId] && !learnedWordIds.includes(wId)) {
-      learnedWordIds.push(wId);
+    for (const wId of lesson.wordIds) {
+      if (activeDict[wId] && !learnedWordIds.includes(wId)) {
+        learnedWordIds.push(wId);
+      }
     }
+
+    updateReviews(state, lesson.wordIds.filter(id => activeDict[id]));
   }
 
   let newSticker = null;
@@ -3636,11 +3701,14 @@ function renderLessonComplete() {
   saveState(state);
   sound.playCelebration();
   launchConfetti(3000);
-  setTimeout(() => sound.speak(isZh() ? '你真棒！太厉害了！' : 'Good job! Amazing!'), 450);
+  const completedSession = session;
+  setTimeout(() => {
+    if (session === completedSession) sound.speak(isZh() ? '你真棒！太厉害了！' : 'Good job! Amazing!');
+  }, 450);
 
   // Find the very next lesson on the learning path so the kid can keep going in one tap
   let nextLesson = null;
-  if (!lesson.isAiLesson) {
+  if (!lesson.isAiLesson && !lesson.smartReview) {
     const flat = getAllLessonsForLang(getLang());
     const curIdx = flat.findIndex((l) => l.id === lesson.id);
     if (curIdx >= 0 && curIdx < flat.length - 1) nextLesson = flat[curIdx + 1];
@@ -3655,7 +3723,7 @@ function renderLessonComplete() {
     <div class="complete-screen">
       <div class="complete-hero">
         <img src="/assets/images/minh-jump.jpg" alt="Mình Study chúc mừng bé" class="complete-mascot bounce-slow" />
-        <h1 class="complete-title">Hoàn thành bài học! 🎉</h1>
+        <h1 class="complete-title">${lesson.smartReview ? 'Ôn tập xong rồi!' : 'Hoàn thành bài học!'} 🎉</h1>
         <p class="complete-sub">Bé <strong>${escapeHtml(state.kidName)}</strong> siêu giỏi luôn!</p>
         <div class="complete-stars">${'⭐'.repeat(stars)}</div>
       </div>

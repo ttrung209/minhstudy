@@ -155,6 +155,14 @@ function getDistractors(targetId, poolIds, wordMap, count = 3) {
 export function buildLessonExercises(lesson, baseWords = WORDS) {
   const wordMap = { ...baseWords, ...(lesson.customWords || {}) };
   const wordIds = lesson.wordIds.filter((id) => wordMap[id]);
+  if (lesson.smartReview) {
+    const types = ['listen_pic', 'pic_to_word', 'word_to_pic'];
+    return shuffle(wordIds).map((wordId, index) => ({
+      type: types[index % types.length],
+      wordId,
+      optionIds: shuffle([wordId, ...getDistractors(wordId, wordIds, wordMap)]),
+    }));
+  }
   const exercises = [];
 
   if (!lesson.isReview) {

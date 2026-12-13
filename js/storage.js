@@ -22,6 +22,7 @@ const DEFAULT_STATE = {
   unlockedStickers: ['st_hello'],
   openedChests: [], // English [unitId]
   openedChestsZh: [], // Chinese [unitId]
+  reviews: { en: {}, zh: {} },
   aiLessons: [], // Saved AI photo lessons
   talkTurnsCount: 0,
   coins: 60, // Sao thưởng dùng chăm sóc & mua đồ cho Thú Cưng
@@ -85,28 +86,34 @@ export function loadState() {
     if (Array.isArray(merged.learnedWordIds)) {
       merged.learnedWordIds = merged.learnedWordIds.filter((id) => id !== 'hi');
     }
-    // Update streak & reset daily XP if new day
-    const today = todayStr();
-    if (merged.lastActiveDate && merged.lastActiveDate !== today) {
-      const last = new Date(merged.lastActiveDate);
-      const now = new Date(today);
-      const diffDays = Math.round((now - last) / (1000 * 60 * 60 * 24));
-      if (diffDays === 1) {
-        merged.streak = (merged.streak || 1) + 1;
-      } else if (diffDays > 1) {
-        merged.streak = 1;
-      }
-      merged.todayXp = 0;
-    }
+    refreshDay(merged);
     return merged;
   } catch {
     return structuredClone(DEFAULT_STATE);
   }
 }
 
+export function refreshDay(state) {
+  const today = todayStr();
+  if (state.lastActiveDate === today) return false;
+  if (state.lastActiveDate) {
+    const days = (Date.parse(today) - Date.parse(state.lastActiveDate)) / 86400000;
+    state.streak = days === 1 ? (state.streak || 1) + 1 : 1;
+    state.todayXp = 0;
+  }
+  state.lastActiveDate = today;
+  return true;
+}
+
+export function awardXp(state, amount) {
+  refreshDay(state);
+  state.xp += amount;
+  state.todayXp += amount;
+}
+
 export function saveState(state) {
   try {
-    state.lastActiveDate = todayStr();
+    refreshDay(state);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch {
     // Ignore storage quota errors
@@ -152,4 +159,36 @@ export function resetState() {
     localStorage.removeItem(STORAGE_KEY);
   } catch {}
   return structuredClone(DEFAULT_STATE);
+}
+
+const REVIEW_INTERVALS = [1, 3, 7, 14, 30];
+
+function reviewDay() {
+  // Use local calendar dates so daylight saving changes don't shift a review.
+  return Date.parse(todayStr()) / 86400000;
+}
+
+export function dueReviewWords(state, words) {
+  const today = reviewDay();
+  const records = state.reviews[state.lang];
+  const reviewed = Object.values(records).filter(record => record.last === today).length;
+  return getLangProgress(state).learnedWordIds
+    .filter(id => words[id] && (records[id]?.due ?? 0) <= today)
+    .sort((a, b) => (records[a]?.due ?? today) - (records[b]?.due ?? today))
+    .slice(0, Math.max(0, 5 - reviewed));
+}
+
+export function updateReviews(state, wordIds, answers) {
+  const today = reviewDay();
+  const records = state.reviews[state.lang];
+  for (const id of wordIds) {
+    if (!answers) {
+      records[id] ??= { stage: 0, due: today + 1 };
+      continue;
+    }
+    const stage = answers.get(id)
+      ? Math.min((records[id]?.stage ?? 0) + 1, REVIEW_INTERVALS.length - 1)
+      : 0;
+    records[id] = { stage, last: today, due: today + REVIEW_INTERVALS[stage] };
+  }
 }

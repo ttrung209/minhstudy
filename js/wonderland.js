@@ -7,8 +7,9 @@
 // #5 Shareable Zalo / Facebook Achievement Certificate
 // ============================================================
 
-import { WORDS, getAllLessonsFlat } from './curriculum.js';
-import { WORDS_ZH, getWordsForLang, renderTonePinyinHtml } from './curriculumZh.js';
+import { awardXp, getLangProgress } from './storage.js';
+import { WORDS } from './curriculum.js';
+import { getAllLessonsForLang, WORDS_ZH, getWordsForLang, renderTonePinyinHtml } from './curriculumZh.js';
 import { SVG_ICONS } from './icons.js';
 import { compressImageFile } from './aiPhoto.js';
 import { PHONICS_DECK, KARAOKE_SONGS, KARAOKE_CATEGORIES } from './phonicsData.js';
@@ -832,8 +833,7 @@ export function openScavengerHuntStudio({ state, saveState, sound, launchConfett
         loading = false;
         result = data.result;
         if (result?.matched) {
-          state.xp += 25;
-          state.todayXp += 25;
+          awardXp(state, 25);
           state.coins = (state.coins || 0) + 15;
           state.huntFoundIds = state.huntFoundIds || [];
           if (!state.huntFoundIds.includes(word.id)) {
@@ -1403,8 +1403,7 @@ export function openBedtimeStoryStudio({
         stopStoryAudio();
         if (!rewarded) {
           rewarded = true;
-          state.xp += 20;
-          state.todayXp += 20;
+          awardXp(state, 20);
           state.coins = (state.coins || 0) + 10;
           state.storiesReadCount = (state.storiesReadCount || 0) + 1;
           const readArrRef = isZh ? (state.readStoryIdsZh = state.readStoryIdsZh || []) : (state.readStoryIds = state.readStoryIds || []);
@@ -1711,8 +1710,7 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
     playingMode = null;
     karaokeBanner = '';
     activeLineIdx = -1;
-    state.xp += 15;
-    state.todayXp += 15;
+    awardXp(state, 15);
     state.coins = (state.coins || 0) + 10;
     const sungArr = isZh
       ? (state.sungSongIdsZh = state.sungSongIdsZh || [])
@@ -2024,8 +2022,7 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
             : (state.phonicsMastered = state.phonicsMastered || []);
           if (!masterRef.includes(picked.letter)) {
             masterRef.push(picked.letter);
-            state.xp += 3;
-            state.todayXp += 3;
+            awardXp(state, 3);
             saveState(state);
           }
           sound.playTap();
@@ -2103,7 +2100,7 @@ export async function openCertificateModal({ state, avatar, sound, launchConfett
   modalOverlay.innerHTML = `
     <div class="modal-sheet modal-sheet--tall cert-modal-sheet">
       <div class="cert-modal-head">
-        <h3>🏆 Giấy Khen Bé Giỏi Tiếng Anh</h3>
+        <h3>🏆 Giấy Khen Bé Giỏi Tiếng ${state.lang === 'zh' ? 'Trung' : 'Anh'}</h3>
         <button class="icon-close-btn" id="cert-close">✕</button>
       </div>
       <div class="cert-preview-wrap" id="cert-preview-wrap">
@@ -2123,13 +2120,15 @@ export async function openCertificateModal({ state, avatar, sound, launchConfett
 
   document.getElementById('cert-close').addEventListener('click', closeModal);
 
-  const doneCore = getAllLessonsFlat().filter((l) => state.completedLessons[l.id]).length;
+  const { learnedWordIds, completedLessons } = getLangProgress(state);
+  const doneCore = getAllLessonsForLang(state.lang).filter((l) => completedLessons[l.id]).length;
   const dataUrl = await renderCertificateDataUrl({
     kidName: state.kidName || 'Bé Yêu',
     avatarImg: avatar?.img || '/assets/images/minh-laugh.jpg',
     xp: state.xp || 0,
     streak: state.streak || 1,
-    learnedCount: (state.learnedWordIds || []).length,
+    lang: state.lang,
+    learnedCount: learnedWordIds.length,
     completedLessons: doneCore,
     stickersCount: (state.unlockedStickers || []).length,
     petName: state.pet?.name || 'Milo',
@@ -2147,7 +2146,7 @@ export async function openCertificateModal({ state, avatar, sound, launchConfett
 
   shareBtn?.addEventListener('click', async () => {
     sound.playCelebration();
-    const outcome = await shareOrDownloadCertificate(dataUrl, state.kidName);
+    const outcome = await shareOrDownloadCertificate(dataUrl, state.kidName, state.lang);
     if (outcome === 'shared') {
       launchConfetti(1800);
       if (noteEl) noteEl.textContent = '🎉 Đã mở bảng chia sẻ Zalo / Facebook thành công!';

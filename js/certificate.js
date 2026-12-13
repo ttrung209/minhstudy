@@ -1,6 +1,6 @@
 // ============================================================
 // Mình Study Feature #5: Shareable Zalo / Facebook Certificate Generator
-// Renders a crisp 1080x1350 PNG "Giấy Khen Bé Giỏi Tiếng Anh" on HTML5 Canvas
+// Renders a crisp 1080x1350 PNG "Giấy Khen Bé Giỏi" on HTML5 Canvas
 // ============================================================
 
 function loadImageSafe(src) {
@@ -28,14 +28,19 @@ function drawRoundedRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-function getRankTitle(xp, completedCount) {
-  if (completedCount >= 25 || xp >= 800) return '👑 Đại Sứ Tiếng Anh Nhí Mình Study';
-  if (completedCount >= 12 || xp >= 350) return '🌟 Ngôi Sao Tiếng Anh Xuất Sắc';
-  if (completedCount >= 4 || xp >= 100) return '🚀 Nhà Thám Hiểm Tiếng Anh Siêu Giỏi';
-  return '🐣 Bé Yêu Chăm Học Tiếng Anh';
+function languageName(lang) {
+  return lang === 'zh' ? 'Tiếng Trung' : 'Tiếng Anh';
+}
+
+function getRankTitle(xp, completedCount, lang) {
+  if (completedCount >= 25 || xp >= 800) return `👑 Đại Sứ ${languageName(lang)} Nhí Mình Study`;
+  if (completedCount >= 12 || xp >= 350) return `🌟 Ngôi Sao ${languageName(lang)} Xuất Sắc`;
+  if (completedCount >= 4 || xp >= 100) return `🚀 Nhà Thám Hiểm ${languageName(lang)} Siêu Giỏi`;
+  return `🐣 Bé Yêu Chăm Học ${languageName(lang)}`;
 }
 
 export async function renderCertificateDataUrl({
+  lang = 'en',
   kidName = 'Bé Yêu',
   avatarImg = '/assets/images/minh-laugh.jpg',
   xp = 0,
@@ -125,7 +130,7 @@ export async function renderCertificateDataUrl({
 
   ctx.fillStyle = '#64748B';
   ctx.font = '700 24px "Nunito", -apple-system, sans-serif';
-  ctx.fillText('CERTIFICATE OF ENGLISH ACHIEVEMENT', W / 2, 278);
+  ctx.fillText(lang === 'zh' ? 'CERTIFICATE OF CHINESE ACHIEVEMENT' : 'CERTIFICATE OF ENGLISH ACHIEVEMENT', W / 2, 278);
 
   // 5. Golden Medallion with Kid's Real Pixar Avatar
   const avImg = await loadImageSafe(avatarImg || '/assets/images/minh-laugh.jpg');
@@ -173,7 +178,7 @@ export async function renderCertificateDataUrl({
   ctx.fillText(String(kidName || 'Bé Yêu').slice(0, 22), W / 2, 690);
 
   // Rank Pill
-  const rankTitle = getRankTitle(xp, completedLessons);
+  const rankTitle = getRankTitle(xp, completedLessons, lang);
   drawRoundedRect(ctx, W / 2 - 330, 745, 660, 62, 31);
   ctx.fillStyle = '#FEF3C7';
   ctx.fill();
@@ -236,12 +241,12 @@ export async function renderCertificateDataUrl({
 
   ctx.fillStyle = '#0F172A';
   ctx.font = '800 26px "Nunito", -apple-system, sans-serif';
-  ctx.fillText('Học Tiếng Anh mỗi ngày miễn phí tại https://minhstudy.com', W / 2, 1252);
+  ctx.fillText(`Học ${languageName(lang)} mỗi ngày miễn phí tại https://minhstudy.com`, W / 2, 1252);
 
   return canvas.toDataURL('image/png');
 }
 
-export async function shareOrDownloadCertificate(dataUrl, kidName = 'BeYeu') {
+export async function shareOrDownloadCertificate(dataUrl, kidName = 'BeYeu', lang = 'en') {
   const safeName = String(kidName || 'Mình Study')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -254,8 +259,8 @@ export async function shareOrDownloadCertificate(dataUrl, kidName = 'BeYeu') {
     const file = new File([blob], fileName, { type: 'image/png' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       await navigator.share({
-        title: `Giấy Khen Tiếng Anh của ${kidName} — Mình Study`,
-        text: `🎉 Khoe Giấy Khen học Tiếng Anh siêu giỏi của ${kidName} trên Mình Study (https://minhstudy.com)!`,
+        title: `Giấy Khen ${languageName(lang)} của ${kidName} — Mình Study`,
+        text: `🎉 Khoe Giấy Khen học ${languageName(lang)} siêu giỏi của ${kidName} trên Mình Study (https://minhstudy.com)!`,
         files: [file],
       });
       return 'shared';
