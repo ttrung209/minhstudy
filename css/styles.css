@@ -3507,18 +3507,28 @@ body {
 /* ============================================================
    Quick Practice Duo on Home & Speaking Practice (Tập nói) Tab
    ============================================================ */
-.nav-item--talk {
-  color: #0284c7;
+.nav-item--talk { color: #125884; }
+
+.nav-talk-bubble {
+  display: grid;
+  place-items: center;
+  width: 47px;
+  height: 37px;
+  border: 2px solid #b7dffc;
+  border-radius: 20px 20px 20px 7px;
+  background: linear-gradient(150deg, #effaff, #d5ecff);
+  box-shadow: 0 2px 4px #18569024;
 }
-.nav-item--talk .nav-icon {
-  background: #e0f5ff;
+
+.nav-talk-bubble img {
+  width: 29px;
+  height: 29px;
+  border: 1px solid #fff;
+  border-radius: 50%;
+  object-fit: cover;
 }
-.nav-item--talk.active {
-  color: #0369a1;
-}
-.nav-item--talk.active .nav-icon {
-  background: #bae6fd;
-}
+
+.nav-item--talk.active .nav-talk-bubble { border-color: #2786cb; }
 
 .quick-duo-grid {
   display: grid;
@@ -4573,27 +4583,6 @@ body {
   animation: pulseRing 2.2s ease-out infinite;
   pointer-events: none;
 }
-
-.talk-entry {
-  display: grid;
-  grid-template-columns: 50px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 11px;
-  width: 100%;
-  padding: 8px 12px 8px 8px;
-  border: 2px solid #b7dcfc;
-  border-radius: 20px;
-  background: linear-gradient(145deg, #f3fbff, #e4f1ff);
-  color: #124b79;
-  text-align: left;
-  box-shadow: 0 4px 0 #cce4fa;
-  cursor: pointer;
-}
-
-.talk-entry:active { transform: translateY(2px); box-shadow: 0 2px 0 #cce4fa; }
-.talk-entry img { border: 2px solid #fff; border-radius: 14px; object-fit: cover; }
-.talk-entry strong { font: 850 16px/1.25 var(--font-display); }
-.talk-entry span { font: 800 26px/1 var(--font-body); }
 
 /* ============================================================
    Storybook 3D Unit Portal Cards & Curved Adventure Trail

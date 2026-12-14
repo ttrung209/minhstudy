@@ -205,7 +205,7 @@ function spawnSparkles(x, y) {
 }
 
 document.getElementById('app-shell')?.addEventListener('click', (e) => {
-  if (e.target.closest('.lesson-node, .hero-mascot-btn, .talk-entry, .sticker-tile, .vocab-card, .btn-3d, .chest-node')) {
+  if (e.target.closest('.lesson-node, .hero-mascot-btn, .sticker-tile, .vocab-card, .btn-3d, .chest-node')) {
     spawnSparkles(e.clientX, e.clientY);
   }
 });
@@ -717,12 +717,6 @@ function renderLearnTab() {
 
       </div>
 
-      <button type="button" class="talk-entry" id="btn-home-talk">
-        <img src="/assets/images/minh-curious.jpg" alt="" width="50" height="50" />
-        <strong>${isZh() ? 'Tập nói Tiếng Trung' : 'Nói cùng Mình Study'}</strong>
-        <span aria-hidden="true">›</span>
-      </button>
-
       ${installBanner()}
       ${renderDailyMissions()}
       <div class="studio-links">
@@ -954,7 +948,11 @@ function renderLearnTab() {
         startLesson(nextId);
         return;
       }
-      const targets = { lesson: 'btn-smart-review', talk: 'btn-home-talk', story: 'btn-open-story' };
+      if (mission === 'talk') {
+        bottomNav.querySelector('[data-tab="talk"]').click();
+        return;
+      }
+      const targets = { lesson: 'btn-smart-review', story: 'btn-open-story' };
       document.getElementById(targets[mission]).click();
     });
   });
@@ -1004,12 +1002,6 @@ function renderLearnTab() {
     event.currentTarget.closest('.install-card').remove();
   });
   document.getElementById('btn-home-install')?.addEventListener('click', triggerPwaInstall);
-
-  document.getElementById('btn-home-talk')?.addEventListener('click', () => {
-    sound.playTap();
-    currentTab = 'talk';
-    render();
-  });
 
   document.getElementById('btn-home-ai-photo')?.addEventListener('click', () => {
     sound.playTap();
