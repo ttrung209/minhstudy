@@ -593,7 +593,7 @@ let lastStudyAction = 0;
 function trackStudyAction(event) {
   const studying = state.onboarded && !document.hidden &&
     (session || !lessonOverlay.classList.contains('hidden') || ['talk', 'vocab'].includes(currentTab));
-  if (!studying || lessonOverlay.querySelector('.xp-chart')) {
+  if (!studying || lessonOverlay.querySelector('.parent-report')) {
     lastStudyAction = 0;
     return;
   }
@@ -610,7 +610,7 @@ function openStudio(name) {
     progress: 'Sổ từ & lỗi sai',
     parents: 'Góc phụ huynh',
     dialogue: 'Hội thoại',
-    tracing: isZh() ? 'Tập viết chữ Hán' : 'Tô chữ ABC',
+    tracing: 'Tập viết chữ Hán',
     tones: 'Pinyin & 4 thanh',
   };
   sound.stopSpeech();
@@ -750,7 +750,7 @@ function renderLearnTab() {
       <div class="studio-links">
         <button data-studio="progress">📘 Sổ từ & lỗi sai</button>
         <button data-studio="dialogue">💬 Hội thoại</button>
-        <button data-studio="tracing">✍️ ${isZh() ? 'Tập viết chữ Hán' : 'Tô chữ ABC'}</button>
+        ${isZh() ? '<button data-studio="tracing">✍️ Tập viết chữ Hán</button>' : ''}
         ${isZh() ? '<button data-studio="tones">🎵 Pinyin & 4 thanh</button>' : ''}
         <button data-studio="parents">📊 Góc phụ huynh</button>
       </div>
