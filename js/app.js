@@ -1166,6 +1166,7 @@ function renderTalkTab() {
             id="btn-talk-voice-picker"
             style="background:${voicePersona.bg}; color:${voicePersona.color}"
             title="Chọn giọng đọc"
+            aria-label="Chọn giọng đọc"
           >
             <span>${voicePersona.emoji}</span>
             <span>${escapeHtml(voicePersona.shortName)} ▾</span>
@@ -1261,10 +1262,6 @@ function renderTalkTab() {
       `
           : ''
       }
-    </div>
-
-    <!-- Bottom Speaking Practice Dock -->
-    <div class="talk-dock">
       ${
         suggestions.length > 0 && !talkState.loading
           ? `
@@ -1295,6 +1292,9 @@ function renderTalkTab() {
         <button type="button" class="repeat-line" id="repeat-line">
           ${talkState.repeatTarget ? 'Dừng luyện nhắc lại' : '🎧 Luyện nhắc lại câu mẫu đầu tiên'}
         </button>` : ''}
+    </div>
+
+    <div class="talk-dock">
       <div class="talk-mic-hint ${talkState.micHint ? '' : 'hidden'}" id="talk-mic-hint">${escapeHtml(talkState.micHint)}</div>
 
       <div class="talk-mic-stage">
@@ -1317,10 +1317,17 @@ function renderTalkTab() {
   `;
 
   bindLangSwitchers(appRoot);
-  // Scroll chat to newest message
-  const scroller = document.getElementById('talk-chat-scroll');
-  if (scroller) {
-    scroller.scrollTop = scroller.scrollHeight;
+  const scroller = appRoot.querySelector('.talk-chat-scroll');
+  const latestMessage = [...scroller.querySelectorAll('.chat-row')].at(-1);
+  if (latestMessage) {
+    scroller.scrollTop = latestMessage.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 12;
+  }
+  const strip = appRoot.querySelector('.talk-topics-strip');
+  const activeTopic = strip.querySelector('.active');
+  if (activeTopic) {
+    const stripBounds = strip.getBoundingClientRect();
+    const activeBounds = activeTopic.getBoundingClientRect();
+    strip.scrollLeft = Math.max(0, activeBounds.right - stripBounds.right);
   }
 
   // Bind Speed Presets

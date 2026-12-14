@@ -3627,6 +3627,7 @@ body {
 
 .talk-header-top {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
@@ -3634,6 +3635,7 @@ body {
 
 .talk-teacher-id {
   display: flex;
+  flex: 1 0 max-content;
   align-items: center;
   gap: 10px;
 }
@@ -3764,7 +3766,9 @@ body {
 .talk-chat-scroll {
   flex: 1;
   min-height: 0;
+  overflow-x: hidden;
   overflow-y: auto;
+  overflow-wrap: anywhere;
   -webkit-overflow-scrolling: touch;
   padding: 12px 14px;
   display: flex;
@@ -3772,6 +3776,8 @@ body {
   gap: 12px;
   background: var(--bg-cream);
 }
+
+.talk-chat-scroll > * { flex: none; }
 
 .chat-row {
   display: flex;
@@ -3924,8 +3930,6 @@ body {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  max-height: 152px;
-  overflow-y: auto;
 }
 
 .talk-sug-item {
@@ -4051,9 +4055,10 @@ body {
    ============================================================ */
 .talk-header-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  flex-shrink: 0;
+  max-width: 100%;
 }
 
 .voice-persona-pill {
@@ -4890,7 +4895,11 @@ body {
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   border-top: 1.5px solid rgba(255, 255, 255, 0.95);
-  padding: 10px 14px calc(var(--nav-height) + var(--safe-bottom) + 18px);
+  padding: 8px 14px calc(var(--nav-height) + var(--safe-bottom) + 14px);
+}
+.talk-mic-hint {
+  max-height: 3.5em;
+  overflow: auto;
 }
 
 .talk-sug-send {
@@ -7945,17 +7954,18 @@ body {
 /* Centered Big Circular 3D Hold-to-Talk Microphone Orb */
 .talk-mic-stage {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  padding: 6px 0 2px;
+  gap: 16px;
+  padding: 3px 0 2px;
 }
 
 .talk-mic-orb {
   position: relative;
-  width: 84px;
-  height: 84px;
+  flex: 0 0 56px;
+  width: 56px;
+  height: 56px;
   border-radius: 50%;
   border: 4px solid #ffffff;
   background: linear-gradient(160deg, #38bdf8 0%, #0284c7 100%);
@@ -7976,8 +7986,8 @@ body {
 }
 
 .talk-mic-orb .hold-mic-ico .ui-svg {
-  width: 36px;
-  height: 36px;
+  width: 27px;
+  height: 27px;
   position: relative;
   z-index: 2;
   filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.18));
@@ -8018,6 +8028,7 @@ body {
 }
 
 .talk-mic-caption {
+  max-width: 16ch;
   font-family: var(--font-display);
   font-size: 13px;
   font-weight: 800;
@@ -9211,3 +9222,18 @@ body {
 }
 
 .game-list button:disabled { opacity: .75; cursor: default; }
+
+@media (max-height: 500px) {
+  .talk-header { padding: calc(4px + var(--safe-top)) 12px 4px; }
+  .talk-header-top { gap: 4px; }
+  .talk-teacher-id { gap: 6px; }
+  .talk-live-orb, .talk-live-orb .talk-teacher-avatar { width: 32px; height: 32px; border-radius: 11px; }
+  .talk-title { font-size: 14px; }
+  .talk-header-actions .voice-persona-pill span:last-child { display: none; }
+  .talk-controls-row { margin-top: 3px; }
+  .talk-topics-strip { padding: 3px 0 1px; }
+  .talk-topic-chip { padding: 4px 9px; }
+  .talk-dock { padding-top: 4px; gap: 3px; }
+  .talk-mic-orb { flex-basis: 48px; width: 48px; height: 48px; }
+  .talk-mic-hint { max-height: 2.5em; }
+}
