@@ -356,7 +356,7 @@ class SoundEngine {
   }
 
   karaokeVoice(songId, lineIndex) {
-    const url = `/assets/audio/karaoke/${songId}/${lineIndex + 1}.mp3?v=59`;
+    const url = `/assets/audio/karaoke/${songId}/${lineIndex + 1}.mp3?v=60`;
     return this._loadAudioBuffer(url, { timeoutMs: 7000, silent: true });
   }
 
