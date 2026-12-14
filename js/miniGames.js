@@ -3,12 +3,13 @@ import { awardXp, saveState, recordAnswer } from './storage.js';
 
 export const games = {
   pop: { title: 'Bé đập bóng bay', icon: '/assets/words/balloon.jpg', hint: 'Nghe rồi chạm bóng có hình đúng' },
-  find: { title: 'Tìm đồ vật', icon: '/assets/images/hub-hunt.jpg', hint: 'Tìm các món trong phòng đồ chơi' },
+  find: { title: 'Tìm đồ vật', icon: '/assets/images/hub-hunt.jpg', hint: 'Tìm món đồ đang được tô sáng trong danh sách' },
   shop: { title: 'Bé đi siêu thị', icon: '/assets/images/unit-food.jpg', hint: 'Mua các món trong danh sách' },
 };
 
 const toys = ['ball', 'teddy', 'drum', 'robot', 'doll', 'car', 'kite', 'book', 'hat', 'bag', 'umbrella', 'train'];
 const totalRounds = 21;
+const findBackdrops = ['toys', 'home', 'school', 'vehicles', 'animals', 'ocean'];
 const foods = ['apple', 'banana', 'grape', 'milk', 'bread', 'egg', 'carrot', 'cheese', 'cake', 'corn'];
 
 export function openGame(mode, overlay, state, words, sound, onClose) {
@@ -67,6 +68,8 @@ export function openGame(mode, overlay, state, words, sound, onClose) {
     }
     const target = remaining[0];
     const popping = mode === 'pop';
+    const finding = mode === 'find';
+    const backdrop = findBackdrops[(round - 1) % findBackdrops.length];
     const options = popping
       ? shuffle([target, ...shuffle(board.filter(id => id !== target)).slice(0, 3 + difficulty)])
       : board;
@@ -75,16 +78,17 @@ export function openGame(mode, overlay, state, words, sound, onClose) {
       <p class="game-round-number">Vòng ${round}/${totalRounds}</p>
       <div class="game-list">
         ${(popping ? [target] : targets).map(id => `
-          <button data-hear="${id}" ${mode === 'find' && id === target ? 'aria-current="true"' : ''}>${found.has(id) ? '✓' : '🔊'} ${words[id].en}</button>
+          <button data-hear="${id}" ${finding && id === target ? 'aria-current="true"' : ''}>${found.has(id) ? '✓' : '🔊'} ${words[id].en}</button>
         `).join('')}
       </div>
-      <div class="game-board game-${mode}${popping && options.length > 4 ? ' game-pop--dense' : ''}">
+      <div class="game-board game-${mode}${popping && options.length > 4 ? ' game-pop--dense' : ''}"
+        ${finding ? `style="--find-backdrop: url('/assets/images/unit-${backdrop}.jpg')"` : ''}>
         ${options.map(id => `
           <button data-pick="${id}" aria-label="${words[id].vi}" ${found.has(id) ? 'disabled' : ''}>
             ${found.has(id) ? '✓' : picture(id)}
           </button>`).join('')}
       </div>
-      <p role="status">${mode === 'shop' ? 'Giỏ hàng (' + found.size + '/' + targets.length + ') ' + [...found].map(picture).join(' ') : ''}</p>`;
+      <p role="status"${finding ? ' class="game-find-feedback"' : ''}>${mode === 'shop' ? 'Giỏ hàng (' + found.size + '/' + targets.length + ') ' + [...found].map(picture).join(' ') : ''}</p>`;
     area.querySelectorAll('[data-hear]').forEach(button => {
       button.onclick = () => sound.speak(words[button.dataset.hear].en);
     });
@@ -95,9 +99,16 @@ export function openGame(mode, overlay, state, words, sound, onClose) {
         recordAnswer(state, correct ? id : target, 'game', correct);
         if (!correct) {
           sound.playWrong();
-          area.querySelector('[role=status]').textContent = mode === 'shop'
-            ? 'Đây là ' + words[id].en + '. Bé xem lại danh sách nhé!'
-            : 'Đây là ' + words[id].en + '. Bé tìm ' + words[target].en + ' nhé!';
+          const feedback = area.querySelector('[role=status]');
+          if (finding) {
+            const wrongWord = document.createElement('mark');
+            wrongWord.textContent = words[id].en;
+            feedback.replaceChildren('Đây là ', wrongWord, '. Bé tìm ' + words[target].en + ' nhé!');
+          } else {
+            feedback.textContent = mode === 'shop'
+              ? 'Đây là ' + words[id].en + '. Bé xem lại danh sách nhé!'
+              : 'Đây là ' + words[id].en + '. Bé tìm ' + words[target].en + ' nhé!';
+          }
           return;
         }
         sound.stopSpeech();

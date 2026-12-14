@@ -8969,7 +8969,7 @@ body {
 }
 .game-find {
   grid-template-columns: repeat(4,minmax(0,1fr));
-  background: linear-gradient(#ffffff30,#35895344), url('/assets/images/unit-toys.jpg') center/cover;
+  background: linear-gradient(#ffffff46, #243e7033), var(--find-backdrop) center/cover;
 }
 .game-find button:nth-child(3n) { transform: translateY(12px) rotate(10deg); }
 .game-find button:nth-child(even) { transform: translateY(-9px) rotate(-12deg); }
@@ -9186,3 +9186,26 @@ body {
 .game-round-number { color: #476181; font-size: 14px; font-weight: 750; }
 .game-pop--dense { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 8px; }
 .game-pop--dense button { width: min(100%, 112px); }
+
+.game-find-feedback:empty { display: none; }
+.game-find-feedback {
+  position: sticky;
+  bottom: 8px;
+  z-index: 1;
+  margin: 8px auto 12px;
+  padding: 10px 12px;
+  border: 1px solid #f9c6d2;
+  border-radius: 14px;
+  background: #fff8fa;
+  color: #442b43;
+  font-size: 15px;
+  line-height: 1.55;
+  box-shadow: 0 3px 10px #40250020;
+}
+.game-find-feedback mark {
+  padding: 2px 5px;
+  border-radius: 5px;
+  background: #ffd7df;
+  color: #881337;
+  font-weight: 850;
+}
