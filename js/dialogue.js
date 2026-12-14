@@ -32,6 +32,76 @@ const scenes = [
         [['The book about cats.', '关于猫的书。', 'Sách về mèo.', 'Guānyú māo de shū.'], ['The book about dogs.', '关于狗的书。', 'Sách về chó.', 'Guānyú gǒu de shū.']]],
     ],
   },
+  {
+    title: 'Chào bạn mới', art: 'unit-greetings',
+    question: ['Hello! What is your name?', '你好！你叫什么名字？', 'Xin chào! Con tên gì?', 'Nǐ hǎo! Nǐ jiào shénme míngzi?'],
+    choices: [
+      [['My name is An.', '我叫安。', 'Con tên An.', 'Wǒ jiào Ān.'], ['How are you, An?', '安，你好吗？', 'An có khỏe không?', 'Ān, nǐ hǎo ma?'],
+        [['I am fine.', '我很好。', 'Con khỏe.', 'Wǒ hěn hǎo.'], ['I am happy.', '我很开心。', 'Con rất vui.', 'Wǒ hěn kāixīn.']]],
+      [['My name is Mai.', '我叫梅。', 'Con tên Mai.', 'Wǒ jiào Méi.'], ['Nice to meet you! Shall we play?', '很高兴认识你！我们一起玩吗？', 'Rất vui được gặp con! Mình chơi cùng nhau nhé?', 'Hěn gāoxìng rènshi nǐ! Wǒmen yìqǐ wán ma?'],
+        [['Yes, let us play!', '好，一起玩吧！', 'Vâng, chơi cùng nhau nhé!', 'Hǎo, yìqǐ wán ba!'], ['Let us play later.', '我们等一会儿再玩吧。', 'Lát nữa mình chơi nhé.', 'Wǒmen děng yíhuìr zài wán ba.']]],
+    ],
+  },
+  {
+    title: 'Chơi ở công viên', art: 'unit-toys',
+    question: ['What shall we play?', '我们玩什么？', 'Mình chơi gì nào?', 'Wǒmen wán shénme?'],
+    choices: [
+      [['Let us play with a ball.', '我们玩球吧。', 'Mình chơi bóng nhé.', 'Wǒmen wán qiú ba.'], ['Where is the ball?', '球在哪里？', 'Quả bóng ở đâu?', 'Qiú zài nǎlǐ?'],
+        [['Next to the tree.', '在树旁边。', 'Bên cạnh cái cây.', 'Zài shù pángbiān.'], ['In the bag.', '在包里。', 'Trong túi.', 'Zài bāo lǐ.']]],
+      [['Let us fly a kite.', '我们放风筝吧。', 'Mình thả diều nhé.', 'Wǒmen fàng fēngzheng ba.'], ['What color is your kite?', '你的风筝是什么颜色的？', 'Diều của con màu gì?', 'Nǐ de fēngzheng shì shénme yánsè de?'],
+        [['It is red.', '是红色的。', 'Màu đỏ.', 'Shì hóngsè de.'], ['It is blue.', '是蓝色的。', 'Màu xanh dương.', 'Shì lánsè de.']]],
+    ],
+  },
+  {
+    title: 'Chọn áo đi chơi', art: 'unit-clothes',
+    question: ['What will you wear today?', '你今天穿什么？', 'Hôm nay con mặc gì?', 'Nǐ jīntiān chuān shénme?'],
+    choices: [
+      [['A T-shirt.', '我穿T恤。', 'Con mặc áo thun.', 'Wǒ chuān T-xù.'], ['Which T-shirt do you like?', '你喜欢哪件T恤？', 'Con thích áo thun nào?', 'Nǐ xǐhuan nǎ jiàn T-xù?'],
+        [['The white one.', '白色的。', 'Áo màu trắng.', 'Báisè de.'], ['The green one.', '绿色的。', 'Áo màu xanh lá.', 'Lǜsè de.']]],
+      [['A coat.', '我穿外套。', 'Con mặc áo khoác.', 'Wǒ chuān wàitào.'], ['Is it cold outside?', '外面冷吗？', 'Bên ngoài lạnh không?', 'Wàimiàn lěng ma?'],
+        [['Yes, it is cold.', '外面很冷。', 'Bên ngoài lạnh lắm.', 'Wàimiàn hěn lěng.'], ['It is a little cold.', '有一点儿冷。', 'Hơi lạnh một chút.', 'Yǒu yìdiǎnr lěng.']]],
+    ],
+  },
+  {
+    title: 'Gọi món ăn sáng', art: 'unit-food',
+    question: ['What would you like to eat?', '你想吃什么？', 'Con muốn ăn gì?', 'Nǐ xiǎng chī shénme?'],
+    choices: [
+      [['I want bread.', '我想吃面包。', 'Con muốn ăn bánh mì.', 'Wǒ xiǎng chī miànbāo.'], ['What would you like to drink?', '你想喝什么？', 'Con muốn uống gì?', 'Nǐ xiǎng hē shénme?'],
+        [['Milk, please.', '我想喝牛奶。', 'Con muốn uống sữa.', 'Wǒ xiǎng hē niúnǎi.'], ['Water, please.', '我想喝水。', 'Con muốn uống nước.', 'Wǒ xiǎng hē shuǐ.']]],
+      [['I want eggs.', '我想吃鸡蛋。', 'Con muốn ăn trứng.', 'Wǒ xiǎng chī jīdàn.'], ['How many eggs?', '你要几个鸡蛋？', 'Con muốn mấy quả trứng?', 'Nǐ yào jǐ ge jīdàn?'],
+        [['One egg, please.', '一个，谢谢。', 'Một quả ạ, cảm ơn.', 'Yí ge, xièxie.'], ['Two eggs, please.', '两个，谢谢。', 'Hai quả ạ, cảm ơn.', 'Liǎng ge, xièxie.']]],
+    ],
+  },
+  {
+    title: 'Đi bằng xe gì?', art: 'unit-vehicles',
+    question: ['How do you go to school?', '你怎么去学校？', 'Con đến trường bằng cách nào?', 'Nǐ zěnme qù xuéxiào?'],
+    choices: [
+      [['I take the bus.', '我坐公交车。', 'Con đi xe buýt.', 'Wǒ zuò gōngjiāochē.'], ['Who goes with you?', '谁和你一起去？', 'Ai đi cùng con?', 'Shéi hé nǐ yìqǐ qù?'],
+        [['I go with Mom.', '我和妈妈一起去。', 'Con đi cùng mẹ.', 'Wǒ hé māma yìqǐ qù.'], ['I go with Dad.', '我和爸爸一起去。', 'Con đi cùng bố.', 'Wǒ hé bàba yìqǐ qù.']]],
+      [['I walk to school.', '我走路去学校。', 'Con đi bộ đến trường.', 'Wǒ zǒulù qù xuéxiào.'], ['Is school far away?', '学校远吗？', 'Trường có xa không?', 'Xuéxiào yuǎn ma?'],
+        [['It is very close.', '学校很近。', 'Trường rất gần.', 'Xuéxiào hěn jìn.'], ['It is a little far.', '有一点儿远。', 'Hơi xa một chút.', 'Yǒu yìdiǎnr yuǎn.']]],
+    ],
+  },
+  {
+    title: 'Trời hôm nay thế nào?', art: 'unit-weather',
+    question: ['How is the weather today?', '今天天气怎么样？', 'Thời tiết hôm nay thế nào?', 'Jīntiān tiānqì zěnmeyàng?'],
+    choices: [
+      [['It is raining.', '下雨了。', 'Trời mưa rồi.', 'Xiàyǔ le.'], ['What will you take?', '你要带什么？', 'Con sẽ mang theo gì?', 'Nǐ yào dài shénme?'],
+        [['I will take an umbrella.', '我要带雨伞。', 'Con sẽ mang ô.', 'Wǒ yào dài yǔsǎn.'], ['I will take a raincoat.', '我要带雨衣。', 'Con sẽ mang áo mưa.', 'Wǒ yào dài yǔyī.']]],
+      [['It is sunny.', '今天是晴天。', 'Hôm nay trời nắng.', 'Jīntiān shì qíngtiān.'], ['Where shall we go?', '我们去哪里？', 'Mình đi đâu nào?', 'Wǒmen qù nǎlǐ?'],
+        [['Let us go to the park.', '我们去公园吧。', 'Mình đi công viên nhé.', 'Wǒmen qù gōngyuán ba.'], ['Let us go to the beach.', '我们去海边吧。', 'Mình đi biển nhé.', 'Wǒmen qù hǎibiān ba.']]],
+    ],
+  },
+  {
+    title: 'Ở nhà cùng gia đình', art: 'unit-family',
+    question: ['Who are you playing with?', '你在和谁玩儿？', 'Con đang chơi với ai?', 'Nǐ zài hé shéi wánr?'],
+    choices: [
+      [['I am playing with my older sister.', '我在和姐姐玩儿。', 'Con đang chơi với chị.', 'Wǒ zài hé jiějie wánr.'], ['What are you doing together?', '你们在做什么？', 'Hai chị em đang làm gì?', 'Nǐmen zài zuò shénme?'],
+        [['We are singing.', '我们在唱歌。', 'Hai chị em đang hát.', 'Wǒmen zài chànggē.'], ['We are drawing.', '我们在画画。', 'Hai chị em đang vẽ.', 'Wǒmen zài huà huà.']]],
+      [['I am playing with Grandpa.', '我在和爷爷玩儿。', 'Con đang chơi với ông.', 'Wǒ zài hé yéye wánr.'], ['Where are you playing?', '你们在哪里玩儿？', 'Hai ông cháu chơi ở đâu?', 'Nǐmen zài nǎlǐ wánr?'],
+        [['In the living room.', '在客厅里。', 'Trong phòng khách.', 'Zài kètīng lǐ.'], ['In the garden.', '在花园里。', 'Trong vườn.', 'Zài huāyuán lǐ.']]],
+    ],
+  },
 ];
 
 export function dialogue(area, state, sound) {

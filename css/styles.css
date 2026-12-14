@@ -9167,3 +9167,22 @@ body {
 @media (min-width: 620px) {
   .report-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+
+.game-list button[aria-current="true"] {
+  background: #fff1ad;
+  color: #663400;
+  border-color: #bc6800;
+  box-shadow: 0 0 0 3px #ffdb72;
+  animation: game-target-focus 550ms ease-out;
+}
+@keyframes game-target-focus {
+  0%, 100% { transform: scale(1); }
+  45% { transform: scale(1.07); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .game-list button[aria-current="true"] { animation: none; }
+}
+.game-round-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin: 20px 0; }
+.game-round-number { color: #476181; font-size: 14px; font-weight: 750; }
+.game-pop--dense { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 8px; }
+.game-pop--dense button { width: min(100%, 112px); }

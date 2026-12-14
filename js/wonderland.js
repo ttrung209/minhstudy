@@ -993,7 +993,7 @@ export function openBedtimeStoryStudio({
     if (Array.isArray(st?.vocabList)) {
       for (const v of st.vocabList) pushItem(v.en, v.vi, v.phonetic, v.emoji, v.ipa || v.pinyin || '');
     }
-    return raw.slice(0, 10);
+    return raw.slice(0, 24);
   }
 
   function openClassicStory(storyId) {
@@ -1007,7 +1007,7 @@ export function openBedtimeStoryStudio({
     renderStory();
     const vocab = buildStoryVocab(story);
     sound.prefetchEnglish(
-      [...story.pages.map((p) => p.en), ...vocab.map((v) => v.en)],
+      [...story.pages.map((p) => p.en), ...vocab.slice(0, 10).map((v) => v.en)],
       null,
       { allowCloud: true, lang: isZh ? 'zh' : 'en' }
     );
@@ -1048,7 +1048,7 @@ export function openBedtimeStoryStudio({
       if (story?.pages?.[0]?.en) {
         const vocab = buildStoryVocab(story);
         sound.prefetchEnglish(
-          [...story.pages.map((p) => p.en), ...vocab.map((v) => v.en)],
+          [...story.pages.map((p) => p.en), ...vocab.slice(0, 10).map((v) => v.en)],
           null,
           { allowCloud: true }
         );
