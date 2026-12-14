@@ -1,5 +1,5 @@
 import { shuffle } from './exercises.js';
-import { awardXp, saveState } from './storage.js';
+import { awardXp, saveState, recordAnswer } from './storage.js';
 
 export const games = {
   pop: { title: 'Balloon Pop', icon: '/assets/words/balloon.jpg', hint: 'Nghe rồi chạm bóng có hình đúng' },
@@ -67,7 +67,9 @@ export function openGame(mode, overlay, state, words, sound, onClose) {
     area.querySelectorAll('[data-pick]').forEach(button => {
       button.onclick = () => {
         const id = button.dataset.pick;
-        if (popping ? id !== target : !remaining.includes(id)) {
+        const correct = popping ? id === target : remaining.includes(id);
+        recordAnswer(state, correct ? id : target, 'game', correct);
+        if (!correct) {
           sound.playWrong();
           area.querySelector('[role=status]').textContent = 'Đây là ' + words[id].en + '. Thử lại nhé!';
           return;

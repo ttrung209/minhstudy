@@ -1,3 +1,6 @@
+import { showProgress, matchesSpeech } from './progress.js';
+import { dialogue } from './dialogue.js';
+import { tracing, tones } from './tracing.js';
 import { games, openGame } from './miniGames.js';
 // ============================================================
 // Mình Study — Main Application Controller
@@ -13,7 +16,7 @@ import {
   getUnitWords,
 } from './curriculum.js';
 import { sound, VOICE_PERSONAS, getVoicePersona } from './audio.js';
-import { DAILY_MISSIONS, MISSION_BONUS, loadState, saveState, resetState, getLangProgress, awardXp, refreshDay, dueReviewWords, updateReviews } from './storage.js';
+import { recordStudyTime, recordAnswer, DAILY_MISSIONS, MISSION_BONUS, loadState, saveState, resetState, getLangProgress, awardXp, refreshDay, dueReviewWords, updateReviews } from './storage.js';
 import {
   getWordsForLang,
   getUnitsForLang,
@@ -156,6 +159,10 @@ let session = null;
 
 // --- DOM References ---
 const appRoot = document.getElementById('app-root');
+appRoot.addEventListener('click', event => {
+  const button = event.target.closest('[data-studio]');
+  if (button) openStudio(button.dataset.studio);
+});
 const bottomNav = document.getElementById('bottom-nav');
 const lessonOverlay = document.getElementById('lesson-overlay');
 const modalOverlay = document.getElementById('modal-overlay');
@@ -545,6 +552,53 @@ function renderOnboarding() {
 // ============================================================
 // 2. Learn Tab — Winding Duolingo Learning Path
 // ============================================================
+// Count short intervals between interactions, excluding idle and hidden tabs.
+let lastStudyAction = 0;
+function trackStudyAction(event) {
+  const studying = state.onboarded && !document.hidden &&
+    (session || !lessonOverlay.classList.contains('hidden') || ['talk', 'vocab'].includes(currentTab));
+  if (!studying || lessonOverlay.querySelector('.xp-chart')) {
+    lastStudyAction = 0;
+    return;
+  }
+  const elapsed = (event.timeStamp - lastStudyAction) / 1000;
+  if (lastStudyAction && elapsed > 0 && elapsed <= 60) recordStudyTime(state, elapsed);
+  lastStudyAction = event.timeStamp;
+}
+document.addEventListener('pointerdown', trackStudyAction, { passive: true });
+document.addEventListener('keydown', trackStudyAction);
+document.addEventListener('visibilitychange', () => { lastStudyAction = 0; });
+
+function openStudio(name) {
+  const titles = {
+    progress: 'Sổ từ & lỗi sai',
+    parents: 'Góc phụ huynh',
+    dialogue: 'Hội thoại',
+    tracing: isZh() ? 'Tập viết chữ Hán' : 'Tô chữ ABC',
+    tones: 'Pinyin & 4 thanh',
+  };
+  sound.stopSpeech();
+  lessonOverlay.classList.remove('hidden');
+  lessonOverlay.innerHTML = `<div class="lesson-shell">
+    <div class="wl-topbar"><button id="wl-close" class="lesson-close-btn" aria-label="Đóng">✕</button>
+      <strong>${titles[name]}</strong><small>${isZh() ? 'Trung' : 'Anh'}</small></div>
+    <div class="wl-scroll study-area"></div></div>`;
+  const area = lessonOverlay.querySelector('.study-area');
+  const studio = { dialogue, tracing, tones }[name];
+  lastStudyAction = performance.now();
+  const cleanup = studio ? studio(area, state, sound)
+    : showProgress({ state, area, sound, parents: name === 'parents' });
+  lessonOverlay.querySelector('#wl-close').onclick = () => {
+    cleanup?.();
+    if (name !== 'parents') saveState(state);
+    lastStudyAction = 0;
+    sound.stopSpeech();
+    lessonOverlay.classList.add('hidden');
+    lessonOverlay.innerHTML = '';
+    render();
+  };
+}
+
 function renderDailyMissions() {
   const { missions } = state;
   return `
@@ -656,6 +710,13 @@ function renderLearnTab() {
       </div>
 
       ${renderDailyMissions()}
+      <div class="studio-links">
+        <button data-studio="progress">📘 Sổ từ & lỗi sai</button>
+        <button data-studio="dialogue">💬 Hội thoại</button>
+        <button data-studio="tracing">✍️ ${isZh() ? 'Tập viết chữ Hán' : 'Tô chữ ABC'}</button>
+        ${isZh() ? '<button data-studio="tones">🎵 Pinyin & 4 thanh</button>' : ''}
+        <button data-studio="parents">📊 Góc phụ huynh</button>
+      </div>
       <section class="game-menu" aria-label="Trò chơi từ vựng">
         ${Object.entries(games).map(([mode, game]) => `
           <button data-game="${mode}"><img src="${game.icon}" alt="" decoding="async" />${game.title}</button>
@@ -1387,7 +1448,7 @@ function startHoldTalkMic() {
   let latestInterim = '';
   let hasFatalError = false;
 
-  updateTalkMicVisual(true, '🎙️ Đang nghe... Bé giữ nút và nói Tiếng Anh nhé!');
+  updateTalkMicVisual(true, isZh() ? '🎙️ Bé giữ nút và nói tiếng Trung nhé!' : '🎙️ Bé giữ nút và nói tiếng Anh nhé!');
 
   const launchRec = () => {
     if (!talkState.isHolding) return;
@@ -2401,6 +2462,7 @@ function renderProfileTab() {
     `
         : `
       <div class="page-scroll profile-page">
+        <button class="btn-3d btn-blue btn-block" data-studio="parents">📊 Góc phụ huynh</button>
         <div class="profile-card">
           <div class="profile-avatar-big" style="background:${avatar.bg}">${renderAvatarContent(avatar)}</div>
           <div class="profile-identity">
@@ -2797,6 +2859,7 @@ function showSimpleModal({ emoji, title, body, buttonText = 'ĐÓNG', onAction =
 }
 
 function closeModal() {
+  if (modalOverlay.querySelector('[data-model]')) sound.stopSpeech();
   modalOverlay.classList.add('hidden');
   modalOverlay.innerHTML = '';
 }
@@ -2847,6 +2910,8 @@ function startCustomLesson(lesson) {
 }
 
 function exitLesson() {
+  session?.stopMic?.();
+  lastStudyAction = 0;
   sound.stopSpeech();
   session = null;
   lessonOverlay.classList.add('hidden');
@@ -2855,6 +2920,7 @@ function exitLesson() {
 }
 
 function renderLessonExercise() {
+  session?.stopMic?.();
   if (!session) return;
   if (session.index >= session.exercises.length) {
     renderLessonComplete();
@@ -3147,6 +3213,7 @@ function renderLessonExercise() {
             <span class="progress-shine"></span>
           </div>
         </div>
+        ${ex.wordId ? '<button id="ask-teacher" class="btn-edit-mini">✨ Hỏi cô</button>' : ''}
         <div class="lesson-hearts">${SVG_ICONS.heart}</div>
       </div>
 
@@ -3166,7 +3233,71 @@ function renderLessonExercise() {
   bindExerciseEvents(ex);
 }
 
+function askTeacher(word) {
+  session.stopMic?.();
+  sound.stopSpeech();
+  const term = word.en;
+  const lang = /[\u4e00-\u9fff]/.test(term) ? 'zh' : 'en';
+  const lesson = session.lesson;
+  const record = state.learning[state.lang][word.id];
+  showSimpleModal({
+    emoji: '👩‍🏫', title: term + ' · ' + word.vi,
+    body: `<div class="study-area">
+      <button data-model>🔊 Nghe chậm</button>
+      <p>${escapeHtml(word.ipa || word.phonetic || '')}</p>
+      <p>${escapeHtml(word.tip || word.exampleVi || word.vi)}</p>
+      <div class="study-row"><button data-help="example">Cho con ví dụ</button>
+      <button data-help="memory">Cách nhớ từ</button>
+      <button data-help="quiz">Đố con nhé</button></div>
+      <p role="status"></p><button hidden data-replay>🔊 Nghe lại</button>
+    </div>`,
+    buttonText: 'VỀ BÀI HỌC',
+  });
+  const panel = modalOverlay.querySelector('.study-area');
+  const output = panel.querySelector('[role=status]');
+  const replay = panel.querySelector('[data-replay]');
+  panel.querySelector('[data-model]').onclick = () => sound.speak(term, {slow:true, lang});
+  let request = 0;
+  panel.querySelectorAll('[data-help]').forEach(button => button.onclick = async () => {
+    const ticket = ++request;
+    output.textContent = 'Cô đang chuẩn bị…';
+    replay.hidden = true;
+    const mode = button.dataset.help;
+    const example = word.exampleEn || term;
+    const fallback = {
+      memory: [term, word.tip || 'Bé vừa nhìn hình vừa đọc từ này ba lần nhé!'],
+      example: [example, word.exampleVi || word.vi],
+      quiz: [term, 'Bé có nhớ nghĩa của từ này không?'],
+    }[mode];
+    let [phrase, translation] = fallback;
+    let source = 'Gợi ý có sẵn';
+    if (serverHasGeminiKey || state.settings.geminiApiKey) {
+      try {
+        const data = await sendTalkTurn({
+          topicId: 'lesson_teacher', lang, turnIndex: 0, kidName: state.kidName,
+          userText: JSON.stringify({ term, meaning: word.vi, lesson: lesson.title, task: mode,
+            mistakes: record?.misses || 0, example }),
+          apiKey: state.settings.geminiApiKey, history: [],
+        });
+        if (data.mode === 'gemini' && data.reply?.replyEn && data.reply.replyVi) {
+          phrase = data.reply.replyEn;
+          translation = data.reply.replyVi;
+          source = 'Gia sư AI';
+        }
+      } catch {
+        // The built-in example remains available offline.
+      }
+    }
+    if (!panel.isConnected || request !== ticket) return;
+    output.textContent = source + ' · ' + phrase + ' — ' + translation;
+    replay.hidden = false;
+    replay.onclick = () => sound.speak(phrase, {lang});
+    replay.click();
+  });
+}
+
 function bindExerciseEvents(ex) {
+  document.getElementById('ask-teacher')?.addEventListener('click', () => askTeacher(getSessionWord(ex.wordId)));
   document.getElementById('btn-lesson-exit').addEventListener('click', () => {
     sound.playTap();
     exitLesson();
@@ -3230,6 +3361,9 @@ function bindExerciseEvents(ex) {
       session.totalGraded++;
       const isCorrect = session.selectedOption === ex.wordId;
       session.reviewAnswers?.set(ex.wordId, isCorrect);
+      if (getActiveWords()[ex.wordId]) {
+        recordAnswer(state, ex.wordId, ex.type === 'listen_pic' ? 'listen' : 'read', isCorrect);
+      }
       const target = getSessionWord(ex.wordId);
 
       lessonOverlay.querySelectorAll('[data-opt-id]').forEach((b) => {
@@ -3391,6 +3525,7 @@ function bindExerciseEvents(ex) {
       const leftBtn = lessonOverlay.querySelector(`[data-match-left="${leftId}"]`);
       const rightBtn = lessonOverlay.querySelector(`[data-match-right="${rightId}"]`);
 
+      if (getActiveWords()[leftId]) recordAnswer(state, leftId, 'read', leftId === rightId);
       if (leftId === rightId) {
         sound.playMatch();
         const palette = PAIR_PALETTES[session.matchedPairs.length % PAIR_PALETTES.length];
@@ -3550,11 +3685,13 @@ function bindExerciseEvents(ex) {
 
   if (ex.type === 'speak') {
     const word = getSessionWord(ex.wordId);
-    const finishSpeak = (msg) => {
-      if (session.speakDone) return;
+    const finishSpeak = (msg, verified = false) => {
+      if (!session || session.speakDone) return;
       session.speakDone = true;
-      session.totalGraded++;
-      session.correctGraded++;
+      if (verified) {
+        session.totalGraded++;
+        session.correctGraded++;
+      }
       sound.playCorrect();
       showFeedbackDrawer({
         correct: true,
@@ -3585,6 +3722,12 @@ function bindExerciseEvents(ex) {
       const statusEl = document.getElementById('speak-status');
       const labelEl = document.getElementById('mic-label');
 
+      session.stopMic = () => {
+        lessonHolding = false;
+        lessonFatal = true;
+        lessonRec?.abort();
+        lessonRec = null;
+      };
       const launchLessonRec = () => {
         if (!lessonHolding || session?.speakDone) return;
         const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -3594,13 +3737,14 @@ function bindExerciseEvents(ex) {
         }
         try {
           const rec = new SpeechRec();
-          rec.lang = 'en-US';
+          rec.lang = /[\u4e00-\u9fff]/.test(word.en) ? 'zh-CN' : 'en-US';
           rec.continuous = true;
           rec.interimResults = true;
-          rec.maxAlternatives = 3;
+          rec.maxAlternatives = 1;
           lessonRec = rec;
 
           rec.onresult = (event) => {
+            if (lessonRec !== rec) return;
             let seg = '';
             for (let i = 0; i < event.results.length; i++) {
               const alts = Array.from(event.results[i]).map((r) => r.transcript).join(' ');
@@ -3614,6 +3758,7 @@ function bindExerciseEvents(ex) {
           };
 
           rec.onerror = (event) => {
+            if (lessonRec !== rec) return;
             const errCode = event?.error || '';
             if ((errCode === 'no-speech' || errCode === 'aborted') && lessonHolding) return;
             lessonFatal = true;
@@ -3627,7 +3772,8 @@ function bindExerciseEvents(ex) {
           };
 
           rec.onend = () => {
-            if (lessonRec === rec) lessonRec = null;
+            if (lessonRec !== rec) return;
+            lessonRec = null;
             if (lessonFatal || session?.speakDone) return;
             if (lessonInterim) {
               lessonFinal = `${lessonFinal} ${lessonInterim}`.trim();
@@ -3652,8 +3798,10 @@ function bindExerciseEvents(ex) {
               }
               return;
             }
-            if (said.includes(targetClean) || targetClean.includes(said)) {
-              finishSpeak(`Xuất sắc! Mình Study nghe rõ bé đọc "${word.en}"! 🎤🎉`);
+            const recognized = matchesSpeech(said, targetClean);
+            if (getActiveWords()[ex.wordId]) recordAnswer(state, ex.wordId, 'speak', recognized);
+            if (recognized) {
+              finishSpeak(`Xuất sắc! Mình Study nghe rõ bé đọc "${word.en}"! 🎤🎉`, true);
             } else {
               if (statusEl) {
                 statusEl.textContent = `Mình Study nghe thấy "${lessonFinal.trim()}". Bé giữ nút đọc lại "${word.en}" hoặc bấm nút xanh bên dưới nhé! 🌟`;
@@ -3666,15 +3814,16 @@ function bindExerciseEvents(ex) {
         } catch {
           lessonFatal = true;
           lessonHolding = false;
+          lessonRec = null;
           micBtn.classList.remove('recording', 'is-holding');
-          finishSpeak();
+          if (statusEl) statusEl.textContent = 'Chưa mở được micro. Bé có thể tự đọc nhé!';
         }
       };
 
       micBtn.addEventListener('contextmenu', (e) => e.preventDefault());
       micBtn.addEventListener('pointerdown', (e) => {
         if (e.button && e.button !== 0) return;
-        if (lessonHolding || session?.speakDone) return;
+        if (lessonHolding || lessonRec || session?.speakDone) return;
         e.preventDefault();
         try {
           micBtn.setPointerCapture(e.pointerId);

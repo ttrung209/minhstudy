@@ -16,6 +16,9 @@ const DEFAULT_STATE = {
   dailyGoalXp: 40,
   todayXp: 0,
   missions: {},
+  learning: { en: {}, zh: {} },
+  daily: {},
+  traced: [],
   completedLessons: {}, // English { lessonId: { stars: 3, bestAccuracy: 100, count: 1 } }
   completedLessonsZh: {}, // Chinese { lessonId: { stars: 3, bestAccuracy: 100, count: 1 } }
   learnedWordIds: [], // English learned word IDs
@@ -59,8 +62,7 @@ const DEFAULT_STATE = {
   },
 };
 
-function todayStr() {
-  const d = new Date();
+export function todayStr(d = new Date()) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
@@ -118,6 +120,9 @@ export function awardXp(state, amount, activity) {
   refreshDay(state);
   state.xp += amount;
   state.todayXp += amount;
+  const day = activityDay(state);
+  day.xp += amount;
+  if (activity) day[activity] = (day[activity] || 0) + 1;
 
   const mission = DAILY_MISSIONS.find(item => item.id === activity);
   const progress = state.missions;
@@ -192,7 +197,11 @@ export function dueReviewWords(state, words) {
   const reviewed = Object.values(records).filter(record => record.last === today).length;
   return getLangProgress(state).learnedWordIds
     .filter(id => words[id] && (records[id]?.due ?? 0) <= today)
-    .sort((a, b) => (records[a]?.due ?? today) - (records[b]?.due ?? today))
+    .sort((a, b) => {
+      const log = state.learning[state.lang];
+      return Number(Boolean(log[b]?.weak)) - Number(Boolean(log[a]?.weak))
+        || (records[a]?.due ?? today) - (records[b]?.due ?? today);
+    })
     .slice(0, Math.max(0, 5 - reviewed));
 }
 
@@ -209,4 +218,44 @@ export function updateReviews(state, wordIds, answers) {
       : 0;
     records[id] = { stage, last: today, due: today + REVIEW_INTERVALS[stage] };
   }
+}
+
+function activityDay(state) {
+  const date = todayStr();
+  if (!state.daily[date]) {
+    state.daily[date] = { xp: 0, answers: 0, correct: 0 };
+    for (const old of Object.keys(state.daily).sort().slice(0, -30)) delete state.daily[old];
+  }
+  return state.daily[date];
+}
+
+export function recordStudyTime(state, seconds) {
+  const day = activityDay(state);
+  day.seconds = (day.seconds || 0) + seconds;
+}
+
+export function recordAnswer(state, id, skill, correct) {
+  const day = activityDay(state);
+  day.answers++;
+  if (correct) day.correct++;
+  const words = state.learning[state.lang];
+  const word = words[id] ??= { skills: {}, misses: 0, streak: 0 };
+  const score = word.skills[skill] ??= { correct: 0, tries: 0 };
+  score.tries++;
+  word.last = todayStr();
+  if (correct) {
+    score.correct++;
+    word.streak++;
+    if (score.needsPractice) {
+      score.recovered++;
+      if (score.recovered >= 2) score.needsPractice = false;
+    }
+  } else {
+    word.misses++;
+    word.streak = 0;
+    score.needsPractice = true;
+    score.recovered = 0;
+  }
+  word.weak = Object.keys(word.skills).find(key => word.skills[key].needsPractice) || null;
+  saveState(state);
 }
