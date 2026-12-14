@@ -9040,37 +9040,6 @@ body {
   color: #075d74;
 }
 .study-area [lang="zh-CN"] { font-size: 19px; }
-.parent-report { margin: 8px auto; max-width: 640px; text-align: left; }
-.period-picker, .report-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.period-picker { background: #e7effc; padding: 4px; border-radius: 16px; }
-.period-picker button { border: none; background: transparent; border-radius: 13px; }
-.report-dates { margin: 10px 0; font-size: 13px; color: #476181; }
-.report-metrics > div {
-  padding: 12px;
-  border-radius: 16px;
-  font-size: 13px;
-  font-weight: 700;
-  background: #e6f0ff;
-  color: #194f98;
-}
-.report-metrics > div:nth-child(2) { background: #eeeaff; color: #59379a; }
-.report-metrics > div:nth-child(3) { background: #fff2d6; color: #894b00; }
-.report-metrics > div:last-child { background: #def8ee; color: #09644f; }
-.report-metrics strong, .report-counts strong { display: block; font-size: 21px; font-weight: 900; margin-top: 4px; }
-.parent-bars { display: flex; height: 84px; margin: 14px 12px 32px; gap: 2px; }
-.parent-bars > div { flex: 1; position: relative; background: #f2f6fd; border-radius: 6px; }
-.parent-bars span { position: absolute; bottom: 0; width: 100%; border-radius: 6px; background: linear-gradient(#62adff,#2764d4); }
-.parent-bars small { position: absolute; top: 105%; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 11px; }
-.report-counts { display: grid; grid-template-columns: repeat(3,1fr); text-align: center; gap: 8px; font-size: 13px; padding-bottom: 12px; }
-.parent-report details { border-top: 1px solid #e2eaf6; font-size: 14px; }
-.parent-report summary { padding: 12px 0; cursor: pointer; color: #225495; font-weight: 800; }
-.parent-report table { width: 100%; text-align: center; font-variant-numeric: tabular-nums; }
-.parent-report tr:nth-child(odd) { background: #f0f6ff; }
-.parent-report :is(th,td) { padding: 6px 2px; }
-@media (min-width: 620px) {
-  .report-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-}
-
 .game-list button[aria-current="true"] {
   background: #fff1ad;
   color: #663400;

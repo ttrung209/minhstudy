@@ -18,7 +18,7 @@ import {
   getUnitWords,
 } from './curriculum.js';
 import { sound, VOICE_PERSONAS, getVoicePersona } from './audio.js';
-import { recordStudyTime, recordAnswer, DAILY_MISSIONS, MISSION_BONUS, loadState, saveState, resetState, getLangProgress, awardXp, refreshDay, dueReviewWords, updateReviews } from './storage.js';
+import { recordAnswer, DAILY_MISSIONS, MISSION_BONUS, loadState, saveState, resetState, getLangProgress, awardXp, refreshDay, dueReviewWords, updateReviews } from './storage.js';
 import {
   getWordsForLang,
   getUnitsForLang,
@@ -590,27 +590,9 @@ function renderOnboarding() {
 // ============================================================
 // 2. Learn Tab — Winding Duolingo Learning Path
 // ============================================================
-// Count short intervals between interactions, excluding idle and hidden tabs.
-let lastStudyAction = 0;
-function trackStudyAction(event) {
-  const studying = state.onboarded && !document.hidden &&
-    (session || !lessonOverlay.classList.contains('hidden') || ['talk', 'vocab'].includes(currentTab));
-  if (!studying || lessonOverlay.querySelector('.parent-report')) {
-    lastStudyAction = 0;
-    return;
-  }
-  const elapsed = (event.timeStamp - lastStudyAction) / 1000;
-  if (lastStudyAction && elapsed > 0 && elapsed <= 60) recordStudyTime(state, elapsed);
-  lastStudyAction = event.timeStamp;
-}
-document.addEventListener('pointerdown', trackStudyAction, { passive: true });
-document.addEventListener('keydown', trackStudyAction);
-document.addEventListener('visibilitychange', () => { lastStudyAction = 0; });
-
 function openStudio(name) {
   const titles = {
     progress: 'Sổ từ & lỗi sai',
-    parents: 'Góc phụ huynh',
     dialogue: 'Hội thoại',
     tracing: 'Tập viết chữ Hán',
     tones: 'Pinyin & 4 thanh',
@@ -623,13 +605,11 @@ function openStudio(name) {
     <div class="wl-scroll study-area"></div></div>`;
   const area = lessonOverlay.querySelector('.study-area');
   const studio = { dialogue, tracing, tones }[name];
-  lastStudyAction = performance.now();
   const cleanup = studio ? studio(area, state, sound)
-    : showProgress({ state, area, sound, parents: name === 'parents' });
+    : showProgress({ state, area, sound });
   lessonOverlay.querySelector('#wl-close').onclick = () => {
     cleanup?.();
-    if (name !== 'parents') saveState(state);
-    lastStudyAction = 0;
+    saveState(state);
     sound.stopSpeech();
     lessonOverlay.classList.add('hidden');
     lessonOverlay.innerHTML = '';
@@ -751,7 +731,6 @@ function renderLearnTab() {
         ${isZh() ? '<button data-studio="tracing">✍️ Tập viết chữ Hán</button>' : ''}
         ${isZh() ? '<button data-studio="tones">🎵 Pinyin & 4 thanh</button>' : ''}
         <button type="button" id="btn-home-ai-photo">📷 Học từ ảnh</button>
-        <button data-studio="parents">📊 Góc phụ huynh</button>
       </div>
       <section class="game-menu" aria-label="Trò chơi từ vựng">
         ${Object.entries(games).map(([mode, game]) => `
@@ -2502,7 +2481,6 @@ function renderProfileTab() {
     `
         : `
       <div class="page-scroll profile-page">
-        <button class="btn-3d btn-blue btn-block" data-studio="parents">📊 Góc phụ huynh</button>
         <div class="profile-card">
           <div class="profile-avatar-big" style="background:${avatar.bg}">${renderAvatarContent(avatar)}</div>
           <div class="profile-identity">
@@ -2942,7 +2920,6 @@ function startCustomLesson(lesson) {
 
 function exitLesson() {
   session?.stopMic?.();
-  lastStudyAction = 0;
   sound.stopSpeech();
   session = null;
   lessonOverlay.classList.add('hidden');
