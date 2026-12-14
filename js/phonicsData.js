@@ -404,51 +404,6 @@ export const KARAOKE_SONGS = [
     ],
   },
   {
-    id: 'row_boat',
-    title: 'Row, Row, Row Your Boat',
-    viTitle: 'Chèo Thuyền Nhẹ Nhàng',
-    emoji: '⛵',
-    photo: '/assets/words/boat.jpg?v=37',
-    category: 'classic',
-    tag: 'Kinh điển',
-    color: '#2563EB',
-    bg: 'linear-gradient(135deg, #1d4ed8, #60a5fa)',
-    lines: [
-      {
-        en: 'Row, row, row your boat,',
-        vi: 'Chèo, chèo, chèo chiếc thuyền nhỏ,',
-        notes: [[N.C4,0.48],[N.C4,0.48],[N.C4,0.36],[N.D4,0.24],[N.E4,0.66]],
-        cues: [
-          { text: 'Row,', n: 1 }, { text: 'row,', n: 1 }, { text: 'row', n: 1 }, { text: 'your', n: 1 }, { text: 'boat,', n: 1 },
-        ],
-      },
-      {
-        en: 'Gently down the stream.',
-        vi: 'Trôi nhẹ nhàng xuôi theo dòng suối.',
-        notes: [[N.E4,0.36],[N.D4,0.24],[N.E4,0.36],[N.F4,0.24],[N.G4,0.82]],
-        cues: [
-          { text: 'Gently', n: 2 }, { text: 'down', n: 1 }, { text: 'the', n: 1 }, { text: 'stream.', n: 1 },
-        ],
-      },
-      {
-        en: 'Merrily, merrily, merrily, merrily,',
-        vi: 'Thật vui vẻ, thật hớn hở nè,',
-        notes: [[N.C5,0.22],[N.C5,0.22],[N.C5,0.24],[N.G4,0.22],[N.G4,0.22],[N.G4,0.24],[N.E4,0.22],[N.E4,0.22],[N.E4,0.24],[N.C4,0.22],[N.C4,0.22],[N.C4,0.26]],
-        cues: [
-          { text: 'Merrily,', n: 3 }, { text: 'merrily,', n: 3 }, { text: 'merrily,', n: 3 }, { text: 'merrily,', n: 3 },
-        ],
-      },
-      {
-        en: 'Life is but a dream!',
-        vi: 'Đời đẹp tựa như một giấc mơ!',
-        notes: [[N.G4,0.36],[N.F4,0.24],[N.E4,0.36],[N.D4,0.24],[N.C4,0.86]],
-        cues: [
-          { text: 'Life', n: 1 }, { text: 'is', n: 1 }, { text: 'but', n: 1 }, { text: 'a', n: 1 }, { text: 'dream!', n: 1 },
-        ],
-      },
-    ],
-  },
-  {
     id: 'head_shoulders',
     title: 'Head, Shoulders, Knees & Toes',
     viTitle: 'Đầu, Vai, Đầu Gối & Ngón Chân',
@@ -493,51 +448,6 @@ export const KARAOKE_SONGS = [
         cues: [
           { text: 'Head,', n: 1 }, { text: 'shoulders,', n: 2 }, { text: 'knees', n: 1 }, { text: 'and', n: 1 },
           { text: 'toes,', n: 1 }, { text: 'knees', n: 1 }, { text: 'and', n: 1 }, { text: 'toes!', n: 1 },
-        ],
-      },
-    ],
-  },
-  {
-    id: 'rain_go_away',
-    title: 'Rain, Rain, Go Away',
-    viTitle: 'Mưa Ơi Đừng Rơi Nha',
-    emoji: '🌧️',
-    photo: '/assets/words/rain.jpg?v=37',
-    category: 'classic',
-    tag: 'Thời tiết',
-    color: '#0891B2',
-    bg: 'linear-gradient(135deg, #0e7490, #38bdf8)',
-    lines: [
-      {
-        en: 'Rain, rain, go away!',
-        vi: 'Mưa ơi, mưa ơi, tạnh đi nha!',
-        notes: [[N.G4,0.46],[N.E4,0.46],[N.G4,0.34],[N.G4,0.28],[N.E4,0.7]],
-        cues: [
-          { text: 'Rain,', n: 1 }, { text: 'rain,', n: 1 }, { text: 'go', n: 1 }, { text: 'away!', n: 2 },
-        ],
-      },
-      {
-        en: 'Come again another day!',
-        vi: 'Hôm khác trời mát hãy ghé chơi!',
-        notes: [[N.G4,0.32],[N.G4,0.28],[N.E4,0.36],[N.A4,0.34],[N.G4,0.28],[N.G4,0.28],[N.E4,0.66]],
-        cues: [
-          { text: 'Come', n: 1 }, { text: 'again', n: 2 }, { text: 'another', n: 3 }, { text: 'day!', n: 1 },
-        ],
-      },
-      {
-        en: 'Little baby wants to play!',
-        vi: 'Bé cưng đang muốn ra ngoài chơi nè!',
-        notes: [[N.F4,0.32],[N.F4,0.32],[N.D4,0.32],[N.D4,0.32],[N.F4,0.34],[N.F4,0.28],[N.D4,0.66]],
-        cues: [
-          { text: 'Little', n: 2 }, { text: 'baby', n: 2 }, { text: 'wants', n: 1 }, { text: 'to', n: 1 }, { text: 'play!', n: 1 },
-        ],
-      },
-      {
-        en: 'Rain, rain, go away!',
-        vi: 'Mưa ơi tạnh mau cho nắng lên nha!',
-        notes: [[N.G4,0.46],[N.E4,0.46],[N.G4,0.34],[N.E4,0.28],[N.C4,0.8]],
-        cues: [
-          { text: 'Rain,', n: 1 }, { text: 'rain,', n: 1 }, { text: 'go', n: 1 }, { text: 'away!', n: 2 },
         ],
       },
     ],
