@@ -35,6 +35,17 @@ function safeEnKidName(rawName) {
   return 'my friend';
 }
 
+function rolePlay(id, emoji, title, replyEn, replyVi, options) {
+  return {
+    id, emoji, title, color: '#7043BC', bg: '#F2E7FF',
+    opening: () => ({
+      replyEn, replyVi,
+      teachTipVi: 'Chạm loa để nghe câu mẫu, rồi giữ micro để nói theo nhé!',
+      suggestions: options.map(([en, vi]) => ({ en, vi, emoji })),
+    }),
+  };
+}
+
 export const TALK_TOPICS = [
   {
     id: 'free_chat',
@@ -86,6 +97,15 @@ export const TALK_TOPICS = [
         },
       ]),
   },
+  rolePlay('ice_shop', '🍦', 'Mua kem', 'Welcome! What flavor would you like?', 'Chào bé! Bé muốn kem vị gì?', [
+    ['Vanilla, please!', 'Cho con vị vani ạ!'], ['Chocolate, please!', 'Cho con vị sô-cô-la ạ!'],
+  ]),
+  rolePlay('market', '🛒', 'Siêu thị', 'Hello! What fruit would you like?', 'Chào bé! Bé muốn mua trái cây gì?', [
+    ['Apples, please!', 'Cho con táo ạ!'], ['Bananas, please!', 'Cho con chuối ạ!'],
+  ]),
+  rolePlay('zoo', '🦒', 'Sở thú', 'Welcome to the zoo! Which animal shall we visit?', 'Chào bé đến sở thú! Mình đi xem con gì trước?', [
+    ['The monkeys!', 'Mấy chú khỉ!'], ['The elephants!', 'Các bạn voi!'],
+  ]),
   {
     id: 'greetings',
     emoji: '👋',

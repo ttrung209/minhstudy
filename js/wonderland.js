@@ -1097,7 +1097,7 @@ export function openBedtimeStoryStudio({
               <img src="/assets/images/hub-story.jpg" alt="Truyện cổ tích" class="storybook-banner-ico" />
               <div class="storybook-banner-text">
                 <h2>Kệ Truyện Cổ Tích của ${escapeHtml(state.kidName)} ✨</h2>
-                <p>10 câu chuyện ngụ ngôn &amp; cổ tích song ngữ ${targetLangLabel}–Việt cực dễ thương. Chọn 1 quyển để đọc &amp; nghe ngay nha!</p>
+                <p>${storyCatalog.length} câu chuyện ngụ ngôn &amp; cổ tích song ngữ ${targetLangLabel}–Việt cực dễ thương. Chọn 1 quyển để đọc &amp; nghe ngay nha!</p>
               </div>
             </div>
 
@@ -1403,7 +1403,7 @@ export function openBedtimeStoryStudio({
         stopStoryAudio();
         if (!rewarded) {
           rewarded = true;
-          awardXp(state, 20);
+          awardXp(state, 20, 'story');
           state.coins = (state.coins || 0) + 10;
           state.storiesReadCount = (state.storiesReadCount || 0) + 1;
           const readArrRef = isZh ? (state.readStoryIdsZh = state.readStoryIdsZh || []) : (state.readStoryIds = state.readStoryIds || []);

@@ -15,6 +15,7 @@ const DEFAULT_STATE = {
   lastActiveDate: null,
   dailyGoalXp: 40,
   todayXp: 0,
+  missions: {},
   completedLessons: {}, // English { lessonId: { stars: 3, bestAccuracy: 100, count: 1 } }
   completedLessonsZh: {}, // Chinese { lessonId: { stars: 3, bestAccuracy: 100, count: 1 } }
   learnedWordIds: [], // English learned word IDs
@@ -101,14 +102,31 @@ export function refreshDay(state) {
     state.streak = days === 1 ? (state.streak || 1) + 1 : 1;
     state.todayXp = 0;
   }
+  state.missions = {};
   state.lastActiveDate = today;
   return true;
 }
 
-export function awardXp(state, amount) {
+export const DAILY_MISSIONS = [
+  { id: 'lesson', label: 'Học hoặc ôn tập', icon: '📚', goal: 1 },
+  { id: 'talk', label: 'Trò chuyện', icon: '💬', goal: 3 },
+  { id: 'story', label: 'Đọc hết truyện', icon: '📖', goal: 1 },
+];
+export const MISSION_BONUS = 20;
+
+export function awardXp(state, amount, activity) {
   refreshDay(state);
   state.xp += amount;
   state.todayXp += amount;
+
+  const mission = DAILY_MISSIONS.find(item => item.id === activity);
+  const progress = state.missions;
+  if (!mission || progress.rewarded) return;
+  progress[activity] = Math.min(mission.goal, (progress[activity] || 0) + 1);
+  if (DAILY_MISSIONS.every(item => progress[item.id] >= item.goal)) {
+    state.coins += MISSION_BONUS;
+    progress.rewarded = true;
+  }
 }
 
 export function saveState(state) {

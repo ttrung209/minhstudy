@@ -8840,3 +8840,127 @@ body {
 .ph-zh-py {
   font-size: 13px;
 }
+
+.daily-missions {
+  margin: 0 0 16px;
+  padding: 12px;
+  border: 2px solid #d7e7ff;
+  border-radius: 22px;
+  background: #f3f8ff;
+  color: #243e70;
+}
+.mission-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  margin-bottom: 10px;
+  font-weight: 900;
+}
+.mission-heading span {
+  background: #ffedac;
+  color: #754400;
+  padding: 4px 9px;
+  border-radius: 16px;
+  font-size: 13px;
+}
+.mission-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+.mission-list button {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  align-items: center;
+  gap: 4px;
+  background: white;
+  color: inherit;
+  border: 1px solid #d7e7ff;
+  border-bottom-width: 4px;
+  border-radius: 14px;
+  padding: 7px 2px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.mission-list button span { font-size: 23px; }
+.mission-list button strong { color: #175bbf; }
+.mission-list button:disabled {
+  background: #e2f8db;
+  border-color: #b7e6ab;
+  cursor: default;
+  opacity: 1;
+}
+.mission-list button:disabled strong { color: #28651d; }
+
+.game-menu, .game-board {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.game-menu button, .game-list button, .game-board button {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 900;
+  color: #48316e;
+  background: #f0eaff;
+  border-radius: 16px;
+  padding: 9px 3px;
+  border: 0;
+  box-shadow: 0 4px #d6c2ff;
+  cursor: pointer;
+}
+.game-menu span { display: block; font-size: 28px; }
+.game-area { text-align: center; color: #243e70; }
+.game-list { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; margin: 14px 0 20px; }
+.game-list button { padding: 10px; font-size: 16px; }
+.game-board { padding: 16px; border-radius: 24px; min-height: 300px; }
+.game-board button { font-size: clamp(30px, 8vw, 48px); background: transparent; box-shadow: none; }
+.game-shop { background: repeating-linear-gradient(#fff2d4 0 29%, #cf925a 29% 33.33%); }
+.repeat-line {
+  display: block;
+  margin: 4px auto;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 18px;
+  color: #473476;
+  background: #efe7ff;
+  font: inherit;
+  font-weight: 800;
+  font-size: 13px;
+}
+.game-find {
+  position: relative;
+  overflow: hidden;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  background: linear-gradient(#bdeeff 25%,#ade796 55%,#66c080);
+}
+.game-find::before, .game-find::after {
+  position: absolute;
+  width: 100%;
+  pointer-events: none;
+  text-align: center;
+  letter-spacing: 5px;
+}
+.game-find::before { content: '🌳  ☁️  🏡  🌲'; top: 0; font-size: clamp(35px, 12vw, 56px); }
+.game-find::after { content: '🌿🌷🌱🌼🌿🌷'; bottom: -7px; font-size: 30px; }
+.game-find button { position: relative; }
+.game-find button:nth-child(3n) { transform: translateY(13px) rotate(14deg); }
+.game-find button:nth-child(even) { transform: translateY(-10px) rotate(-16deg); }
+.game-find button:nth-child(odd)::after { content: '🌿'; display: block; margin-top: -22px; position: relative; font-size: 25px; }
+.game-pop { grid-template-columns: 1fr 1fr; background: #e7f8ff; gap: 22px; }
+.game-pop button {
+  width: min(27vw,110px);
+  justify-self: center;
+  border-radius: 50% 50% 48% 48%;
+  background: radial-gradient(circle at 30% 16%, white, #ff99ba 19%, #ec598b);
+  animation: game-float 2s ease-in-out infinite alternate;
+}
+.game-pop button:nth-child(even) { background: radial-gradient(circle at 30% 16%,white,#ffe795 19%,#ffb82e); animation-delay: -1s; }
+@keyframes game-float { to { transform: translateY(-9px); } }
+@media (prefers-reduced-motion: reduce) { .game-pop button { animation: none; } }
+.teacher-tip { font-size: 14px; color: #485675; margin: 6px 0; }

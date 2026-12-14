@@ -1,9 +1,59 @@
 // ============================================================
-// Mình Study — 10 Truyện Cổ Tích Song Ngữ Anh–Việt
+// Mình Study — 17 Truyện Cổ Tích Song Ngữ Anh–Việt
 // Viết sẵn cho bé 2–5 tuổi (Tiếng Việt miền Nam ấm áp, Tiếng Anh ngắn dễ nghe)
 // ============================================================
 
+import { VIETNAM_STORIES } from './vietnamStories.js';
+
 export const CLASSIC_STORIES = [
+  {
+    id: 'bunny_turtle',
+    titleVi: 'Thỏ và Rùa',
+    titleEn: 'The Rabbit and the Turtle',
+    tag: 'Kinh điển',
+    cover: '/assets/words/rabbit.jpg?v=37',
+    bg: '#DCFCE7',
+    moral: 'Chậm mà chắc, chăm chỉ từng bước nhỏ bé sẽ luôn về đích thật giỏi!',
+    pages: [
+      {
+        en: 'Fast little Rabbit and sweet little Turtle want to have a fun race in the sunny park.',
+        vi: 'Bạn Thỏ chạy nhanh và bạn Rùa dễ thương rủ nhau thi chạy vui vẻ trong công viên đầy nắng.',
+        focusEn: 'Rabbit',
+        focusVi: 'Con thỏ',
+        emoji: '🐰',
+      },
+      {
+        en: 'Rabbit runs very fast, zoom, zoom! Little Turtle walks slowly, step by step, never giving up.',
+        vi: 'Thỏ chạy vèo vèo thật nhanh! Còn bạn Rùa nhỏ cứ bước từng bước đều đặn, không hề bỏ cuộc.',
+        focusEn: 'Turtle',
+        focusVi: 'Con rùa',
+        emoji: '🐢',
+      },
+      {
+        en: 'Rabbit feels proud and takes a cozy nap under a big shady tree. Shhh, Rabbit is sleeping!',
+        vi: 'Thỏ tự tin quá nên nằm ngủ trưa ngon lành dưới gốc cây mát. Suỵt, Thỏ đang ngủ khò khò kìa!',
+        focusEn: 'Sleep',
+        focusVi: 'Ngủ',
+        emoji: '😴',
+      },
+      {
+        en: 'Little Turtle reaches the finish line first! Rabbit wakes up and claps, "Good job, Turtle!"',
+        vi: 'Bạn Rùa nhỏ chạm vạch đích đầu tiên! Thỏ tỉnh dậy vỗ tay khen: "Giỏi lắm bạn Rùa ơi!"',
+        focusEn: 'Good job',
+        focusVi: 'Giỏi lắm!',
+        emoji: '🌟',
+      },
+    ],
+    vocabList: [
+      { en: 'Run', vi: 'Chạy' },
+      { en: 'Tree', vi: 'Cái cây' },
+      { en: 'Fast', vi: 'Nhanh', ipa: '/fæst/', emoji: '⚡' },
+      { en: 'Slow', vi: 'Chậm rãi', ipa: '/sloʊ/', emoji: '🐌' },
+      { en: 'Race', vi: 'Cuộc thi chạy', ipa: '/reɪs/', emoji: '🏁' },
+      { en: 'Clap', vi: 'Vỗ tay', ipa: '/klæp/', emoji: '👏' },
+    ],
+  },
+  ...VIETNAM_STORIES,
   {
     id: 'fox_grapes',
     titleVi: 'Con Cáo và Chùm Nho Ngọt',
@@ -49,53 +99,6 @@ export const CLASSIC_STORIES = [
       { en: 'Sweet', vi: 'Ngọt ngào', ipa: '/swiːt/', emoji: '🍬' },
       { en: 'Help', vi: 'Giúp đỡ', ipa: '/help/', emoji: '🤝' },
       { en: 'Share', vi: 'Chia sẻ', ipa: '/ʃer/', emoji: '💛' },
-    ],
-  },
-  {
-    id: 'bunny_turtle',
-    titleVi: 'Thỏ và Rùa Thi Chạy',
-    titleEn: 'The Rabbit and the Turtle',
-    tag: 'Kinh điển',
-    cover: '/assets/words/rabbit.jpg?v=37',
-    bg: '#DCFCE7',
-    moral: 'Chậm mà chắc, chăm chỉ từng bước nhỏ bé sẽ luôn về đích thật giỏi!',
-    pages: [
-      {
-        en: 'Fast little Rabbit and sweet little Turtle want to have a fun race in the sunny park.',
-        vi: 'Bạn Thỏ chạy nhanh và bạn Rùa dễ thương rủ nhau thi chạy vui vẻ trong công viên đầy nắng.',
-        focusEn: 'Rabbit',
-        focusVi: 'Con thỏ',
-        emoji: '🐰',
-      },
-      {
-        en: 'Rabbit runs very fast, zoom, zoom! Little Turtle walks slowly, step by step, never giving up.',
-        vi: 'Thỏ chạy vèo vèo thật nhanh! Còn bạn Rùa nhỏ cứ bước từng bước đều đặn, không hề bỏ cuộc.',
-        focusEn: 'Turtle',
-        focusVi: 'Con rùa',
-        emoji: '🐢',
-      },
-      {
-        en: 'Rabbit feels proud and takes a cozy nap under a big shady tree. Shhh, Rabbit is sleeping!',
-        vi: 'Thỏ tự tin quá nên nằm ngủ trưa ngon lành dưới gốc cây mát. Suỵt, Thỏ đang ngủ khò khò kìa!',
-        focusEn: 'Sleep',
-        focusVi: 'Ngủ',
-        emoji: '😴',
-      },
-      {
-        en: 'Little Turtle reaches the finish line first! Rabbit wakes up and claps, "Good job, Turtle!"',
-        vi: 'Bạn Rùa nhỏ chạm vạch đích đầu tiên! Thỏ tỉnh dậy vỗ tay khen: "Giỏi lắm bạn Rùa ơi!"',
-        focusEn: 'Good job',
-        focusVi: 'Giỏi lắm!',
-        emoji: '🌟',
-      },
-    ],
-    vocabList: [
-      { en: 'Run', vi: 'Chạy' },
-      { en: 'Tree', vi: 'Cái cây' },
-      { en: 'Fast', vi: 'Nhanh', ipa: '/fæst/', emoji: '⚡' },
-      { en: 'Slow', vi: 'Chậm rãi', ipa: '/sloʊ/', emoji: '🐌' },
-      { en: 'Race', vi: 'Cuộc thi chạy', ipa: '/reɪs/', emoji: '🏁' },
-      { en: 'Clap', vi: 'Vỗ tay', ipa: '/klæp/', emoji: '👏' },
     ],
   },
   {

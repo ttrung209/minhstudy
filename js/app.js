@@ -1,3 +1,4 @@
+import { games, openGame } from './miniGames.js';
 // ============================================================
 // Mình Study — Main Application Controller
 // Duolingo-style English Learning PWA + AI Photo-to-Lesson
@@ -12,7 +13,7 @@ import {
   getUnitWords,
 } from './curriculum.js';
 import { sound, VOICE_PERSONAS, getVoicePersona } from './audio.js';
-import { loadState, saveState, resetState, getLangProgress, awardXp, refreshDay, dueReviewWords, updateReviews } from './storage.js';
+import { DAILY_MISSIONS, MISSION_BONUS, loadState, saveState, resetState, getLangProgress, awardXp, refreshDay, dueReviewWords, updateReviews } from './storage.js';
 import {
   getWordsForLang,
   getUnitsForLang,
@@ -544,7 +545,33 @@ function renderOnboarding() {
 // ============================================================
 // 2. Learn Tab — Winding Duolingo Learning Path
 // ============================================================
+function renderDailyMissions() {
+  const { missions } = state;
+  return `
+    <section class="daily-missions" aria-label="Nhiệm vụ hôm nay">
+      <div class="mission-heading">
+        <strong>Nhiệm vụ hôm nay</strong>
+        <span>${missions.rewarded ? '✓ Đã nhận' : '🎁'} +${MISSION_BONUS} xu</span>
+      </div>
+      <div class="mission-list">
+        ${DAILY_MISSIONS.map(({ id, label, icon, goal }) => {
+          const count = missions[id] || 0;
+          const done = count >= goal;
+          return `
+            <button type="button" data-mission="${id}" ${done ? 'disabled' : ''}>
+              <span aria-hidden="true">${icon}</span>
+              ${label}
+              <strong>${done ? '✓ Xong' : `${count}/${goal} ›`}</strong>
+            </button>
+          `;
+        }).join('')}
+      </div>
+    </section>
+  `;
+}
+
 function renderLearnTab() {
+  refreshDay(state);
   const avatar = getAvatar(state.avatarId);
   const reviewIds = dueReviewWords(state, getActiveWords());
   const unlockedIds = getUnlockedLessonIds();
@@ -628,6 +655,13 @@ function renderLearnTab() {
         </div>
       </div>
 
+      ${renderDailyMissions()}
+      <section class="game-menu" aria-label="Trò chơi từ vựng">
+        ${Object.entries(games).map(([mode, game]) => `
+          <button data-game="${mode}"><span>${game.icon}</span>${game.title}</button>
+        `).join('')}
+      </section>
+
       ${reviewIds.length ? `
         <button type="button" class="btn-3d btn-yellow btn-block" id="btn-smart-review">
           🧠 Ôn tập thông minh · ${reviewIds.length} từ
@@ -659,7 +693,7 @@ function renderLearnTab() {
             <img src="/assets/images/hub-story.jpg" alt="Truyện cổ tích" class="wl-hub-pet-img" />
             <div class="wl-hub-text">
               <strong>Truyện cổ tích</strong>
-              <small>${isZh() ? '10 truyện Trung–Việt' : '10 truyện Anh–Việt'}</small>
+              <small>${isZh() ? '10 truyện Trung–Việt' : '17 truyện Anh–Việt'}</small>
             </div>
           </button>
           <button type="button" class="wl-hub-card wl-hub--phonics" id="btn-open-phonics">
@@ -831,6 +865,24 @@ function renderLearnTab() {
     render();
   });
 
+  appRoot.querySelectorAll('[data-game]').forEach(button => {
+    button.onclick = () => openGame(button.dataset.game, lessonOverlay, state, getActiveWords(), sound, exitLesson);
+  });
+
+  appRoot.querySelectorAll('[data-mission]').forEach(button => {
+    button.addEventListener('click', () => {
+      if (refreshDay(state)) return render();
+      const mission = button.dataset.mission;
+      if (mission === 'lesson' && !reviewIds.length) {
+        sound.playTap();
+        startLesson(nextId);
+        return;
+      }
+      const targets = { lesson: 'btn-smart-review', talk: 'btn-home-talk', story: 'btn-open-story' };
+      document.getElementById(targets[mission]).click();
+    });
+  });
+
   document.getElementById('btn-smart-review')?.addEventListener('click', () => {
     sound.playTap();
     startCustomLesson({
@@ -956,6 +1008,7 @@ function initTalkTopic(topicId, { autoSpeak = true } = {}) {
   const topics = isZh() ? TALK_TOPICS_ZH : TALK_TOPICS;
   const topic = topics.find((t) => t.id === topicId) || topics[0];
   const opening = topic.opening(state.kidName || 'Bé Yêu');
+  talkState.repeatTarget = '';
   talkState.topicId = topic.id;
   talkState.turnIndex = 0;
   talkState.loading = false;
@@ -1079,6 +1132,7 @@ function renderTalkTab() {
                 <div class="kidi-en">${escapeHtml(msg.replyEn)}</div>
                 ${isZh() && msg.phonetic ? `<div class="kidi-pinyin">${renderTonePinyinHtml(msg.phonetic)}</div>` : ''}
                 <div class="kidi-vi kidi-vi--clickable" data-kidi-vi="${escapeHtml(msg.replyVi)}" title="Nghe Tiếng Việt">${escapeHtml(msg.replyVi)} <span class="inline-svg-ico">${SVG_ICONS.speaker}</span></div>
+                ${msg.teachTipVi ? `<p class="teacher-tip">💡 ${escapeHtml(msg.teachTipVi)}</p>` : ''}
                 <div class="kidi-audio-actions">
                   <button type="button" class="kidi-audio-btn" data-kidi-speak="${escapeHtml(msg.replyEn)}">
                     ${SVG_ICONS.speaker}<span>Nghe</span>
@@ -1133,6 +1187,10 @@ function renderTalkTab() {
           : ''
       }
 
+      ${hasSpeechRec && !isZh() && suggestions.length && !talkState.loading ? `
+        <button type="button" class="repeat-line" id="repeat-line">
+          ${talkState.repeatTarget ? 'Dừng luyện nhắc lại' : '🎧 Luyện nhắc lại câu mẫu đầu tiên'}
+        </button>` : ''}
       <div class="talk-mic-hint ${talkState.micHint ? '' : 'hidden'}" id="talk-mic-hint">${escapeHtml(talkState.micHint)}</div>
 
       <div class="talk-mic-stage">
@@ -1243,6 +1301,15 @@ function renderTalkTab() {
       if (!sg) return;
       submitKidSpeech(sg.en);
     });
+  });
+
+  document.getElementById('repeat-line')?.addEventListener('click', () => {
+    stopTalkMic();
+    sound.stopSpeech();
+    talkState.repeatTarget = talkState.repeatTarget ? '' : suggestions[0].en;
+    talkState.micHint = talkState.repeatTarget ? 'Giữ micro và đọc: ' + talkState.repeatTarget : '';
+    renderTalkTab();
+    if (talkState.repeatTarget) speakTeacherLine(talkState.repeatTarget, { ultraSlow: true });
   });
 
   const talkMicBtn = document.getElementById('btn-talk-mic');
@@ -1387,6 +1454,15 @@ function startHoldTalkMic() {
         const said = accumulatedFinal.trim();
         const heldMs = Date.now() - holdStartedAt;
         if (said) {
+          if (talkState.repeatTarget) {
+            const normalize = text => text.toLowerCase().replace(/[^a-z0-9]/g, '');
+            const matches = normalize(said) === normalize(talkState.repeatTarget);
+            if (matches) sound.playCorrect();
+            updateTalkMicVisual(false, matches
+              ? '🌟 Bé nói đúng câu mẫu rồi!'
+              : `Nghe được “${said}”. Bé thử lại: ${talkState.repeatTarget}`);
+            return;
+          }
           updateTalkMicVisual(false, '');
           submitKidSpeech(said);
         } else if (heldMs < 350) {
@@ -1427,6 +1503,7 @@ async function submitKidSpeech(userText) {
   stopTalkMic();
   sound.playCorrect();
 
+  talkState.repeatTarget = '';
   const conversation = talkState.messages;
   const cleanText = userText.trim();
   talkState.messages.push({ role: 'kid', text: cleanText });
@@ -1435,7 +1512,7 @@ async function submitKidSpeech(userText) {
   renderTalkTab();
 
   // Award XP & track speaking progress
-  awardXp(state, 5);
+  awardXp(state, 5, 'talk');
   state.talkTurnsCount = (state.talkTurnsCount || 0) + 1;
 
   let unlockedTalkSticker = false;
@@ -3669,7 +3746,7 @@ function renderLessonComplete() {
   const isFirstTime = !prev;
   const earnedXp = isFirstTime ? lesson.xp : Math.round(lesson.xp * 0.5);
 
-  awardXp(state, earnedXp);
+  awardXp(state, earnedXp, 'lesson');
   state.coins = (state.coins || 0) + 15;
   if (state.pet) {
     addPetExp(state.pet, 25);
