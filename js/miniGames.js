@@ -4,32 +4,62 @@ import { awardXp, saveState, recordAnswer } from './storage.js';
 export const games = {
   pop: { title: 'Bé đập bóng bay', icon: '/assets/words/balloon.jpg', hint: 'Nghe rồi chạm bóng có hình đúng' },
   find: { title: 'Tìm đồ vật', icon: '/assets/images/hub-hunt.jpg', hint: 'Tìm món đồ đang được tô sáng trong danh sách' },
-  shop: { title: 'Bé đi siêu thị', icon: '/assets/images/unit-food.jpg', hint: 'Mua các món trong danh sách' },
+  shop: { title: 'Bé đi siêu thị', icon: '/assets/images/unit-food.jpg', hint: 'Nghe rồi chọn từng món theo thứ tự' },
 };
 
-const toys = ['ball', 'teddy', 'drum', 'robot', 'doll', 'car', 'kite', 'book', 'hat', 'bag', 'umbrella', 'train'];
 const totalRounds = 21;
 const findBackdrops = ['toys', 'home', 'school', 'vehicles', 'animals', 'ocean'];
-const foods = ['apple', 'banana', 'grape', 'milk', 'bread', 'egg', 'carrot', 'cheese', 'cake', 'corn'];
+
+const toys = ['ball', 'teddy', 'drum', 'robot', 'doll', 'kite', 'blocks', 'balloon', 'puzzle'];
+const household = ['book', 'pencil', 'bag', 'umbrella', 'bed', 'chair', 'table', 'door', 'lamp', 'clock', 'cup', 'spoon'];
+const clothing = ['hat', 'shirt', 'dress', 'pants', 'shoe', 'sock', 'glasses', 'jacket'];
+const vehicles = ['car', 'bus', 'bike', 'train', 'plane', 'boat', 'truck', 'rocket'];
+const foods = ['apple', 'banana', 'orange_fruit', 'grape', 'watermelon', 'milk', 'water', 'cake', 'bread',
+  'egg', 'carrot', 'tomato', 'corn', 'broccoli', 'rice', 'noodle', 'cheese', 'ice_cream'];
+const objects = [...toys, ...household, ...clothing, ...vehicles];
+const gameWords = {
+  find: objects,
+  shop: foods,
+  pop: [
+    ...objects, ...foods,
+    'cat', 'dog', 'fish', 'duck', 'frog', 'bird', 'pig', 'cow', 'chicken', 'lion', 'elephant', 'monkey', 'rabbit',
+    'mom', 'dad', 'baby', 'family', 'grandma', 'grandpa', 'brother', 'sister',
+    'star', 'sun', 'moon', 'tree', 'flower', 'rain', 'cloud', 'rainbow', 'snow', 'wind', 'hot', 'cold',
+    'eye', 'nose', 'mouth', 'ear', 'hand', 'foot', 'hair', 'tooth',
+    'happy', 'sad', 'sleepy', 'run', 'jump', 'swim', 'dance', 'read', 'draw', 'sing', 'sleep',
+    'whale', 'dolphin', 'turtle', 'octopus', 'crab', 'starfish', 'shell', 'shark',
+    'doctor', 'teacher', 'police', 'firefighter', 'chef', 'pilot', 'farmer', 'astronaut',
+  ],
+};
 
 export function openGame(mode, overlay, state, words, sound, onClose) {
   const game = games[mode];
   const picture = id => `<img class="game-item" src="${words[id].photo}" alt="" decoding="async" />`;
-  const catalog = mode === 'shop' ? foods : toys;
+  const catalog = gameWords[mode];
+  const shopping = mode === 'shop';
+  let upcomingWords = shuffle(catalog);
   let round = 0;
   let board, targets, found;
   let difficulty = 0;
   function nextRound() {
-    const previous = round < totalRounds ? targets || [] : [];
-    if (round === totalRounds) round = 0;
+    if (round === totalRounds) {
+      round = 0;
+      upcomingWords = shuffle(catalog);
+    }
     round++;
     difficulty = Math.floor((round - 1) / 4);
-    const boardSize = Math.min(catalog.length, (mode === 'shop' ? 6 : 7) + difficulty);
+    const boardSize = Math.min(catalog.length, (shopping ? 6 : 7) + difficulty);
     const targetCount = (mode === 'pop' ? 5 : 3) + difficulty;
-    board = shuffle(catalog).slice(0, boardSize);
-    const fresh = shuffle(board.filter(id => !previous.includes(id)));
-    const repeats = shuffle(board.filter(id => previous.includes(id)));
-    targets = shuffle([...fresh, ...repeats].slice(0, targetCount));
+    targets = upcomingWords.splice(0, targetCount);
+    if (targets.length < targetCount) {
+      const nextCycle = shuffle(catalog);
+      const eligible = nextCycle.filter(id => !targets.includes(id));
+      const extra = eligible.slice(0, targetCount - targets.length);
+      upcomingWords = nextCycle.filter(id => !extra.includes(id));
+      targets.push(...extra);
+    }
+    const distractors = shuffle(catalog.filter(id => !targets.includes(id)));
+    board = shuffle([...targets, ...distractors.slice(0, boardSize - targetCount)]);
     found = new Set();
     area.scrollTop = 0;
     draw();
@@ -71,15 +101,18 @@ export function openGame(mode, overlay, state, words, sound, onClose) {
     const finding = mode === 'find';
     const backdrop = findBackdrops[(round - 1) % findBackdrops.length];
     const options = popping
-      ? shuffle([target, ...shuffle(board.filter(id => id !== target)).slice(0, 3 + difficulty)])
+      ? shuffle([target, ...shuffle(catalog.filter(id => id !== target && !found.has(id))).slice(0, 3 + difficulty)])
       : board;
     area.innerHTML = `
       <h3>${game.hint}</h3>
       <p class="game-round-number">Vòng ${round}/${totalRounds}</p>
       <div class="game-list">
-        ${(popping ? [target] : targets).map(id => `
-          <button data-hear="${id}" ${finding && id === target ? 'aria-current="true"' : ''}>${found.has(id) ? '✓' : '🔊'} ${words[id].en}</button>
-        `).join('')}
+        ${(popping ? [target] : targets).map((id, index) => {
+          const waiting = shopping && id !== target;
+          const label = found.has(id) ? '✓' : waiting ? `${index + 1}.` : '🔊';
+          return `<button data-hear="${id}" ${(finding || shopping) && id === target ? 'aria-current="true"' : ''}
+            ${waiting ? 'disabled' : ''}>${label} ${words[id].en}</button>`;
+        }).join('')}
       </div>
       <div class="game-board game-${mode}${popping && options.length > 4 ? ' game-pop--dense' : ''}"
         ${finding ? `style="--find-backdrop: url('/assets/images/unit-${backdrop}.jpg')"` : ''}>
@@ -88,15 +121,16 @@ export function openGame(mode, overlay, state, words, sound, onClose) {
             ${found.has(id) ? '✓' : picture(id)}
           </button>`).join('')}
       </div>
-      <p role="status"${finding ? ' class="game-find-feedback"' : ''}>${mode === 'shop' ? 'Giỏ hàng (' + found.size + '/' + targets.length + ') ' + [...found].map(picture).join(' ') : ''}</p>`;
+      ${shopping ? `<p>Giỏ hàng (${found.size}/${targets.length}) ${[...found].map(picture).join(' ')}</p>` : ''}
+      <p role="status"${finding || shopping ? ' class="game-feedback"' : ''}></p>`;
     area.querySelectorAll('[data-hear]').forEach(button => {
       button.onclick = () => sound.speak(words[button.dataset.hear].en);
     });
     area.querySelectorAll('[data-pick]').forEach(button => {
       button.onclick = () => {
         const id = button.dataset.pick;
-        const correct = mode === 'shop' ? remaining.includes(id) : id === target;
-        recordAnswer(state, correct ? id : target, 'game', correct);
+        const correct = id === target;
+        recordAnswer(state, target, 'game', correct);
         if (!correct) {
           sound.playWrong();
           const feedback = area.querySelector('[role=status]');
@@ -105,9 +139,7 @@ export function openGame(mode, overlay, state, words, sound, onClose) {
             wrongWord.textContent = words[id].en;
             feedback.replaceChildren('Đây là ', wrongWord, '. Bé tìm ' + words[target].en + ' nhé!');
           } else {
-            feedback.textContent = mode === 'shop'
-              ? 'Đây là ' + words[id].en + '. Bé xem lại danh sách nhé!'
-              : 'Đây là ' + words[id].en + '. Bé tìm ' + words[target].en + ' nhé!';
+            feedback.textContent = 'Đây là ' + words[id].en + '. Bé tìm ' + words[target].en + ' trước nhé!';
           }
           return;
         }

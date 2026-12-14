@@ -1,3 +1,5 @@
+import { KARAOKE_SONGS } from './phonicsData.js';
+import { KARAOKE_SONGS_ZH } from './phonicsDataZh.js';
 import { showProgress, matchesSpeech } from './progress.js';
 import { dialogue } from './dialogue.js';
 import { tracing, tones } from './tracing.js';
@@ -798,7 +800,7 @@ function renderLearnTab() {
             <img src="/assets/images/hub-phonics.jpg" alt="Hát Vui" class="wl-hub-pet-img" />
             <div class="wl-hub-text">
               <strong>${isZh() ? 'Hát Vui & Pinyin' : 'Hát Vui & Phonics'}</strong>
-              <small>${isZh() ? '11 bài Karaoke & 4 Thanh' : '14 bài Karaoke & A–Z'}</small>
+              <small>${isZh() ? KARAOKE_SONGS_ZH.length + ' bài Karaoke & 4 Thanh' : KARAOKE_SONGS.length + ' bài Karaoke & A–Z'}</small>
             </div>
           </button>
         </div>

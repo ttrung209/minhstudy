@@ -110,59 +110,6 @@ export const KARAOKE_SONGS = [
     ],
   },
   {
-    id: 'baby_shark',
-    title: 'Baby Shark Doo Doo',
-    viTitle: 'Cá Mập Con Vui Nhộn',
-    emoji: '🦈',
-    photo: '/assets/words/shark.jpg?v=37',
-    category: 'animal',
-    tag: 'Động vật',
-    color: '#0284C7',
-    bg: 'linear-gradient(135deg, #0369a1, #0ea5e9)',
-    lines: [
-      {
-        en: 'Baby shark, doo doo doo doo doo doo!',
-        vi: 'Cá mập con nè, đu đu đu đu đu đu!',
-        notes: [[N.D4,0.42],[N.E4,0.42],[N.G4,0.24],[N.G4,0.22],[N.G4,0.22],[N.G4,0.18],[N.G4,0.24],[N.G4,0.18],[N.G4,0.5]],
-        cues: [
-          { text: 'Baby', n: 2 }, { text: 'shark,', n: 1 },
-          { text: 'doo', n: 1 }, { text: 'doo', n: 1 }, { text: 'doo', n: 1 },
-          { text: 'doo', n: 1 }, { text: 'doo', n: 1 }, { text: 'doo!', n: 1 },
-        ],
-      },
-      {
-        en: 'Mommy shark, doo doo doo doo doo doo!',
-        vi: 'Cá mập mẹ nè, đu đu đu đu đu đu!',
-        notes: [[N.D4,0.42],[N.E4,0.42],[N.G4,0.24],[N.G4,0.22],[N.G4,0.22],[N.G4,0.18],[N.G4,0.24],[N.G4,0.18],[N.G4,0.5]],
-        cues: [
-          { text: 'Mommy', n: 2 }, { text: 'shark,', n: 1 },
-          { text: 'doo', n: 1 }, { text: 'doo', n: 1 }, { text: 'doo', n: 1 },
-          { text: 'doo', n: 1 }, { text: 'doo', n: 1 }, { text: 'doo!', n: 1 },
-        ],
-      },
-      {
-        en: 'Daddy shark, doo doo doo doo doo doo!',
-        vi: 'Cá mập ba nè, đu đu đu đu đu đu!',
-        notes: [[N.D4,0.42],[N.E4,0.42],[N.G4,0.24],[N.G4,0.22],[N.G4,0.22],[N.G4,0.18],[N.G4,0.24],[N.G4,0.18],[N.G4,0.5]],
-        cues: [
-          { text: 'Daddy', n: 2 }, { text: 'shark,', n: 1 },
-          { text: 'doo', n: 1 }, { text: 'doo', n: 1 }, { text: 'doo', n: 1 },
-          { text: 'doo', n: 1 }, { text: 'doo', n: 1 }, { text: 'doo!', n: 1 },
-        ],
-      },
-      {
-        en: "Let's go swim, doo doo doo! Safe at last!",
-        vi: 'Cùng bơi nhanh, đu đu đu! Về nhà an toàn rồi!',
-        notes: [[N.D4,0.34],[N.E4,0.34],[N.G4,0.38],[N.G4,0.22],[N.G4,0.22],[N.G4,0.36],[N.G4,0.3],[N.G4,0.3],[N.Fs4,0.72]],
-        cues: [
-          { text: "Let's", n: 1 }, { text: 'go', n: 1 }, { text: 'swim,', n: 1 },
-          { text: 'doo', n: 1 }, { text: 'doo', n: 1 }, { text: 'doo!', n: 1 },
-          { text: 'Safe', n: 1 }, { text: 'at', n: 1 }, { text: 'last!', n: 1 },
-        ],
-      },
-    ],
-  },
-  {
     id: 'abc',
     title: 'The ABC Phonics Song',
     viTitle: 'Bài Hát Bảng Chữ Cái ABC',
@@ -207,55 +154,6 @@ export const KARAOKE_SONGS = [
         cues: [
           { text: 'W', n: 1 }, { text: 'X', n: 1 }, { text: 'Y', n: 1 }, { text: 'and', n: 1 }, { text: 'Z!', n: 1 },
           { text: 'Sing', n: 1 }, { text: 'with', n: 1 }, { text: 'me!', n: 1 },
-        ],
-      },
-    ],
-  },
-  {
-    id: 'wheels_bus',
-    title: 'The Wheels on the Bus',
-    viTitle: 'Bánh Xe Buýt Quay Tròn',
-    emoji: '🚌',
-    photo: '/assets/words/bus.jpg?v=37',
-    category: 'action',
-    tag: 'Vận động',
-    color: '#D97706',
-    bg: 'linear-gradient(135deg, #b45309, #f59e0b)',
-    lines: [
-      {
-        en: 'The wheels on the bus go round and round,',
-        vi: 'Bánh xe buýt cứ quay tròn quay tròn,',
-        notes: [[N.G3,0.32],[N.C4,0.34],[N.C4,0.24],[N.C4,0.24],[N.C4,0.34],[N.E4,0.34],[N.G4,0.36],[N.E4,0.34],[N.C4,0.68]],
-        cues: [
-          { text: 'The', n: 1 }, { text: 'wheels', n: 1 }, { text: 'on', n: 1 }, { text: 'the', n: 1 },
-          { text: 'bus', n: 1 }, { text: 'go', n: 1 }, { text: 'round', n: 1 }, { text: 'and', n: 1 }, { text: 'round,', n: 1 },
-        ],
-      },
-      {
-        en: 'Round and round, round and round!',
-        vi: 'Quay tròn nè, quay tròn nè!',
-        notes: [[N.D4,0.42],[N.B3,0.28],[N.G3,0.56],[N.E4,0.42],[N.C4,0.28],[N.G3,0.62]],
-        cues: [
-          { text: 'Round', n: 1 }, { text: 'and', n: 1 }, { text: 'round,', n: 1 },
-          { text: 'round', n: 1 }, { text: 'and', n: 1 }, { text: 'round!', n: 1 },
-        ],
-      },
-      {
-        en: 'The horn on the bus goes beep, beep, beep,',
-        vi: 'Còi xe buýt kêu bíp, bíp, bíp,',
-        notes: [[N.G3,0.32],[N.C4,0.34],[N.C4,0.24],[N.C4,0.24],[N.C4,0.34],[N.E4,0.34],[N.G4,0.36],[N.E4,0.34],[N.C4,0.68]],
-        cues: [
-          { text: 'The', n: 1 }, { text: 'horn', n: 1 }, { text: 'on', n: 1 }, { text: 'the', n: 1 },
-          { text: 'bus', n: 1 }, { text: 'goes', n: 1 }, { text: 'beep,', n: 1 }, { text: 'beep,', n: 1 }, { text: 'beep,', n: 1 },
-        ],
-      },
-      {
-        en: 'All through the happy town!',
-        vi: 'Chạy khắp phố phường thật là vui!',
-        notes: [[N.D4,0.42],[N.G3,0.32],[N.G3,0.32],[N.A3,0.28],[N.B3,0.28],[N.C4,0.78]],
-        cues: [
-          { text: 'All', n: 1 }, { text: 'through', n: 1 }, { text: 'the', n: 1 },
-          { text: 'happy', n: 2 }, { text: 'town!', n: 1 },
         ],
       },
     ],

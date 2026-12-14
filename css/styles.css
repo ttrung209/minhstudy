@@ -9187,8 +9187,8 @@ body {
 .game-pop--dense { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 8px; }
 .game-pop--dense button { width: min(100%, 112px); }
 
-.game-find-feedback:empty { display: none; }
-.game-find-feedback {
+.game-feedback:empty { display: none; }
+.game-feedback {
   position: sticky;
   bottom: 8px;
   z-index: 1;
@@ -9202,10 +9202,12 @@ body {
   line-height: 1.55;
   box-shadow: 0 3px 10px #40250020;
 }
-.game-find-feedback mark {
+.game-feedback mark {
   padding: 2px 5px;
   border-radius: 5px;
   background: #ffd7df;
   color: #881337;
   font-weight: 850;
 }
+
+.game-list button:disabled { opacity: .75; cursor: default; }

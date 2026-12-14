@@ -308,59 +308,6 @@ export const KARAOKE_SONGS_ZH = [
     ],
   },
   {
-    id: 'zh_baby_shark',
-    title: '鲨鱼宝宝 (Shā Yú Bǎo Bao)',
-    viTitle: 'Cá Mập Con Vui Nhộn',
-    emoji: '🦈',
-    photo: '/assets/words/shark.jpg?v=37',
-    category: 'animal',
-    tag: 'Động vật',
-    color: '#0284C7',
-    bg: 'linear-gradient(135deg, #0369a1, #0ea5e9)',
-    lines: [
-      {
-        en: '鲨鱼宝宝，嘟嘟嘟嘟嘟！',
-        pinyin: 'Shā yú bǎo bao, dū dū dū dū dū!',
-        vi: 'Cá mập con nè, đu đu đu đu đu!',
-        notes: [[N.D4,0.38],[N.E4,0.38],[N.G4,0.32],[N.G4,0.32],[N.G4,0.22],[N.G4,0.22],[N.G4,0.22],[N.G4,0.22],[N.G4,0.52]],
-        cues: [
-          { text: '鲨', n: 1 }, { text: '鱼', n: 1 }, { text: '宝', n: 1 }, { text: '宝，', n: 1 },
-          { text: '嘟', n: 1 }, { text: '嘟', n: 1 }, { text: '嘟', n: 1 }, { text: '嘟', n: 1 }, { text: '嘟！', n: 1 },
-        ],
-      },
-      {
-        en: '鲨鱼妈妈，嘟嘟嘟嘟嘟！',
-        pinyin: 'Shā yú mā ma, dū dū dū dū dū!',
-        vi: 'Cá mập mẹ nè, đu đu đu đu đu!',
-        notes: [[N.D4,0.38],[N.E4,0.38],[N.G4,0.32],[N.G4,0.32],[N.G4,0.22],[N.G4,0.22],[N.G4,0.22],[N.G4,0.22],[N.G4,0.52]],
-        cues: [
-          { text: '鲨', n: 1 }, { text: '鱼', n: 1 }, { text: '妈', n: 1 }, { text: '妈，', n: 1 },
-          { text: '嘟', n: 1 }, { text: '嘟', n: 1 }, { text: '嘟', n: 1 }, { text: '嘟', n: 1 }, { text: '嘟！', n: 1 },
-        ],
-      },
-      {
-        en: '鲨鱼爸爸，嘟嘟嘟嘟嘟！',
-        pinyin: 'Shā yú bà ba, dū dū dū dū dū!',
-        vi: 'Cá mập ba nè, đu đu đu đu đu!',
-        notes: [[N.D4,0.38],[N.E4,0.38],[N.G4,0.32],[N.G4,0.32],[N.G4,0.22],[N.G4,0.22],[N.G4,0.22],[N.G4,0.22],[N.G4,0.52]],
-        cues: [
-          { text: '鲨', n: 1 }, { text: '鱼', n: 1 }, { text: '爸', n: 1 }, { text: '爸，', n: 1 },
-          { text: '嘟', n: 1 }, { text: '嘟', n: 1 }, { text: '嘟', n: 1 }, { text: '嘟', n: 1 }, { text: '嘟！', n: 1 },
-        ],
-      },
-      {
-        en: '一起游泳，开心回大海！',
-        pinyin: 'Yī qǐ yóu yǒng, kāi xīn huí dà hǎi!',
-        vi: 'Cùng nhau bơi lội, vui vẻ về đại dương!',
-        notes: [[N.D4,0.34],[N.E4,0.34],[N.G4,0.36],[N.G4,0.36],[N.G4,0.3],[N.G4,0.3],[N.G4,0.3],[N.G4,0.3],[N.Fs4,0.72]],
-        cues: [
-          { text: '一', n: 1 }, { text: '起', n: 1 }, { text: '游', n: 1 }, { text: '泳，', n: 1 },
-          { text: '开', n: 1 }, { text: '心', n: 1 }, { text: '回', n: 1 }, { text: '大', n: 1 }, { text: '海！', n: 1 },
-        ],
-      },
-    ],
-  },
-  {
     id: 'zh_rainbow',
     title: '彩虹歌 (Cǎi Hóng Gē)',
     viTitle: 'Bài Hát Cầu Vồng Sắc Màu',
