@@ -2,9 +2,9 @@ import { shuffle } from './exercises.js';
 import { awardXp, saveState, recordAnswer } from './storage.js';
 
 export const games = {
-  pop: { title: 'Balloon Pop', icon: '/assets/words/balloon.jpg', hint: 'Nghe rồi chạm bóng có hình đúng' },
-  find: { title: 'Hidden Objects', icon: '/assets/images/hub-hunt.jpg', hint: 'Tìm 3 món trong phòng đồ chơi' },
-  shop: { title: 'Supermarket', icon: '/assets/images/unit-food.jpg', hint: 'Mua đúng 3 món trong danh sách' },
+  pop: { title: 'Bé đập bóng bay', icon: '/assets/words/balloon.jpg', hint: 'Nghe rồi chạm bóng có hình đúng' },
+  find: { title: 'Tìm đồ vật', icon: '/assets/images/hub-hunt.jpg', hint: 'Tìm 3 món trong phòng đồ chơi' },
+  shop: { title: 'Bé đi siêu thị', icon: '/assets/images/unit-food.jpg', hint: 'Mua đúng 3 món trong danh sách' },
 };
 
 const toys = ['ball', 'teddy', 'drum', 'robot', 'doll', 'car', 'kite', 'book', 'hat', 'bag', 'umbrella', 'train'];

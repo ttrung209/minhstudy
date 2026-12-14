@@ -253,42 +253,78 @@ if ('serviceWorker' in navigator) {
   });
 }
 
+const appleMobile = /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const androidMobile = /Android/i.test(navigator.userAgent);
+const appDisplay = window.matchMedia('(display-mode: standalone)');
+let installedThisSession = false;
+let bannerDismissed = false;
+let promptingInstall = false;
+
 function isInstalledPwa() {
-  return (
-    window.matchMedia?.('(display-mode: standalone)')?.matches ||
-    window.navigator.standalone === true
-  );
+  return installedThisSession || appDisplay.matches || navigator.standalone === true;
+}
+
+function installLabel() {
+  return deferredInstallPrompt && !appleMobile ? 'Cài ngay' : 'Xem hướng dẫn';
+}
+
+function installBanner() {
+  if (!(appleMobile || androidMobile) || bannerDismissed || isInstalledPwa()) return '';
+  return `<aside class="install-card">
+    <img src="/apple-touch-icon.png?v=20" width="48" height="48" alt="">
+    <button id="btn-home-install" type="button">
+      <strong>Cài Mình Study lên điện thoại</strong>
+      <span>${installLabel()}</span>
+    </button>
+    <button id="dismiss-install" type="button" aria-label="Ẩn lời mời cài đặt">×</button>
+  </aside>`;
+}
+
+// Update only the install controls so an arriving prompt never resets a lesson or form.
+function refreshInstallControls() {
+  if (isInstalledPwa()) {
+    document.querySelectorAll('.install-card, #btn-home-install, #btn-onboarding-install, #install-setting')
+      .forEach(el => el.remove());
+    return;
+  }
+  const label = document.querySelector('.install-card span');
+  if (label) label.textContent = installLabel();
 }
 
 async function triggerPwaInstall() {
+  if (isInstalledPwa() || promptingInstall) return;
   sound.playTap();
-  if (deferredInstallPrompt) {
-    try {
-      deferredInstallPrompt.prompt();
-      const choice = await deferredInstallPrompt.userChoice;
-      if (choice?.outcome === 'accepted') {
-        deferredInstallPrompt = null;
-        sound.playCelebration();
-        launchConfetti(2200);
-        render();
-      }
-      return;
-    } catch {}
+  const prompt = deferredInstallPrompt;
+  if (!prompt || appleMobile) return openPwaGuideModal();
+  promptingInstall = true;
+  deferredInstallPrompt = null;
+  try {
+    await prompt.prompt();
+    const choice = await prompt.userChoice;
+    if (choice?.outcome === 'accepted') installedThisSession = true;
+  } catch {
+    if (!isInstalledPwa()) openPwaGuideModal();
+  } finally {
+    promptingInstall = false;
+    refreshInstallControls();
   }
-  openPwaGuideModal();
 }
 
-window.addEventListener('beforeinstallprompt', (e) => {
-  e.preventDefault();
-  deferredInstallPrompt = e;
-  if (!state.onboarded || currentTab === 'learn') render();
+window.addEventListener('beforeinstallprompt', event => {
+  if (isInstalledPwa() || appleMobile) return;
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  refreshInstallControls();
 });
 
+appDisplay.addEventListener?.('change', refreshInstallControls);
 window.addEventListener('appinstalled', () => {
+  installedThisSession = true;
   deferredInstallPrompt = null;
+  refreshInstallControls();
   sound.playCelebration();
   launchConfetti(2200);
-  render();
 });
 
 // ============================================================
@@ -672,7 +708,7 @@ function renderLearnTab() {
             <div class="hero-chip-row">
               ${renderLangSwitcherHtml('lang-switcher--hero')}
               ${
-                !isInstalledPwa()
+                !appleMobile && !androidMobile && !isInstalledPwa()
                   ? `<button type="button" class="hero-install-pill" id="btn-home-install">📲 Cài App</button>`
                   : ''
               }
@@ -709,6 +745,7 @@ function renderLearnTab() {
         </div>
       </div>
 
+      ${installBanner()}
       ${renderDailyMissions()}
       <div class="studio-links">
         <button data-studio="progress">📘 Sổ từ & lỗi sai</button>
@@ -984,6 +1021,10 @@ function renderLearnTab() {
     openPhonicsStudio({ state, saveState, sound, overlay: lessonOverlay, onClose: render });
   });
 
+  document.getElementById('dismiss-install')?.addEventListener('click', event => {
+    bannerDismissed = true;
+    event.currentTarget.closest('.install-card').remove();
+  });
   document.getElementById('btn-home-install')?.addEventListener('click', triggerPwaInstall);
 
   document.getElementById('btn-home-talk')?.addEventListener('click', () => {
@@ -2547,10 +2588,10 @@ function renderProfileTab() {
             <button class="btn-edit-mini" id="btn-profile-gemini-key">Cài đặt</button>
           </div>
 
-          <div class="setting-row">
+          ${isInstalledPwa() ? '' : `<div class="setting-row" id="install-setting">
             <strong>📱 Ghim App lên điện thoại</strong>
             <button class="btn-edit-mini" id="btn-pwa-guide">Xem</button>
-          </div>
+          </div>`}
 
           <button class="btn-danger-outline" id="btn-reset-progress">
             🔄 Đặt lại từ đầu
@@ -2662,16 +2703,7 @@ function renderProfileTab() {
     sound.playMatch();
   });
 
-  document.getElementById('btn-pwa-guide').addEventListener('click', async () => {
-    sound.playTap();
-    if (deferredInstallPrompt) {
-      deferredInstallPrompt.prompt();
-      await deferredInstallPrompt.userChoice;
-      deferredInstallPrompt = null;
-      return;
-    }
-    openPwaGuideModal();
-  });
+  document.getElementById('btn-pwa-guide')?.addEventListener('click', triggerPwaInstall);
 
   document.getElementById('btn-reset-progress').addEventListener('click', () => {
     sound.playTap();
@@ -2688,6 +2720,7 @@ function renderProfileTab() {
       </div>
     `;
     document.getElementById('confirm-reset').addEventListener('click', () => {
+      pendingHints.clear();
       state = resetState();
       talkState.messages = [];
       talkState.loading = false;
@@ -2816,28 +2849,27 @@ function openEditProfileModal() {
 }
 
 function openPwaGuideModal() {
-  modalOverlay.classList.remove('hidden');
-  modalOverlay.innerHTML = `
-    <div class="modal-sheet">
-      <div class="modal-emoji">📱</div>
-      <h3 class="modal-title">Mở Mình Study như App thực thụ!</h3>
-      <div class="pwa-steps">
-        <div class="pwa-step">
-          <strong>🍎 Trên iPhone / iPad (Safari):</strong>
-          <p>1. Nhấn nút <strong>Chia sẻ (⬆️)</strong> ở thanh dưới cùng.</p>
-          <p>2. Chọn <strong>"Thêm vào MH chính" (Add to Home Screen)</strong> → Nhấn <strong>Thêm</strong>.</p>
-        </div>
-        <div class="pwa-step">
-          <strong>🤖 Trên Android (Chrome):</strong>
-          <p>1. Nhấn dấu <strong>3 chấm (⋮)</strong> ở góc trên bên phải.</p>
-          <p>2. Chọn <strong>"Thêm vào màn hình chính"</strong> hoặc <strong>"Cài đặt ứng dụng"</strong>.</p>
-        </div>
-        <p class="pwa-note">✨ Bé cũng có thể học trực tiếp trên trình duyệt web luôn mà không cần cài đặt gì cả!</p>
-      </div>
-      <button class="btn-3d btn-green btn-block" id="close-pwa-guide">TUYỆT VỜI, ĐÃ HIỂU! 👍</button>
-    </div>
-  `;
-  document.getElementById('close-pwa-guide').addEventListener('click', closeModal);
+  const iosSteps = [
+    ['M12 16V2m-5 5 5-5 5 5M7 10H4v12h16V10h-3', 'Mở <b>minhstudy.com</b> trong Safari. Nhấn <b>Chia sẻ</b> trên thanh công cụ hoặc trong menu …'],
+    ['M3 3h18v18H3zM7 12h10M12 7v10', 'Cuộn xuống và chọn <b>Thêm vào Màn hình chính</b>.'],
+    ['M4 12l5 5L20 6', 'Bật <b>Mở dưới dạng ứng dụng web</b> nếu có, rồi nhấn <b>Thêm</b>.'],
+  ];
+  const androidSteps = [
+    ['M12 5v.5M12 12v.5M12 19v.5', 'Mở <b>minhstudy.com</b> trong Chrome, rồi nhấn menu <b>⋮</b>.'],
+    ['M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4', 'Chọn <b>Thêm vào màn hình chính</b> hoặc <b>Cài đặt ứng dụng</b> nếu có, rồi xác nhận.'],
+  ];
+  const guide = (title, steps) => `<h4>${title}</h4><ol>${steps.map(([path, text]) =>
+    `<li><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>
+      <div>${text}</div></li>`).join('')}</ol>`;
+  showSimpleModal({
+    emoji: '📲', title: 'Cài Mình Study lên điện thoại',
+    body: `<div class="install-guide">
+      ${androidMobile ? '' : guide('iPhone / iPad · Safari', iosSteps)}
+      ${appleMobile ? '' : guide('Android · Chrome', androidSteps)}
+    </div>`,
+    buttonText: 'Đã hiểu',
+  });
 }
 
 function showSimpleModal({ emoji, title, body, buttonText = 'ĐÓNG', onAction = null }) {
@@ -3233,6 +3265,8 @@ function renderLessonExercise() {
   bindExerciseEvents(ex);
 }
 
+const pendingHints = new Map();
+
 function askTeacher(word) {
   session.stopMic?.();
   sound.stopSpeech();
@@ -3271,22 +3305,39 @@ function askTeacher(word) {
     }[mode];
     let [phrase, translation] = fallback;
     let source = 'Gợi ý có sẵn';
-    if (serverHasGeminiKey || state.settings.geminiApiKey) {
+    const key = JSON.stringify([state.kidName, lang, term, word.vi, lesson.title, mode]);
+    const hints = state.teacherHints ??= {};
+    let hint = hints[key];
+    if (!hint && (serverHasGeminiKey || state.settings.geminiApiKey || pendingHints.has(key))) {
       try {
-        const data = await sendTalkTurn({
-          topicId: 'lesson_teacher', lang, turnIndex: 0, kidName: state.kidName,
-          userText: JSON.stringify({ term, meaning: word.vi, lesson: lesson.title, task: mode,
-            mistakes: record?.misses || 0, example }),
-          apiKey: state.settings.geminiApiKey, history: [],
-        });
-        if (data.mode === 'gemini' && data.reply?.replyEn && data.reply.replyVi) {
-          phrase = data.reply.replyEn;
-          translation = data.reply.replyVi;
-          source = 'Gia sư AI';
+        if (!pendingHints.has(key)) {
+          const pending = sendTalkTurn({
+            topicId: 'lesson_teacher', lang, turnIndex: 0, kidName: state.kidName,
+            userText: JSON.stringify({ term, meaning: word.vi, lesson: lesson.title, task: mode,
+              mistakes: record?.misses || 0, example }),
+            apiKey: state.settings.geminiApiKey, history: [],
+          }).then(({mode, reply}) => {
+            if (mode !== 'gemini' || !reply?.replyEn?.trim() || !reply.replyVi?.trim()) return;
+            const result = [reply.replyEn, reply.replyVi];
+            // A profile reset while waiting must not restore the old hints.
+            if (state.teacherHints === hints) {
+              hints[key] = result;
+              const keys = Object.keys(hints);
+              if (keys.length > 500) delete hints[keys[0]];
+              saveState(state);
+            }
+            return result;
+          }).finally(() => pendingHints.delete(key));
+          pendingHints.set(key, pending);
         }
+        hint = await pendingHints.get(key);
       } catch {
-        // The built-in example remains available offline.
+        // Keep offline suggestions temporary so a later tap can retry.
       }
+    }
+    if (hint) {
+      [phrase, translation] = hint;
+      source = 'Gia sư AI';
     }
     if (!panel.isConnected || request !== ticket) return;
     output.textContent = source + ' · ' + phrase + ' — ' + translation;

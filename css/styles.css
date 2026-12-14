@@ -9098,3 +9098,37 @@ body {
 .chart-dates small { font-size: clamp(9px, 2.75vw, 13px); }
 .study-totals strong { background: #f0f6ff; color: #245891; padding: 8px; border-radius: 12px; }
 .study-box summary { margin-top: 12px; cursor: pointer; color: #235eac; font-weight: 800; }
+
+.install-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 4px 10px 12px;
+  margin: 12px 0;
+  background: linear-gradient(115deg, #eefaff, #eff1ff);
+  border: 1px solid #badffb;
+  border-radius: 20px;
+  box-shadow: 0 3px 0 #d6e9fa;
+}
+.install-card img { border-radius: 13px; box-shadow: 0 2px 5px #183c7526; }
+.install-card button { background: transparent; border: 0; font: inherit; color: #173b70; padding: 0; }
+.install-card #btn-home-install { flex: 1; text-align: left; font-size: 15px; line-height: 1.25; }
+.install-card span {
+  display: inline-block;
+  margin-top: 5px;
+  border-radius: 12px;
+  padding: 5px 12px;
+  background: #165ac9;
+  color: white;
+  font-size: 13px;
+  font-weight: 800;
+}
+.install-card strong { display: block; }
+.install-card #dismiss-install { width: 44px; height: 44px; font-size: 24px; }
+.modal-sheet:has(.install-guide) { overflow-y: auto; }
+.install-guide { text-align: left; color: #173b70; font-size: 15px; line-height: 1.45; }
+.install-guide ol { padding: 0; counter-reset: step; }
+.install-guide li { display: flex; align-items: center; gap: 10px; margin: 12px 0; }
+.install-guide li::before { counter-increment: step; content: counter(step) "."; font-weight: 900; }
+.install-guide svg { width: 42px; flex: none; padding: 8px; border-radius: 12px; background: #edf5ff; color: #125acc; }
