@@ -4660,6 +4660,18 @@ body {
   );
 }
 
+.unit-portal-card--greeting { background: #2b6e43; }
+.unit-portal-card--greeting .unit-portal-img {
+  width: 62%;
+  margin-left: auto;
+  object-position: center 56%;
+}
+.unit-portal-card--greeting .unit-portal-scrim {
+  background: linear-gradient(90deg, #245f3b 17%, #245f3b 38%, #245f3b00 68%),
+    linear-gradient(0deg, #173926a8, transparent 56%);
+}
+.unit-portal-card--greeting .unit-title { max-width: 11ch; }
+
 .unit-portal-footer {
   position: absolute;
   left: 14px;

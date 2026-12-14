@@ -830,7 +830,7 @@ function renderLearnTab() {
 
           return `
             <section class="unit-section" style="--u-color:${unit.color}; --u-dark:${unit.colorDark}; --u-soft:${unit.colorSoft}">
-              <div class="unit-portal-card">
+              <div class="unit-portal-card${unit.id === 'unit_1' ? ' unit-portal-card--greeting' : ''}">
                 <img src="${unit.banner}" alt="${escapeHtml(unit.title)}" class="unit-portal-img" loading="lazy" />
                 <div class="unit-portal-scrim"></div>
                 <span class="unit-progress-chip">${unitCompletedCount}/${unit.lessons.length}</span>
