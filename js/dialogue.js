@@ -1,5 +1,5 @@
 import { awardXp, saveState } from './storage.js';
-import { matchesSpeech } from './progress.js';
+import { matchesSpeech } from './exercises.js';
 
 const scenes = [
   {

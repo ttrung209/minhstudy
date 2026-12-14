@@ -6,6 +6,11 @@
 import { WORDS } from './curriculum.js';
 import { getInstantVideoSrc } from './videoCache.js';
 
+export function matchesSpeech(text, target) {
+  const clean = value => value.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+  return Boolean(clean(target)) && clean(text) === clean(target);
+}
+
 export function shuffle(arr) {
   const copy = [...arr];
   for (let i = copy.length - 1; i > 0; i--) {

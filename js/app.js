@@ -1,6 +1,5 @@
 import { KARAOKE_SONGS } from './phonicsData.js';
 import { KARAOKE_SONGS_ZH } from './phonicsDataZh.js';
-import { showProgress, matchesSpeech } from './progress.js';
 import { dialogue } from './dialogue.js';
 import { tracing, tones } from './tracing.js';
 import { games, openGame } from './miniGames.js';
@@ -33,6 +32,7 @@ import {
   renderWordVisual,
   triggerLiveBurst,
   buildLessonExercises,
+  matchesSpeech,
   PRAISE_MESSAGES,
   ENCOURAGE_MESSAGES,
 } from './exercises.js';
@@ -592,7 +592,6 @@ function renderOnboarding() {
 // ============================================================
 function openStudio(name) {
   const titles = {
-    progress: 'Sổ từ & lỗi sai',
     dialogue: 'Hội thoại',
     tracing: 'Tập viết chữ Hán',
     tones: 'Pinyin & 4 thanh',
@@ -605,8 +604,7 @@ function openStudio(name) {
     <div class="wl-scroll study-area"></div></div>`;
   const area = lessonOverlay.querySelector('.study-area');
   const studio = { dialogue, tracing, tones }[name];
-  const cleanup = studio ? studio(area, state, sound)
-    : showProgress({ state, area, sound });
+  const cleanup = studio(area, state, sound);
   lessonOverlay.querySelector('#wl-close').onclick = () => {
     cleanup?.();
     saveState(state);
@@ -720,11 +718,10 @@ function renderLearnTab() {
       ${installBanner()}
       ${renderDailyMissions()}
       <div class="studio-links">
-        <button data-studio="progress">📘 Sổ từ & lỗi sai</button>
+        <button type="button" id="btn-home-ai-photo">📷 Học từ ảnh</button>
         <button data-studio="dialogue">💬 Hội thoại</button>
         ${isZh() ? '<button data-studio="tracing">✍️ Tập viết chữ Hán</button>' : ''}
         ${isZh() ? '<button data-studio="tones">🎵 Pinyin & 4 thanh</button>' : ''}
-        <button type="button" id="btn-home-ai-photo">📷 Học từ ảnh</button>
       </div>
       <section class="game-menu" aria-label="Trò chơi từ vựng">
         ${Object.entries(games).map(([mode, game]) => `

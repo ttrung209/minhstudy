@@ -8959,7 +8959,7 @@ body {
   padding: 14px;
   margin: 12px auto;
 }
-.study-row, .fix-options { display: flex; align-items: center; justify-content: center; gap: 7px; flex-wrap: wrap; margin: 12px 0; }
+.study-row { display: flex; align-items: center; justify-content: center; gap: 7px; flex-wrap: wrap; margin: 12px 0; }
 .study-area small { color: #506688; font-weight: 650; }
 .study-row [data-choice] { flex: 1; }
 .study-area .scene { display: block; width: 100%; margin: 12px auto; background: white; font-size: 18px; }

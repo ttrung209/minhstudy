@@ -1,4 +1,4 @@
-const CACHE_NAME = 'minhstudy-pwa-v74';
+const CACHE_NAME = 'minhstudy-pwa-v75';
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -23,7 +23,6 @@ const APP_SHELL = [
   '/js/certificate.js',
   '/js/wonderland.js',
   '/js/app.js',
-  '/js/progress.js',
   '/js/dialogue.js',
   '/js/tracing.js',
   '/assets/images/minh-laugh.jpg',
