@@ -205,7 +205,7 @@ function spawnSparkles(x, y) {
 }
 
 document.getElementById('app-shell')?.addEventListener('click', (e) => {
-  if (e.target.closest('.lesson-node, .hero-mascot-btn, .quick-duo-card, .sticker-tile, .vocab-card, .btn-3d, .chest-node')) {
+  if (e.target.closest('.lesson-node, .hero-mascot-btn, .talk-entry, .sticker-tile, .vocab-card, .btn-3d, .chest-node')) {
     spawnSparkles(e.clientX, e.clientY);
   }
 });
@@ -735,17 +735,13 @@ function renderLearnTab() {
           </button>
         </div>
 
-        <div class="hero-launchers">
-          <button class="quick-duo-card hero-pill hero-pill--talk" id="btn-home-talk">
-            <img src="/assets/images/nav-talk.jpg" alt="" class="hero-pill-img3d" />
-            <strong>${isZh() ? 'Tập nói Tiếng Trung' : 'Nói cùng Mình Study'}</strong>
-          </button>
-          <button class="quick-duo-card hero-pill hero-pill--ai" id="btn-home-ai-photo">
-            <img src="/assets/images/nav-ai.jpg" alt="" class="hero-pill-img3d" />
-            <strong>Học từ ảnh</strong>
-          </button>
-        </div>
       </div>
+
+      <button type="button" class="talk-entry" id="btn-home-talk">
+        <img src="/assets/images/minh-curious.jpg" alt="" width="50" height="50" />
+        <strong>${isZh() ? 'Tập nói Tiếng Trung' : 'Nói cùng Mình Study'}</strong>
+        <span aria-hidden="true">›</span>
+      </button>
 
       ${installBanner()}
       ${renderDailyMissions()}
@@ -754,6 +750,7 @@ function renderLearnTab() {
         <button data-studio="dialogue">💬 Hội thoại</button>
         ${isZh() ? '<button data-studio="tracing">✍️ Tập viết chữ Hán</button>' : ''}
         ${isZh() ? '<button data-studio="tones">🎵 Pinyin & 4 thanh</button>' : ''}
+        <button type="button" id="btn-home-ai-photo">📷 Học từ ảnh</button>
         <button data-studio="parents">📊 Góc phụ huynh</button>
       </div>
       <section class="game-menu" aria-label="Trò chơi từ vựng">

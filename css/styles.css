@@ -4574,52 +4574,26 @@ body {
   pointer-events: none;
 }
 
-.hero-launchers {
-  position: relative;
+.talk-entry {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-
-.hero-pill {
-  display: flex;
-  flex-direction: row;
+  grid-template-columns: 50px minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: center;
-  gap: 7px;
-  padding: 11px 10px;
-  border-radius: 18px;
-  border: 1.5px solid rgba(255, 255, 255, 0.85);
-  background: rgba(255, 255, 255, 0.94);
-  box-shadow:
-    0 6px 0 rgba(14, 96, 118, 0.16),
-    0 10px 18px rgba(0, 60, 80, 0.12);
+  gap: 11px;
+  width: 100%;
+  padding: 8px 12px 8px 8px;
+  border: 2px solid #b7dcfc;
+  border-radius: 20px;
+  background: linear-gradient(145deg, #f3fbff, #e4f1ff);
+  color: #124b79;
+  text-align: left;
+  box-shadow: 0 4px 0 #cce4fa;
   cursor: pointer;
 }
 
-.hero-pill:active {
-  transform: translateY(3px);
-  box-shadow: 0 2px 0 rgba(14, 96, 118, 0.16);
-}
-
-.hero-pill-icon {
-  font-size: 21px;
-  line-height: 1;
-}
-
-.hero-pill strong {
-  font-family: var(--font-display);
-  font-size: 14.5px;
-  color: var(--ink);
-}
-
-.hero-pill--ai strong {
-  color: #6d28d9;
-}
-
-.hero-pill--talk strong {
-  color: #0369a1;
-}
+.talk-entry:active { transform: translateY(2px); box-shadow: 0 2px 0 #cce4fa; }
+.talk-entry img { border: 2px solid #fff; border-radius: 14px; object-fit: cover; }
+.talk-entry strong { font: 850 16px/1.25 var(--font-display); }
+.talk-entry span { font: 800 26px/1 var(--font-body); }
 
 /* ============================================================
    Storybook 3D Unit Portal Cards & Curved Adventure Trail
@@ -5583,16 +5557,6 @@ body {
   border: 2px solid #ffffff;
   box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12);
   flex-shrink: 0;
-}
-
-.hero-pill-img3d {
-  width: 30px;
-  height: 30px;
-  border-radius: 10px;
-  object-fit: cover;
-  flex-shrink: 0;
-  border: 1.5px solid rgba(255, 255, 255, 0.92);
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.14);
 }
 
 .wl-hub-ico {
