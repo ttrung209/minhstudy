@@ -798,7 +798,7 @@ export const UNITS = [
     color: '#58CC02',
     colorDark: '#46A302',
     colorSoft: '#E8FAD8',
-    banner: '/assets/images/minh-laugh.jpg',
+    banner: '/assets/images/unit-greetings-minh-friend.jpg',
     chestStickerId: 'st_duck',
     lessons: [
       {
