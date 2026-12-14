@@ -1575,7 +1575,7 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
   }
 
   // Play cheerful musical backing track; returns exact total duration in ms
-  function playLineMelody(notes, { instrumental = false } = {}) {
+  function playLineMelody(notes, { instrumental = false, vocal = null } = {}) {
     const tempoScale = instrumental ? 1.18 : 1.0;
     let totalSec = 0.06;
     try {
@@ -1583,10 +1583,21 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
       if (!ctx) {
         return Math.round(notes.reduce((sum, [, d]) => sum + d * tempoScale, 0.06) * 1000);
       }
+      const origin = ctx.currentTime;
+      if (vocal) {
+        const source = ctx.createBufferSource();
+        source.buffer = vocal;
+        source.connect(ctx.destination);
+        source.start(origin + 0.06);
+        activeOscs.push(source);
+        source.onended = () => {
+          activeOscs = activeOscs.filter(node => node !== source);
+        };
+      }
       let offset = 0.06;
       notes.forEach(([freq, rawDur], i) => {
         const dur = rawDur * tempoScale;
-        const start = ctx.currentTime + offset;
+        const start = origin + offset;
         // Lead melody (warm marimba/kalimba)
         scheduleTone(ctx, {
           freq,
@@ -1646,19 +1657,17 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
     }
   }
 
-  function speakLineComplete(text) {
-    return new Promise((resolve) => {
-      let settled = false;
-      const done = () => {
-        if (settled) return;
-        settled = true;
-        clearTimeout(guard);
-        resolve();
-      };
-      // Safety timeout only in case audio fails to fire onEnd
-      const guard = setTimeout(done, 12000);
-      sound.speak(text, { rate: 0.78, onEnd: done });
-    });
+  async function playSungLine(song, idx, myRun) {
+    const line = song.lines[idx];
+    const vocal = await sound.karaokeVoice(song.id, idx);
+    if (myRun !== karaokeRunId) return;
+    const banner = overlay.querySelector('#karaoke-status-banner') || overlay.querySelector('.karaoke-tap-hint');
+    if (banner && (!vocal || playingMode)) banner.textContent = vocal
+      ? '🎤 Cùng hát theo giai điệu nhé!'
+      : 'Chưa tải được giọng hát. Bé hát theo nhạc nền nhé!';
+    const duration = playLineMelody(line.notes, { vocal });
+    scheduleWordHighlights(idx, line, { myRun });
+    await interruptibleWait(duration + 180, myRun);
   }
 
   async function startKaraokeSong(song, mode = 'vocal') {
@@ -1669,12 +1678,12 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
     karaokeBanner =
       mode === 'bgm'
         ? '🎹 Chuẩn bị hát theo nhạc nền nha...'
-        : '🎤 Đang hát cùng giọng mẫu — Bé hát theo nha!';
+        : '🎤 Đang chuẩn bị giọng hát…';
     renderPhonics();
 
     if (mode === 'vocal') {
       // Pre-warm audio lines in background so transitions are instant
-      sound.prefetchEnglish(song.lines.map((l) => l.en), null, { allowCloud: true });
+      song.lines.forEach((_, idx) => sound.karaokeVoice(song.id, idx));
     } else {
       await playCountIn(myRun);
       if (myRun !== karaokeRunId) return;
@@ -1697,12 +1706,7 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
         scheduleWordHighlights(idx, line, { instrumental: true, myRun });
         await interruptibleWait(durMs + 420, myRun);
       } else {
-        // Gentle marimba accompaniment + word-by-word highlight AND wait for voice to finish!
-        playLineMelody(line.notes, { instrumental: false });
-        scheduleWordHighlights(idx, line, { instrumental: false, myRun });
-        await speakLineComplete(line.en);
-        if (myRun !== karaokeRunId) return;
-        await interruptibleWait(380, myRun);
+        await playSungLine(song, idx, myRun);
       }
     }
 
@@ -1821,8 +1825,8 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
                       <span class="kab-sub">Chạy chữ tự ca</span>
                     </button>
                     <button type="button" class="btn-3d btn-green karaoke-act-btn" id="btn-karaoke-play">
-                      <span class="kab-main">🎤 Có giọng mẫu</span>
-                      <span class="kab-sub">Hát cùng cô · +15 XP</span>
+                      <span class="kab-main">🎤 Giọng hát mẫu</span>
+                      <span class="kab-sub">Giọng tổng hợp · +15 XP</span>
                     </button>
                   </div>
                   <div class="karaoke-tap-hint">👆 Chạm từng câu để nghe riêng, hoặc bấm nút trên để hát cả bài nha!</div>
@@ -2071,9 +2075,8 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
           overlay.querySelectorAll('.karaoke-line').forEach((el, i) => {
             el.classList.toggle('active', i === lineIdx);
           });
-          playLineMelody(ln.notes, { instrumental: false });
-          scheduleWordHighlights(lineIdx, ln, { instrumental: false, myRun });
-          sound.speak(ln.en, { rate: 0.78, lang: isZh ? 'zh' : 'en' });
+          if (overlay.querySelector('#btn-karaoke-stop')) renderPhonics();
+          playSungLine(song, lineIdx, myRun);
         });
       });
       document.getElementById('btn-karaoke-play')?.addEventListener('click', () => {

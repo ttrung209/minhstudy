@@ -195,7 +195,7 @@ function spawnSparkles(x, y) {
   }
 }
 
-document.getElementById('app-shell')?.addEventListener('pointerdown', (e) => {
+document.getElementById('app-shell')?.addEventListener('click', (e) => {
   if (e.target.closest('.lesson-node, .hero-mascot-btn, .quick-duo-card, .sticker-tile, .vocab-card, .btn-3d, .chest-node')) {
     spawnSparkles(e.clientX, e.clientY);
   }
@@ -658,7 +658,7 @@ function renderLearnTab() {
       ${renderDailyMissions()}
       <section class="game-menu" aria-label="Trò chơi từ vựng">
         ${Object.entries(games).map(([mode, game]) => `
-          <button data-game="${mode}"><span>${game.icon}</span>${game.title}</button>
+          <button data-game="${mode}"><img src="${game.icon}" alt="" decoding="async" />${game.title}</button>
         `).join('')}
       </section>
 

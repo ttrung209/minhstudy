@@ -355,6 +355,11 @@ class SoundEngine {
     return true;
   }
 
+  karaokeVoice(songId, lineIndex) {
+    const url = `/assets/audio/karaoke/${songId}/${lineIndex + 1}.mp3`;
+    return this._loadAudioBuffer(url, { timeoutMs: 7000, silent: true });
+  }
+
   // Background preloader for upcoming lesson words / talk phrases (English or Chinese)
   async prefetchEnglish(texts = [], personaId = null, { allowCloud = false, lang = null } = {}) {
     await this._staticIndexLoaded;

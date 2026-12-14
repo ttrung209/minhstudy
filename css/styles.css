@@ -8914,13 +8914,47 @@ body {
   box-shadow: 0 4px #d6c2ff;
   cursor: pointer;
 }
-.game-menu span { display: block; font-size: 28px; }
+.game-menu button {
+  padding: 0 0 10px;
+  overflow: hidden;
+  background: white;
+  box-shadow: 0 4px #dcd2f8, 0 6px 12px #5145931a;
+}
+.game-menu img {
+  display: block;
+  width: 100%;
+  height: clamp(78px, 23vw, 114px);
+  object-fit: cover;
+  margin-bottom: 9px;
+}
+.game-title { display: flex; align-items: center; gap: 8px; }
+.game-title img, .game-area p .game-item {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  object-fit: cover;
+  vertical-align: middle;
+}
 .game-area { text-align: center; color: #243e70; }
 .game-list { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; margin: 14px 0 20px; }
 .game-list button { padding: 10px; font-size: 16px; }
 .game-board { padding: 16px; border-radius: 24px; min-height: 300px; }
 .game-board button { font-size: clamp(30px, 8vw, 48px); background: transparent; box-shadow: none; }
-.game-shop { background: repeating-linear-gradient(#fff2d4 0 29%, #cf925a 29% 33.33%); }
+.game-board .game-item {
+  display: block;
+  margin: auto;
+  width: min(100%, 92px);
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 23%;
+  border: 3px solid #fff9;
+  box-shadow: 0 5px 8px #40250038;
+}
+.game-shop {
+  background: repeating-linear-gradient(#f4c38e 0%, #ffe7c0 29%, #b87246 29%, #da9661 33.33%);
+  box-shadow: inset 0 0 0 6px #c17a4b;
+  grid-template-rows: repeat(3, 1fr);
+}
 .repeat-line {
   display: block;
   margin: 4px auto;
@@ -8934,33 +8968,63 @@ body {
   font-size: 13px;
 }
 .game-find {
-  position: relative;
-  overflow: hidden;
   grid-template-columns: repeat(4,minmax(0,1fr));
-  background: linear-gradient(#bdeeff 25%,#ade796 55%,#66c080);
+  background: linear-gradient(#ffffff30,#35895344), url('/assets/images/unit-toys.jpg') center/cover;
 }
-.game-find::before, .game-find::after {
-  position: absolute;
-  width: 100%;
-  pointer-events: none;
-  text-align: center;
-  letter-spacing: 5px;
+.game-find button:nth-child(3n) { transform: translateY(12px) rotate(10deg); }
+.game-find button:nth-child(even) { transform: translateY(-9px) rotate(-12deg); }
+.game-find .game-item { border-radius: 50%; }
+.game-find button:disabled, .game-shop button:disabled { color: #166534; }
+.game-pop {
+  grid-template-columns: 1fr 1fr;
+  background: radial-gradient(ellipse at bottom, #fff, #a0dfff);
+  gap: 36px 12px;
+  padding: 26px 10px 36px;
 }
-.game-find::before { content: '🌳  ☁️  🏡  🌲'; top: 0; font-size: clamp(35px, 12vw, 56px); }
-.game-find::after { content: '🌿🌷🌱🌼🌿🌷'; bottom: -7px; font-size: 30px; }
-.game-find button { position: relative; }
-.game-find button:nth-child(3n) { transform: translateY(13px) rotate(14deg); }
-.game-find button:nth-child(even) { transform: translateY(-10px) rotate(-16deg); }
-.game-find button:nth-child(odd)::after { content: '🌿'; display: block; margin-top: -22px; position: relative; font-size: 25px; }
-.game-pop { grid-template-columns: 1fr 1fr; background: #e7f8ff; gap: 22px; }
 .game-pop button {
-  width: min(27vw,110px);
+  position: relative;
+  width: min(32vw, 146px);
+  aspect-ratio: .88;
   justify-self: center;
-  border-radius: 50% 50% 48% 48%;
-  background: radial-gradient(circle at 30% 16%, white, #ff99ba 19%, #ec598b);
+  border-radius: 52% 52% 48% 48%;
+  --skin: #fc5986;
+  background: radial-gradient(ellipse at 32% 12%, #fff 0%, #ffffff52 10%, transparent 36%),
+    radial-gradient(ellipse at 48% 40%, #fffa, transparent 67%), var(--skin);
+  box-shadow: inset -6px -10px 15px #57173733, inset 3px 4px 8px #fff9, 0 12px 12px -6px #26579144;
   animation: game-float 2s ease-in-out infinite alternate;
 }
-.game-pop button:nth-child(even) { background: radial-gradient(circle at 30% 16%,white,#ffe795 19%,#ffb82e); animation-delay: -1s; }
+.game-pop .game-item { width: 72%; border-radius: 50%; }
+.game-pop button::after {
+  content: '';
+  position: absolute;
+  top: 99%;
+  left: calc(50% - 7px);
+  border: 7px solid transparent;
+  border-bottom: 12px solid var(--skin);
+  border-top: 0;
+}
+.game-pop button:nth-child(2) { --skin: #ffb82e; animation-delay: -1s; }
+.game-pop button:nth-child(3) { --skin: #26cfa3; animation-delay: -.6s; }
+.game-pop button:nth-child(4) { --skin: #9969ff; animation-delay: -1.5s; }
+.game-pop button.is-popped { animation: game-pop-out .25s forwards; }
+@keyframes game-pop-out { to { scale: 1.3; opacity: 0; } }
 @keyframes game-float { to { transform: translateY(-9px); } }
 @media (prefers-reduced-motion: reduce) { .game-pop button { animation: none; } }
 .teacher-tip { font-size: 14px; color: #485675; margin: 6px 0; }
+
+.page-scroll, .wl-scroll, .talk-chat-scroll, .lesson-body {
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.unit-section, .story-book-card, .karaoke-song-card, .vocab-card {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 160px;
+}
+.unit-section { contain-intrinsic-block-size: auto 840px; }
+@media (max-width: 800px), (pointer: coarse) {
+  .top-stats-bar, .bottom-nav, .talk-header, .talk-dock, .sub-header {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: #fffffff5;
+  }
+}
