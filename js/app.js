@@ -1297,22 +1297,16 @@ function renderTalkTab() {
     <div class="talk-dock">
       <div class="talk-mic-hint ${talkState.micHint ? '' : 'hidden'}" id="talk-mic-hint">${escapeHtml(talkState.micHint)}</div>
 
-      <div class="talk-mic-stage">
-        <button
-          type="button"
-          id="btn-talk-mic"
-          class="talk-mic-orb btn-hold-mic ${talkState.recording ? 'is-holding' : ''}"
-          aria-label="Giữ để nói ${isZh() ? 'Tiếng Trung' : 'Tiếng Anh'}"
-          ${talkState.loading ? 'disabled' : ''}
-        >
-          <span class="talk-orb-ring talk-orb-ring--1" aria-hidden="true"></span>
-          <span class="talk-orb-ring talk-orb-ring--2" aria-hidden="true"></span>
-          <span class="hold-mic-ico">${SVG_ICONS.mic}</span>
-        </button>
-        <div class="talk-mic-caption ${talkState.recording ? 'is-holding' : ''}" id="talk-mic-caption">
-          ${talkState.recording ? 'ĐANG NGHE... THẢ ĐỂ GỬI' : 'GIỮ ĐỂ NÓI'}
-        </div>
-      </div>
+      <button
+        type="button"
+        id="btn-talk-mic"
+        class="talk-mic-button btn-hold-mic ${talkState.recording ? 'is-holding' : ''}"
+        aria-label="Giữ để nói ${isZh() ? 'tiếng Trung' : 'tiếng Anh'}"
+        ${talkState.loading ? 'disabled' : ''}
+      >
+        <span class="hold-mic-ico" aria-hidden="true">${SVG_ICONS.mic}</span>
+        <span id="talk-mic-caption">${talkState.recording ? 'Đang nghe · Thả để gửi' : 'Giữ để nói'}</span>
+      </button>
     </div>
   `;
 
@@ -1452,8 +1446,7 @@ function updateTalkMicVisual(isHolding, hintText = null) {
   }
   const caption = document.getElementById('talk-mic-caption');
   if (caption) {
-    caption.classList.toggle('is-holding', isHolding);
-    caption.textContent = isHolding ? 'ĐANG NGHE... THẢ ĐỂ GỬI' : 'GIỮ ĐỂ NÓI';
+    caption.textContent = isHolding ? 'Đang nghe · Thả để gửi' : 'Giữ để nói';
   }
   if (hintText !== null) {
     talkState.micHint = hintText;

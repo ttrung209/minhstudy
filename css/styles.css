@@ -4895,7 +4895,7 @@ body {
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   border-top: 1.5px solid rgba(255, 255, 255, 0.95);
-  padding: 8px 14px calc(var(--nav-height) + var(--safe-bottom) + 14px);
+  padding: 5px 14px calc(var(--nav-height) + var(--safe-bottom) + 10px);
 }
 .talk-mic-hint {
   max-height: 3.5em;
@@ -7951,115 +7951,35 @@ body {
   box-shadow: none;
 }
 
-/* Centered Big Circular 3D Hold-to-Talk Microphone Orb */
-.talk-mic-stage {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
-  gap: 16px;
-  padding: 3px 0 2px;
-}
-
-.talk-mic-orb {
-  position: relative;
-  flex: 0 0 56px;
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  border: 4px solid #ffffff;
-  background: linear-gradient(160deg, #38bdf8 0%, #0284c7 100%);
-  color: #ffffff;
+/* Hold-to-talk control */
+.talk-mic-button {
+  align-self: center;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  min-width: min(200px, 100%);
+  max-width: 100%;
+  padding: 7px 16px;
+  border: 1px solid #1853a0;
+  border-radius: 999px;
+  background: linear-gradient(160deg, #2174ce, #164c9e);
+  color: #fff;
+  box-shadow: 0 3px 0 #123e80;
+  font: 850 14px/1.2 var(--font-display);
   cursor: pointer;
-  box-shadow:
-    0 7px 0 #0369a1,
-    0 12px 24px rgba(2, 132, 199, 0.36);
-  transition: transform 0.14s ease, box-shadow 0.16s ease, background 0.16s ease;
 }
 
-.talk-mic-orb:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
+.talk-mic-button:disabled { opacity: .6; cursor: not-allowed; }
+.talk-mic-button:focus-visible { outline: 2px solid #194b9e; outline-offset: 3px; }
 
-.talk-mic-orb .hold-mic-ico .ui-svg {
-  width: 27px;
-  height: 27px;
-  position: relative;
-  z-index: 2;
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.18));
-}
-
-.talk-orb-ring {
-  position: absolute;
-  inset: -6px;
-  border-radius: 50%;
-  border: 2.5px solid rgba(56, 189, 248, 0.38);
-  pointer-events: none;
-  opacity: 0.7;
-}
-
-.talk-orb-ring--2 {
-  inset: -13px;
-  border-color: rgba(56, 189, 248, 0.18);
-}
-
-.talk-mic-orb.is-holding {
-  background: linear-gradient(160deg, #ff5e7e 0%, #e11d48 100%);
-  transform: translateY(4px) scale(1.06);
-  box-shadow:
-    0 3px 0 #9f1239,
-    0 0 0 10px rgba(244, 63, 94, 0.24),
-    0 10px 26px rgba(225, 29, 72, 0.42);
-  animation: talkOrbPulse 0.95s ease-in-out infinite;
-}
-
-.talk-mic-orb.is-holding .talk-orb-ring--1 {
-  border-color: rgba(251, 113, 133, 0.65);
-  animation: talkRingRipple 1.1s ease-out infinite;
-}
-
-.talk-mic-orb.is-holding .talk-orb-ring--2 {
-  border-color: rgba(251, 113, 133, 0.45);
-  animation: talkRingRipple 1.1s ease-out 0.35s infinite;
-}
-
-.talk-mic-caption {
-  max-width: 16ch;
-  font-family: var(--font-display);
-  font-size: 13px;
-  font-weight: 800;
-  letter-spacing: 0.4px;
-  color: var(--blue-dark);
-  text-transform: uppercase;
-  user-select: none;
-}
-
-.talk-mic-caption.is-holding {
-  color: #e11d48;
-}
-
-@keyframes talkOrbPulse {
-  0%, 100% {
-    box-shadow: 0 3px 0 #9f1239, 0 0 0 8px rgba(244, 63, 94, 0.24), 0 10px 24px rgba(225, 29, 72, 0.38);
-  }
-  50% {
-    box-shadow: 0 3px 0 #9f1239, 0 0 0 15px rgba(244, 63, 94, 0.12), 0 12px 30px rgba(225, 29, 72, 0.48);
-  }
-}
-
-@keyframes talkRingRipple {
-  0% {
-    transform: scale(0.96);
-    opacity: 0.85;
-  }
-  100% {
-    transform: scale(1.32);
-    opacity: 0;
-  }
+.talk-mic-button.is-holding {
+  background: #b9234b;
+  border-color: #a1183d;
+  box-shadow: 0 2px 0 #811333;
+  transform: translateY(1px);
+  animation: none;
 }
 
 /* ============================================================
@@ -9234,6 +9154,5 @@ body {
   .talk-topics-strip { padding: 3px 0 1px; }
   .talk-topic-chip { padding: 4px 9px; }
   .talk-dock { padding-top: 4px; gap: 3px; }
-  .talk-mic-orb { flex-basis: 48px; width: 48px; height: 48px; }
   .talk-mic-hint { max-height: 2.5em; }
 }
