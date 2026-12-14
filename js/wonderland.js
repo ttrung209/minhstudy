@@ -1598,13 +1598,13 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
       notes.forEach(([freq, rawDur], i) => {
         const dur = rawDur * tempoScale;
         const start = origin + offset;
-        // Lead melody (warm marimba/kalimba)
+        // Keep the backing below the vocal to avoid beating against the sung pitch.
         scheduleTone(ctx, {
-          freq,
+          freq: vocal ? freq / 2 : freq,
           start,
           dur,
-          type: 'triangle',
-          gainPeak: instrumental ? 0.145 : 0.075,
+          type: vocal ? 'sine' : 'triangle',
+          gainPeak: vocal ? 0.042 : instrumental ? 0.145 : 0.075,
         });
         if (instrumental) {
           // Sparkle bell overtone (+1 octave) for crisp sing-along pitch cue
