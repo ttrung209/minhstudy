@@ -207,12 +207,12 @@ const ZH_WORD_MAP = {
   shark: { zh: '鲨鱼', pinyin: 'shā yú', phonetic: 'sa duy', exZh: '鲨鱼宝宝', exVi: 'Cá mập con Baby Shark', tip: 'Shā yú bǎo bao — Cá mập con đu đu!' },
 
   // --- CHẶNG 16: ƯỚC MƠ CỦA BÉ ---
-  doctor: { zh: '医生', pinyin: 'yī shēng', phonetic: 'i sâng', exZh: '温柔的医生', exVi: 'Cô bác sĩ dịu hiền', tip: 'Yī shēng (Hán-Việt: y sinh) là bác sĩ!' },
+  doctor: { zh: '医生', pinyin: 'yī shēng', phonetic: 'i sâng', exZh: '温柔的医生', exVi: 'Bác sĩ dịu hiền', tip: 'Yī shēng (Hán-Việt: y sinh) là bác sĩ!' },
   teacher: { zh: '老师', pinyin: 'lǎo shī', phonetic: 'lảo sư', exZh: '老师好！', exVi: 'Con chào thầy/cô ạ!', tip: 'Lǎo shī (Hán-Việt: lão sư) là thầy/cô giáo!' },
-  police: { zh: '警察', pinyin: 'jǐng chá', phonetic: 'chỉnh chá', exZh: '勇敢的警察', exVi: 'Chú công an dũng cảm', tip: 'Jǐng chá (Hán-Việt: cảnh sát) bảo vệ mọi người!' },
-  firefighter: { zh: '消防员', pinyin: 'xiāo fáng yuán', phonetic: 'xeo pháng duén', exZh: '英雄消防员', exVi: 'Chú lính cứu hỏa anh hùng', tip: 'Xiāo fáng yuán dũng cảm dập lửa!' },
+  police: { zh: '警察', pinyin: 'jǐng chá', phonetic: 'chỉnh chá', exZh: '勇敢的警察', exVi: 'Cảnh sát dũng cảm', tip: 'Jǐng chá (Hán-Việt: cảnh sát) bảo vệ mọi người!' },
+  firefighter: { zh: '消防员', pinyin: 'xiāo fáng yuán', phonetic: 'xeo pháng duén', exZh: '英雄消防员', exVi: 'Lính cứu hỏa anh hùng', tip: 'Xiāo fáng yuán dũng cảm dập lửa!' },
   chef: { zh: '厨师', pinyin: 'chú shī', phonetic: 'chú sư', exZh: '开心厨师', exVi: 'Đầu bếp nấu ăn ngon', tip: 'Chú shī nấu thật nhiều món thơm ngon!' },
-  pilot: { zh: '飞行员', pinyin: 'fēi xíng yuán', phonetic: 'phây xính duén', exZh: '聪明飞行员', exVi: 'Chú phi công tài giỏi', tip: 'Fēi xíng yuán lái máy bay trên bầu trời!' },
+  pilot: { zh: '飞行员', pinyin: 'fēi xíng yuán', phonetic: 'phây xính duén', exZh: '聪明飞行员', exVi: 'Phi công tài giỏi', tip: 'Fēi xíng yuán lái máy bay trên bầu trời!' },
   farmer: { zh: '农民', pinyin: 'nóng mín', phonetic: 'núng mín', exZh: '勤劳的农民', exVi: 'Cô chú nông dân chăm chỉ', tip: 'Nóng mín nghe giống hệt “Nông dân” luôn!' },
   astronaut: { zh: '宇航员', pinyin: 'yǔ háng yuán', phonetic: 'ủy háng duén', exZh: '小小宇航员', exVi: 'Phi hành gia nhí khám phá vũ trụ', tip: 'Yǔ háng yuán bay vào không gian khám phá sao!' },
 };

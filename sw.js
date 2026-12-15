@@ -1,4 +1,4 @@
-const CACHE_NAME = 'minhstudy-pwa-v77';
+const CACHE_NAME = 'minhstudy-pwa-v78';
 const APP_SHELL = [
   '/',
   '/index.html',

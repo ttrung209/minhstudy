@@ -748,8 +748,8 @@ export const WORDS = {
   // --- CHẶNG 16: NGHỀ NGHIỆP MƠ ƯỚC ---
   doctor: {
     id: 'doctor', en: 'Doctor', vi: 'Bác sĩ', phonetic: 'đóc-tơ', ipa: '/ˈdɑːk.tər/',
-    photo: '/assets/words/doctor.jpg?v=37', emoji: '🩺', bg: '#DFFCF3', tip: 'Cô bác sĩ dịu hiền khám bệnh giúp mọi người khỏe mạnh!',
-    exampleEn: 'Kind friendly doctor', exampleVi: 'Cô bác sĩ dịu hiền'
+    photo: '/assets/words/doctor-pair.jpg', emoji: '🩺', bg: '#DFFCF3', tip: 'Bác sĩ dịu hiền khám bệnh giúp mọi người khỏe mạnh!',
+    exampleEn: 'Kind friendly doctor', exampleVi: 'Bác sĩ dịu hiền'
   },
   teacher: {
     id: 'teacher', en: 'Teacher', vi: 'Thầy/cô giáo', phonetic: 'ti-chơ', ipa: '/ˈtiː.tʃər/',
@@ -757,33 +757,33 @@ export const WORDS = {
     exampleEn: 'I love my teacher', exampleVi: 'Con thương thầy/cô giáo của con'
   },
   police: {
-    id: 'police', en: 'Police', vi: 'Chú công an', phonetic: 'pơ-lít-x', ipa: '/pəˈliːs/',
-    photo: '/assets/words/police.jpg?v=37', emoji: '👮', bg: '#DFF6FF', tip: 'Chú công an giữ gìn trật tự an toàn cho mọi người!',
-    exampleEn: 'Brave police officer', exampleVi: 'Chú công an dũng cảm'
+    id: 'police', en: 'Police', vi: 'Cảnh sát', phonetic: 'pơ-lít-x', ipa: '/pəˈliːs/',
+    photo: '/assets/words/police-pair.jpg', emoji: '👮', bg: '#DFF6FF', tip: 'Cảnh sát giữ gìn trật tự an toàn cho mọi người!',
+    exampleEn: 'Brave police officer', exampleVi: 'Cảnh sát dũng cảm'
   },
   firefighter: {
     id: 'firefighter', en: 'Firefighter', vi: 'Lính cứu hỏa', phonetic: 'phai-ơ-phai-tơ', ipa: '/ˈfaɪr.faɪ.tər/',
-    photo: '/assets/words/firefighter.jpg?v=37', emoji: '🚒', bg: '#FFE6E6', tip: 'Chú lính cứu hỏa dũng cảm chữa cháy giúp mọi người!',
-    exampleEn: 'Hero firefighter', exampleVi: 'Chú lính cứu hỏa anh hùng'
+    photo: '/assets/words/firefighter-pair.jpg', emoji: '🚒', bg: '#FFE6E6', tip: 'Lính cứu hỏa dũng cảm chữa cháy giúp mọi người!',
+    exampleEn: 'Hero firefighter', exampleVi: 'Lính cứu hỏa anh hùng'
   },
   chef: {
     id: 'chef', en: 'Chef', vi: 'Đầu bếp', phonetic: 'sép', ipa: '/ʃef/',
-    photo: '/assets/words/chef.jpg?v=37', emoji: '👨‍🍳', bg: '#FFF7D6', tip: 'Cô chú đầu bếp nấu thật nhiều món ăn ngon!',
+    photo: '/assets/words/chef-pair.jpg', emoji: '👨‍🍳', bg: '#FFF7D6', tip: 'Cô chú đầu bếp nấu thật nhiều món ăn ngon!',
     exampleEn: 'Happy master chef', exampleVi: 'Đầu bếp vui tính'
   },
   pilot: {
     id: 'pilot', en: 'Pilot', vi: 'Phi công', phonetic: 'pai-lợt', ipa: '/ˈpaɪ.lət/',
-    photo: '/assets/words/pilot.jpg?v=37', emoji: '🧑‍✈️', bg: '#E0F5FF', tip: 'Phi công lái máy bay đưa mọi người đi du lịch!',
-    exampleEn: 'Smart airline pilot', exampleVi: 'Chú phi công tài giỏi'
+    photo: '/assets/words/pilot-pair.jpg', emoji: '🧑‍✈️', bg: '#E0F5FF', tip: 'Phi công lái máy bay đưa mọi người đi du lịch!',
+    exampleEn: 'Smart airline pilot', exampleVi: 'Phi công tài giỏi'
   },
   farmer: {
     id: 'farmer', en: 'Farmer', vi: 'Nông dân', phonetic: 'pha-mơ', ipa: '/ˈfɑːr.mər/',
-    photo: '/assets/words/farmer.jpg?v=37', emoji: '🧑‍🌾', bg: '#E8FAD8', tip: 'Cô chú nông dân trồng lúa và rau củ tươi ngon!',
+    photo: '/assets/words/farmer-pair.jpg', emoji: '🧑‍🌾', bg: '#E8FAD8', tip: 'Cô chú nông dân trồng lúa và rau củ tươi ngon!',
     exampleEn: 'Kind happy farmer', exampleVi: 'Cô chú nông dân chăm chỉ'
   },
   astronaut: {
     id: 'astronaut', en: 'Astronaut', vi: 'Phi hành gia', phonetic: 'át-xờ-trơ-nót', ipa: '/ˈæs.trə.nɑːt/',
-    photo: '/assets/words/astronaut.jpg?v=37', emoji: '👩‍🚀', bg: '#EDE7FF', tip: 'Phi hành gia bay vào vũ trụ khám phá các ngôi sao!',
+    photo: '/assets/words/astronaut-pair.jpg', emoji: '👩‍🚀', bg: '#EDE7FF', tip: 'Phi hành gia bay vào vũ trụ khám phá các ngôi sao!',
     exampleEn: 'Brave space astronaut', exampleVi: 'Phi hành gia khám phá vũ trụ'
   },
 };
