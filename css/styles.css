@@ -9138,3 +9138,5 @@ body {
 }
 .match-tile-label { min-width: 0; }
 .bank-chip:has(.lesson-pinyin) { padding: 7px 12px; }
+
+.app-motion { pointer-events: none; }

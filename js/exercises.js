@@ -4,7 +4,7 @@
 // ============================================================
 
 import { WORDS } from './curriculum.js';
-import { getInstantVideoSrc } from './videoCache.js';
+import { renderMotionClip } from './videoCache.js';
 
 export function matchesSpeech(text, target) {
   const clean = value => value.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
@@ -88,22 +88,11 @@ export function renderWordVisual(word, size = 'md') {
   const isHero = size === 'xl' || size === 'lg';
 
   if (isHero && word.animVideo) {
-    const videoSrc = getInstantVideoSrc(word.animVideo);
     const squareCls = word.animVideoSquare ? ' word-visual--video-square' : '';
     return `
       <div class="word-visual word-visual--${size} word-visual--photo word-visual--video${squareCls} live-photo-stage" style="background:${word.bg || '#FFF4CC'}">
         ${word.letter ? `<span class="letter-badge">${word.letter}</span>` : ''}
-        <video
-          src="${videoSrc}"
-          poster="${word.photo || ''}"
-          class="word-real-photo word-anim-video"
-          autoplay
-          loop
-          muted
-          playsinline
-          preload="auto"
-          disablePictureInPicture
-        ></video>
+        ${renderMotionClip(word.animVideo, word.photo || '', 'word-real-photo word-anim-video', word.en)}
       </div>
     `;
   }

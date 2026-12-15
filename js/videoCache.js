@@ -8,8 +8,39 @@ const VIDEO_CACHE_NAME = 'minhstudy-video-v1';
 const blobUrlMap = new Map();
 const inFlightMap = new Map();
 
+export const isAppleMobile = typeof navigator !== 'undefined' && (
+  /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+);
+
+const escapeAttr = value => String(value).replace(/[&<>"']/g, char =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]
+);
+
+export function renderMotionClip(url, poster, className, label = '') {
+  if (isAppleMobile) {
+    // An animated image cannot invoke the native media player in an iOS WebView.
+    const image = url.replace(/\.mp4(?:\?.*)?$/, '.webp');
+    return `<img src="${escapeAttr(image)}" data-motion-poster="${escapeAttr(poster)}"
+      class="${escapeAttr(className)} app-motion" alt="${escapeAttr(label)}" decoding="async" />`;
+  }
+  return `<video src="${escapeAttr(getInstantVideoSrc(url))}" poster="${escapeAttr(poster)}"
+    class="${escapeAttr(className)} app-motion" autoplay loop muted playsinline webkit-playsinline
+    disablepictureinpicture disableremoteplayback preload="auto" aria-label="${escapeAttr(label)}"></video>`;
+}
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('error', event => {
+    const image = event.target;
+    if (!image?.matches?.('img[data-motion-poster]')) return;
+    const poster = image.dataset.motionPoster;
+    delete image.dataset.motionPoster;
+    if (poster) image.src = poster;
+  }, true);
+}
+
 async function fetchAndCacheBlobUrl(url) {
-  if (!url) return null;
+  if (isAppleMobile || !url) return null;
   if (blobUrlMap.has(url)) return blobUrlMap.get(url);
   if (inFlightMap.has(url)) return inFlightMap.get(url);
 
@@ -60,7 +91,7 @@ async function fetchAndCacheBlobUrl(url) {
  * Returns an instant in-memory blob: URL if preloaded;
  * otherwise starts background caching and returns the faststart network URL.
  */
-export function getInstantVideoSrc(url) {
+function getInstantVideoSrc(url) {
   if (!url) return '';
   const cached = blobUrlMap.get(url);
   if (cached) return cached;

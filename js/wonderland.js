@@ -17,7 +17,7 @@ import { FOUR_TONES_DEMO, PINYIN_DECK, KARAOKE_SONGS_ZH } from './phonicsDataZh.
 import { CLASSIC_STORIES } from './storyLibrary.js';
 import { CLASSIC_STORIES_ZH } from './storyLibraryZh.js';
 import { renderCertificateDataUrl, shareOrDownloadCertificate } from './certificate.js';
-import { getInstantVideoSrc, preloadVideoUrls } from './videoCache.js';
+import { renderMotionClip, preloadVideoUrls } from './videoCache.js';
 
 export const PET_LV1_VIDEOS = {
   puppy: '/assets/video/pet-puppy.mp4?v=48',
@@ -339,7 +339,7 @@ export function openPetStudio({ state, saveState, sound, launchConfetti, overlay
               ${hatItem ? `<span class="pet-wear pet-wear--hat" data-species="${pet.species}" data-hat="${hatItem.id}">${hatItem.emoji}</span>` : ''}
               ${
                 evo.currentVideo
-                  ? `<video src="${getInstantVideoSrc(evo.currentVideo)}" poster="${evo.currentImg}" class="pet-main-photo pet-main-video" autoplay loop muted playsinline preload="auto" aria-label="${escapeHtml(evo.currentTitle)}"></video>`
+                  ? renderMotionClip(evo.currentVideo, evo.currentImg, 'pet-main-photo pet-main-video', evo.currentTitle)
                   : `<img src="${evo.currentImg}" alt="${escapeHtml(evo.currentTitle)}" class="pet-main-photo" />`
               }
               ${accItem ? `<span class="pet-wear pet-wear--acc" data-species="${pet.species}" data-acc="${accItem.id}">${accItem.emoji}</span>` : ''}

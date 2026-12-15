@@ -46,7 +46,7 @@ import {
 } from './aiPhoto.js';
 import { SPEAK_SPEEDS, TALK_TOPICS, sendTalkTurn } from './talkPractice.js';
 import { SVG_ICONS } from './icons.js';
-import { getInstantVideoSrc, preloadLessonVideos, warmStartupVideos } from './videoCache.js';
+import { isAppleMobile as appleMobile, renderMotionClip, preloadLessonVideos, warmStartupVideos } from './videoCache.js';
 import {
   PET_LV1_VIDEOS,
   getPetMeta,
@@ -265,8 +265,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 
-const appleMobile = /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
-  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const androidMobile = /Android/i.test(navigator.userAgent);
 const appDisplay = window.matchMedia('(display-mode: standalone)');
 let installedThisSession = false;
@@ -512,13 +510,7 @@ function renderOnboarding() {
     <div class="onboarding-screen">
       <div class="onboarding-hero">
         <div class="mascot-stage">
-          <video
-            src="${getInstantVideoSrc(MINH_LAUGH_VIDEO)}"
-            poster="/assets/images/minh-laugh.jpg"
-            class="mascot-hero-img mascot-hero-video"
-            autoplay loop muted playsinline preload="auto"
-            aria-label="Mình Study"
-          ></video>
+          ${renderMotionClip(MINH_LAUGH_VIDEO, '/assets/images/minh-laugh.jpg', 'mascot-hero-img mascot-hero-video', 'Mình Study')}
         </div>
         <h1 class="onboarding-title">Chào bé! Chào mừng đến <span>Mình Study</span> ✨</h1>
       </div>
@@ -785,13 +777,7 @@ function renderLearnTab() {
           </div>
           <button class="hero-mascot-btn kidi-live-avatar" id="btn-kidi-hi" title="Chạm Mình Study nè!">
             <span class="mascot-ring"></span>
-            <video
-              src="${getInstantVideoSrc(MINH_LAUGH_VIDEO)}"
-              poster="/assets/images/minh-laugh.jpg"
-              class="hero-mascot-video"
-              autoplay loop muted playsinline preload="auto"
-              aria-label="Mình Study"
-            ></video>
+            ${renderMotionClip(MINH_LAUGH_VIDEO, '/assets/images/minh-laugh.jpg', 'hero-mascot-video', 'Mình Study')}
           </button>
         </div>
 
