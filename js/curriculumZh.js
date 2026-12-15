@@ -240,12 +240,26 @@ for (const [id, base] of Object.entries(EN_WORDS)) {
   }
 }
 
+// Readings for sentence tokens that are not individual vocabulary entries.
+const lessonTokenPinyin = new Map([
+  ...Object.values(WORDS_ZH).filter(word => word.pinyin).map(word => [word.en, word.pinyin]),
+  ['你', 'nǐ'], ['好', 'hǎo'], ['谢', 'xiè'], ['红', 'hóng'], ['蓝', 'lán'],
+  ['个', 'ge'], ['可爱', 'kě ài'], ['的', 'de'], ['我', 'wǒ'], ['爱', 'ài'],
+  ['喝', 'hē'], ['很', 'hěn'], ['大', 'dà'], ['开', 'kāi'], ['飞', 'fēi'],
+  ['高高', 'gāo gāo'], ['下', 'xià'], ['雨', 'yǔ'], ['了', 'le'],
+  ['玩', 'wán'], ['吃', 'chī'], ['会', 'huì'],
+]);
+
+export function getLessonTokenPinyin(token) {
+  return lessonTokenPinyin.get(token) || '';
+}
+
 // Chinese sentence-builder phrases mapped cleanly to each unit's lessons
 const ZH_LESSON_PHRASES = {
   u1_l1: [{ vi: 'Xin chào nha!', tokens: ['你', '好'], distractors: ['再见', '小猫'], emoji: '👋✨' }],
-  u1_l4: [{ vi: 'Cảm ơn nhé!', tokens: ['谢', '谢'], distractors: ['你好', '鸡蛋'], emoji: '🙏✨' }],
+  u1_l4: [{ vi: 'Cảm ơn nhé!', tokens: ['谢', '谢'], tokenPinyin: ['xiè', 'xie'], distractors: ['你好', '鸡蛋'], emoji: '🙏✨' }],
   u2_l1: [{ vi: 'Quả táo đỏ!', tokens: ['红', '苹果'], distractors: ['蓝', '小猫'], emoji: '🍎✨' }],
-  u2_l3: [{ vi: 'Một quả táo!', tokens: ['一', '个', '苹果'], distractors: ['三', '小狗'], emoji: '1️⃣🍎' }],
+  u2_l3: [{ vi: 'Một quả táo!', tokens: ['一', '个', '苹果'], tokenPinyin: ['yí'], distractors: ['三', '小狗'], emoji: '1️⃣🍎' }],
   u3_l3: [{ vi: 'Chú mèo nhỏ dễ thương!', tokens: ['可爱', '的', '小猫'], distractors: ['大象', '苹果'], emoji: '🐱💖' }],
   u4_l1: [{ vi: 'Con yêu Mẹ!', tokens: ['我', '爱', '妈妈'], distractors: ['爸爸', '小狗'], emoji: '💖👩' }],
   u4_l3: [{ vi: 'Con yêu Ba!', tokens: ['我', '爱', '爸爸'], distractors: ['妈妈', '苹果'], emoji: '💖👨' }],

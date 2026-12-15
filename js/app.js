@@ -25,6 +25,7 @@ import {
   getLessonByIdForLang,
   getUnitWordsForLang,
   renderTonePinyinHtml,
+  getLessonTokenPinyin,
 } from './curriculumZh.js';
 import { TALK_TOPICS_ZH } from './talkPracticeZh.js';
 import {
@@ -88,6 +89,15 @@ function getActiveProgress() {
 function renderPronunciationHtml(word) {
   if (!word?.ipa) return '';
   return isZh() || word.lang === 'zh' ? renderTonePinyinHtml(word.ipa) : escapeHtml(word.ipa);
+}
+
+function renderLessonPinyin(pinyin) {
+  if (!isZh() || !pinyin) return '';
+  return `<span class="lesson-pinyin" lang="zh-Latn">${renderTonePinyinHtml(pinyin)}</span>`;
+}
+
+function renderBankWord(item) {
+  return escapeHtml(item.text) + renderLessonPinyin(item.pinyin);
 }
 
 function renderLangSwitcherHtml(extraClass = '') {
@@ -3099,6 +3109,7 @@ function renderLessonExercise() {
             return `
             <button class="word-option-btn" data-opt-id="${id}" data-speak-en="${escapeHtml(w.en)}">
               <span class="word-opt-en">${escapeHtml(w.en)}</span>
+              ${renderLessonPinyin(w.pinyin)}
             </button>
           `;
           })
@@ -3166,7 +3177,10 @@ function renderLessonExercise() {
               return `
               <button class="match-tile match-tile--en" data-match-left="${id}">
                 <span class="match-speaker-ico">${SVG_ICONS.speaker}</span>
-                <strong class="match-tile-text">${escapeHtml(w.en)}</strong>
+                <span class="match-tile-label">
+                  <strong class="match-tile-text">${escapeHtml(w.en)}</strong>
+                  ${renderLessonPinyin(w.pinyin)}
+                </span>
                 <span class="match-anchor-dot match-anchor-dot--right" aria-hidden="true"></span>
               </button>
             `;
@@ -3203,8 +3217,12 @@ function renderLessonExercise() {
   else if (ex.type === 'word_bank') {
     const phrase = ex.phrase;
     session.bankPool = shuffle([
-      ...phrase.tokens.map((t, idx) => ({ id: `t_${idx}`, text: t })),
-      ...(phrase.distractors || []).map((t, idx) => ({ id: `d_${idx}`, text: t })),
+      ...phrase.tokens.map((text, idx) => ({
+        id: `t_${idx}`, text, pinyin: phrase.tokenPinyin?.[idx] || getLessonTokenPinyin(text),
+      })),
+      ...(phrase.distractors || []).map((text, idx) => ({
+        id: `d_${idx}`, text, pinyin: getLessonTokenPinyin(text),
+      })),
     ]);
     session.bankSelected = [];
 
@@ -3226,7 +3244,7 @@ function renderLessonExercise() {
         ${session.bankPool
           .map(
             (item) => `
-          <button class="bank-chip" data-chip-id="${item.id}">${escapeHtml(item.text)}</button>
+          <button class="bank-chip" data-chip-id="${item.id}">${renderBankWord(item)}</button>
         `
           )
           .join('')}
@@ -3716,7 +3734,7 @@ function bindExerciseEvents(ex) {
         tray.innerHTML = session.bankSelected
           .map(
             (item) =>
-              `<button class="bank-chip bank-chip--tray" data-remove-id="${item.id}">${escapeHtml(item.text)}</button>`
+              `<button class="bank-chip bank-chip--tray" data-remove-id="${item.id}">${renderBankWord(item)}</button>`
           )
           .join('');
         checkBtn.disabled = false;
@@ -3752,6 +3770,9 @@ function bindExerciseEvents(ex) {
       const joiner = isZh() ? '' : ' ';
       const built = session.bankSelected.map((i) => i.text).join(joiner);
       const target = ex.phrase.tokens.join(joiner);
+      const pinyin = isZh() ? ex.phrase.tokens.map((text, idx) =>
+        ex.phrase.tokenPinyin?.[idx] || getLessonTokenPinyin(text)
+      ).join(' ') : '';
       const isCorrect = built.toLowerCase() === target.toLowerCase();
 
       if (isCorrect) {
@@ -3762,6 +3783,7 @@ function bindExerciseEvents(ex) {
           correct: true,
           title: 'Bé ghép câu chuẩn quá đi! 🧱🎉',
           detail: `${target} — ${ex.phrase.vi}`,
+          pinyin,
         });
       } else {
         sound.playWrong();
@@ -3770,6 +3792,7 @@ function bindExerciseEvents(ex) {
           correct: false,
           title: 'Sắp đúng rồi bé ơi! Xem câu chuẩn nhé 💪',
           detail: `Câu đúng là: ${target}`,
+          pinyin,
         });
       }
     });
@@ -3951,7 +3974,7 @@ function bindExerciseEvents(ex) {
   }
 }
 
-function showFeedbackDrawer({ correct, title, detail }) {
+function showFeedbackDrawer({ correct, title, detail, pinyin }) {
   const drawer = document.getElementById('feedback-drawer');
   const footer = document.getElementById('lesson-footer');
   if (footer) footer.classList.add('hidden');
@@ -3963,6 +3986,7 @@ function showFeedbackDrawer({ correct, title, detail }) {
       <div>
         <div class="feedback-title">${escapeHtml(title)}</div>
         <div class="feedback-detail">${escapeHtml(detail)}</div>
+        ${renderLessonPinyin(pinyin)}
       </div>
     </div>
     <button class="btn-3d ${correct ? 'btn-green' : 'btn-coral'} btn-lg btn-block" id="btn-feedback-continue">
@@ -4085,7 +4109,7 @@ function renderLessonComplete() {
               const ico = w.photo
                 ? `<img src="${w.photo}" alt="${escapeHtml(w.en)}" class="cw-pill-photo" />`
                 : `<span>${w.emoji}</span>`;
-              return `<button class="cw-pill" data-cw-speak="${escapeHtml(w.en)}">${ico} <span>${escapeHtml(w.en)}</span></button>`;
+              return `<button class="cw-pill" data-cw-speak="${escapeHtml(w.en)}">${ico} <span>${escapeHtml(w.en)}${renderLessonPinyin(w.pinyin)}</span></button>`;
             })
             .join('')}
         </div>

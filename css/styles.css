@@ -9126,3 +9126,15 @@ body {
   font-size: 16px;
 }
 .daily-study-arrow { font-size: 25px; line-height: 1; }
+
+.lesson-pinyin {
+  display: block;
+  margin-top: 3px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 750;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.match-tile-label { min-width: 0; }
+.bank-chip:has(.lesson-pinyin) { padding: 7px 12px; }
