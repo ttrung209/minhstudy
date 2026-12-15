@@ -208,7 +208,7 @@ const ZH_WORD_MAP = {
 
   // --- CHẶNG 16: ƯỚC MƠ CỦA BÉ ---
   doctor: { zh: '医生', pinyin: 'yī shēng', phonetic: 'i sâng', exZh: '温柔的医生', exVi: 'Cô bác sĩ dịu hiền', tip: 'Yī shēng (Hán-Việt: y sinh) là bác sĩ!' },
-  teacher: { zh: '老师', pinyin: 'lǎo shī', phonetic: 'lảo sư', exZh: '老师好！', exVi: 'Con chào cô giáo ạ!', tip: 'Lǎo shī (Hán-Việt: lão sư) là thầy/cô giáo!' },
+  teacher: { zh: '老师', pinyin: 'lǎo shī', phonetic: 'lảo sư', exZh: '老师好！', exVi: 'Con chào thầy/cô ạ!', tip: 'Lǎo shī (Hán-Việt: lão sư) là thầy/cô giáo!' },
   police: { zh: '警察', pinyin: 'jǐng chá', phonetic: 'chỉnh chá', exZh: '勇敢的警察', exVi: 'Chú công an dũng cảm', tip: 'Jǐng chá (Hán-Việt: cảnh sát) bảo vệ mọi người!' },
   firefighter: { zh: '消防员', pinyin: 'xiāo fáng yuán', phonetic: 'xeo pháng duén', exZh: '英雄消防员', exVi: 'Chú lính cứu hỏa anh hùng', tip: 'Xiāo fáng yuán dũng cảm dập lửa!' },
   chef: { zh: '厨师', pinyin: 'chú shī', phonetic: 'chú sư', exZh: '开心厨师', exVi: 'Đầu bếp nấu ăn ngon', tip: 'Chú shī nấu thật nhiều món thơm ngon!' },
@@ -261,7 +261,7 @@ const ZH_LESSON_PHRASES = {
   u14_l1: [{ vi: 'Con biết bơi lội!', tokens: ['我', '会', '游泳'], distractors: ['睡觉', '苹果'], emoji: '🏊‍♂️✨' }],
   u14_l2: [{ vi: 'Con rất thích ca hát!', tokens: ['我', '爱', '唱歌'], distractors: ['跑步', '小床'], emoji: '🎤🎵' }],
   u15_l3: [{ vi: 'Chú cá voi to lớn!', tokens: ['大', '鲸鱼'], distractors: ['螃蟹', '贝壳'], emoji: '🐳🌊' }],
-  u16_l3: [{ vi: 'Con chào cô giáo ạ!', tokens: ['老师', '好'], distractors: ['医生', '农民'], emoji: '👩‍🏫💖' }],
+  u16_l3: [{ vi: 'Con chào thầy/cô ạ!', tokens: ['老师', '好'], distractors: ['医生', '农民'], emoji: '👩‍🏫💖' }],
 };
 
 const ZH_UNIT_TITLE_OVERRIDES = {

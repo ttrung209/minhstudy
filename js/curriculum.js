@@ -752,9 +752,9 @@ export const WORDS = {
     exampleEn: 'Kind friendly doctor', exampleVi: 'Cô bác sĩ dịu hiền'
   },
   teacher: {
-    id: 'teacher', en: 'Teacher', vi: 'Cô giáo', phonetic: 'ti-chơ', ipa: '/ˈtiː.tʃər/',
-    photo: '/assets/words/teacher.jpg?v=37', emoji: '👩‍🏫', bg: '#FFF4CC', tip: 'Cô giáo dạy bé bao điều hay mỗi ngày!',
-    exampleEn: 'I love my teacher', exampleVi: 'Con thương cô giáo của con'
+    id: 'teacher', en: 'Teacher', vi: 'Thầy/cô giáo', phonetic: 'ti-chơ', ipa: '/ˈtiː.tʃər/',
+    photo: '/assets/words/teacher.jpg?v=37', emoji: '👩‍🏫', bg: '#FFF4CC', tip: 'Teacher là thầy giáo hoặc cô giáo. Từ này dùng cho cả hai.',
+    exampleEn: 'I love my teacher', exampleVi: 'Con thương thầy/cô giáo của con'
   },
   police: {
     id: 'police', en: 'Police', vi: 'Chú công an', phonetic: 'pơ-lít-x', ipa: '/pəˈliːs/',
@@ -1490,7 +1490,7 @@ export const UNITS = [
         xp: 40,
         wordIds: ['doctor', 'teacher', 'chef', 'pilot', 'astronaut'],
         phrases: [
-          { vi: 'Con thương cô giáo lắm', tokens: ['I', 'love', 'my', 'teacher'], distractors: ['Crab', 'Rain'], emoji: '👩‍🏫💖' },
+          { vi: 'Con thương thầy/cô giáo của con', tokens: ['I', 'love', 'my', 'teacher'], distractors: ['Crab', 'Rain'], emoji: '👩‍🏫💖' },
           { vi: 'Siêu sao giỏi quá đi!', tokens: ['Good', 'job', 'superstar'], distractors: ['Sock', 'Corn'], emoji: '🎓🌟' },
         ],
       },

@@ -447,7 +447,7 @@ export const TALK_TOPICS = [
           suggestions: [
             { en: 'I want to be a doctor!', vi: 'Bé muốn làm bác sĩ!', emoji: '🩺' },
             { en: 'I want to be an astronaut!', vi: 'Bé muốn làm phi hành gia!', emoji: '👩‍🚀' },
-            { en: 'I want to be a teacher!', vi: 'Bé muốn làm cô giáo!', emoji: '👩‍🏫' },
+            { en: 'I want to be a teacher!', vi: 'Bé muốn làm thầy/cô giáo!', emoji: '👩‍🏫' },
           ],
         },
         {
