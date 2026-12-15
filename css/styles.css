@@ -9088,3 +9088,41 @@ body {
   .talk-dock { padding-top: 4px; gap: 3px; }
   .talk-mic-hint { max-height: 2.5em; }
 }
+
+.daily-study-button {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  width: 100%;
+  gap: 11px;
+  margin: 0 0 16px;
+  padding: 11px 13px;
+  border: 2px solid #c5e6a1;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #f2fce3, #e5f8d0);
+  color: #235521;
+  box-shadow: 0 4px 0 #cde4ad;
+  text-align: left;
+  cursor: pointer;
+}
+.daily-study-button:active { transform: translateY(2px); box-shadow: 0 2px 0 #cde4ad; }
+.daily-study-button strong {
+  display: block;
+  font: 850 17px/1.25 var(--font-display);
+}
+.daily-study-button small {
+  display: block;
+  margin-top: 3px;
+  font: 700 13px/1.3 var(--font-body);
+}
+.daily-study-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+  background: #387e25;
+  color: white;
+  font-size: 16px;
+}
+.daily-study-arrow { font-size: 25px; line-height: 1; }

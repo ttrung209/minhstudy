@@ -17,7 +17,7 @@ import {
   getUnitWords,
 } from './curriculum.js';
 import { sound, VOICE_PERSONAS, getVoicePersona } from './audio.js';
-import { recordAnswer, DAILY_MISSIONS, MISSION_BONUS, loadState, saveState, resetState, getLangProgress, awardXp, refreshDay, dueReviewWords, updateReviews } from './storage.js';
+import { recordAnswer, DAILY_MISSIONS, MISSION_BONUS, loadState, saveState, resetState, todayStr, getLangProgress, awardXp, refreshDay, dueReviewWords, updateReviews } from './storage.js';
 import {
   getWordsForLang,
   getUnitsForLang,
@@ -640,12 +640,84 @@ function renderDailyMissions() {
   `;
 }
 
+function getDailyStudy(nextId, reviewIds) {
+  const lang = getLang();
+  const date = todayStr();
+  const previous = state.dailyStudy[lang];
+  if (previous?.date === date) return previous;
+  const recentGame = state.lastCompletedGame[lang];
+  return {
+    lang,
+    date,
+    lessonId: nextId,
+    reviewIds: reviewIds.slice(0, 3),
+    game: Object.hasOwn(games, recentGame) ? recentGame : 'pop',
+    stage: 'lesson',
+  };
+}
+
+function renderDailyStudy(study) {
+  const lesson = getLessonByIdForLang(study.lessonId, study.lang);
+  const activity = study.reviewIds.length ? `Ôn ${study.reviewIds.length} từ` : (lesson?.title || 'Bài học');
+  const game = games[study.game].title;
+  const details = study.stage === 'lesson' ? activity + ' · ' + game
+    : study.stage === 'game' ? 'Bước 2/2 · ' + game
+    : `✓ Đã luyện ${study.wordCount} từ và hoàn thành 1 vòng chơi`;
+  return `<button type="button" class="daily-study-button" id="btn-daily-study">
+    <span class="daily-study-icon" aria-hidden="true">▶</span>
+    <span><strong>${study.stage === 'done' ? 'Đã xong buổi học hôm nay' : 'Học tiếp 5 phút'}</strong>
+      <small>${escapeHtml(details)}</small></span>
+    <span class="daily-study-arrow" aria-hidden="true">›</span>
+  </button>`;
+}
+
+function showDailyStudySummary(study) {
+  showSimpleModal({
+    emoji: '🌟',
+    title: 'Bé đã xong buổi học!',
+    body: `<p>Bé đã luyện <strong>${study.wordCount} từ</strong> và hoàn thành <strong>1 vòng chơi</strong>.</p>
+      <p>Ngày mai mở lại để học tiếp nhé!</p>`,
+    buttonText: 'Về trang học',
+  });
+}
+
+function openDailyStudy(study) {
+  const current = getDailyStudy(getNextRecommendedLessonId(), dueReviewWords(state, getActiveWords()));
+  if (current.date !== study.date || current.lang !== study.lang) study = current;
+  state.dailyStudy[study.lang] = study;
+  saveState(state);
+  sound.playTap();
+  if (study.stage === 'done') {
+    showDailyStudySummary(study);
+  } else if (study.stage === 'game') {
+    sound.stopSpeech();
+    session = null;
+    openGame(study.game, lessonOverlay, state, getActiveWords(), sound, exitLesson, {
+      onRoundComplete() {
+        study.stage = 'done';
+        saveState(state);
+        exitLesson();
+        showDailyStudySummary(study);
+      },
+    });
+  } else {
+    const lesson = study.reviewIds.length ? {
+      smartReview: true,
+      title: 'Ôn từ trong 5 phút',
+      wordIds: study.reviewIds,
+      xp: study.reviewIds.length * 2,
+    } : getLessonByIdForLang(study.lessonId, study.lang);
+    if (lesson) startCustomLesson(lesson, study);
+  }
+}
+
 function renderLearnTab() {
   refreshDay(state);
   const avatar = getAvatar(state.avatarId);
   const reviewIds = dueReviewWords(state, getActiveWords());
   const unlockedIds = getUnlockedLessonIds();
   const nextId = getNextRecommendedLessonId();
+  const dailyStudy = getDailyStudy(nextId, reviewIds);
   const dailyPct = Math.min(100, Math.round((state.todayXp / state.dailyGoalXp) * 100));
   const pathOffsets = [0, -54, -22, 48, 22, -46];
 
@@ -715,6 +787,7 @@ function renderLearnTab() {
 
       </div>
 
+      ${renderDailyStudy(dailyStudy)}
       ${installBanner()}
       ${renderDailyMissions()}
       <div class="studio-links">
@@ -935,6 +1008,8 @@ function renderLearnTab() {
   appRoot.querySelectorAll('[data-game]').forEach(button => {
     button.onclick = () => openGame(button.dataset.game, lessonOverlay, state, getActiveWords(), sound, exitLesson);
   });
+
+  document.getElementById('btn-daily-study').onclick = () => openDailyStudy(dailyStudy);
 
   appRoot.querySelectorAll('[data-mission]').forEach(button => {
     button.addEventListener('click', () => {
@@ -2875,7 +2950,7 @@ function startLesson(lessonId) {
   startCustomLesson(lesson);
 }
 
-function startCustomLesson(lesson) {
+function startCustomLesson(lesson, dailyStudy = null) {
   const baseWords = getActiveWords();
   const exercises = buildLessonExercises(lesson, baseWords);
   const wordMap = { ...baseWords, ...(lesson.customWords || {}) };
@@ -2883,6 +2958,7 @@ function startCustomLesson(lesson) {
 
   session = {
     lesson,
+    dailyStudy,
     wordMap,
     exercises,
     index: 0,
@@ -3901,7 +3977,7 @@ function showFeedbackDrawer({ correct, title, detail }) {
 }
 
 function renderLessonComplete() {
-  const { lesson, totalGraded, correctGraded } = session;
+  const { lesson, dailyStudy, totalGraded, correctGraded } = session;
   const accuracy = totalGraded > 0 ? Math.round((correctGraded / totalGraded) * 100) : 100;
   const stars = accuracy >= 85 ? 3 : accuracy >= 60 ? 2 : 1;
 
@@ -3940,6 +4016,10 @@ function renderLessonComplete() {
     newSticker = STICKERS.find((s) => s.id === lesson.stickerId) || null;
   }
 
+  if (dailyStudy) {
+    dailyStudy.wordCount = lesson.wordIds.filter(id => activeDict[id]).length;
+    dailyStudy.stage = 'game';
+  }
   saveState(state);
   sound.playCelebration();
   launchConfetti(3000);
@@ -3950,7 +4030,7 @@ function renderLessonComplete() {
 
   // Find the very next lesson on the learning path so the kid can keep going in one tap
   let nextLesson = null;
-  if (!lesson.isAiLesson && !lesson.smartReview) {
+  if (!dailyStudy && !lesson.isAiLesson && !lesson.smartReview) {
     const flat = getAllLessonsForLang(getLang());
     const curIdx = flat.findIndex((l) => l.id === lesson.id);
     if (curIdx >= 0 && curIdx < flat.length - 1) nextLesson = flat[curIdx + 1];
@@ -4028,6 +4108,9 @@ function renderLessonComplete() {
       }
 
       <div class="complete-actions">
+        ${dailyStudy ? `<button type="button" class="btn-3d btn-green btn-lg btn-block" id="btn-daily-study-game">
+          Chơi 1 vòng · ${escapeHtml(games[dailyStudy.game].title)}
+        </button>` : ''}
         ${
           nextLesson
             ? `<button class="btn-3d btn-green btn-lg btn-block" id="btn-complete-next">HỌC TIẾP BÀI ${nextLessonNumber} ▶</button>`
@@ -4065,6 +4148,8 @@ function renderLessonComplete() {
     sound.playTap();
     exitLesson();
   });
+
+  document.getElementById('btn-daily-study-game')?.addEventListener('click', () => openDailyStudy(dailyStudy));
 
   const goNext = () => {
     if (!nextLesson) return;

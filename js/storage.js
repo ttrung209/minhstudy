@@ -16,6 +16,8 @@ const DEFAULT_STATE = {
   dailyGoalXp: 40,
   todayXp: 0,
   missions: {},
+  dailyStudy: {}, // One guided session per language and local day
+  lastCompletedGame: {},
   learning: { en: {}, zh: {} },
   traced: [],
   completedLessons: {}, // English { lessonId: { stars: 3, bestAccuracy: 100, count: 1 } }

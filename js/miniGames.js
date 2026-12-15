@@ -32,7 +32,7 @@ const gameWords = {
   ],
 };
 
-export function openGame(mode, overlay, state, words, sound, onClose) {
+export function openGame(mode, overlay, state, words, sound, onClose, { onRoundComplete } = {}) {
   const game = games[mode];
   const picture = id => `<img class="game-item" src="${words[id].photo}" alt="" decoding="async" />`;
   const catalog = gameWords[mode];
@@ -82,8 +82,13 @@ export function openGame(mode, overlay, state, words, sound, onClose) {
     const remaining = targets.filter(id => !found.has(id));
     if (!remaining.length) {
       awardXp(state, 10);
+      if (!onRoundComplete) state.lastCompletedGame[state.lang] = mode;
       saveState(state);
       sound.playCelebration();
+      if (onRoundComplete) {
+        onRoundComplete();
+        return;
+      }
       area.innerHTML = `<h2>🎉 ${round === totalRounds ? 'Hoàn thành cả ' + totalRounds + ' vòng' : 'Hoàn thành vòng ' + round} · +10 XP</h2>
         <p>${targets.map(id => words[id].en).join(' · ')}</p>
         <div class="game-round-actions">
