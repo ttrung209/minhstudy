@@ -5487,6 +5487,8 @@ body {
   cursor: pointer;
 }
 
+#btn-smart-review { margin-bottom: 16px; }
+
 .wonderland-hub-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);

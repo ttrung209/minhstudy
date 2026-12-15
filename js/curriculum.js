@@ -753,7 +753,7 @@ export const WORDS = {
   },
   teacher: {
     id: 'teacher', en: 'Teacher', vi: 'Thầy/cô giáo', phonetic: 'ti-chơ', ipa: '/ˈtiː.tʃər/',
-    photo: '/assets/words/teacher.jpg?v=37', emoji: '👩‍🏫', bg: '#FFF4CC', tip: 'Teacher là thầy giáo hoặc cô giáo. Từ này dùng cho cả hai.',
+    photo: '/assets/words/teacher-pair.jpg', emoji: '👩‍🏫', bg: '#FFF4CC', tip: 'Teacher là thầy giáo hoặc cô giáo. Từ này dùng cho cả hai.',
     exampleEn: 'I love my teacher', exampleVi: 'Con thương thầy/cô giáo của con'
   },
   police: {
