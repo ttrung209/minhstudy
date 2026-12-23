@@ -101,6 +101,19 @@ class SoundEngine {
     this._staticViSlugs = new Set();
     this._staticIndexLoaded = this._loadStaticAudioIndex();
     this._initVoices();
+    this.appleMobile = typeof navigator !== 'undefined' &&
+      (/iPhone|iPad|iPod/.test(navigator.userAgent) ||
+       (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+    if (this.appleMobile) {
+      const unlock = () => this.unlockAudio();
+      document.addEventListener('touchend', unlock, { capture: true, passive: true });
+      document.addEventListener('click', unlock, true);
+      document.addEventListener('visibilitychange', () => {
+        this.primed = false;
+        this.resuming = null;
+        if (!document.hidden && this.ctx) this.resumeAudio();
+      });
+    }
   }
 
   async _loadStaticAudioIndex() {
@@ -132,18 +145,63 @@ class SoundEngine {
   _ensureCtx({ ignoreSfxMute = false } = {}) {
     if (!ignoreSfxMute && !this.sfxEnabled) return null;
     try {
-      if (!this.ctx) {
+      if (!this.ctx || this.ctx.state === 'closed') {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return null;
         this.ctx = new AudioCtx();
+        this.resuming = null;
+        this.primed = false;
       }
-      if (this.ctx.state === 'suspended') {
-        this.ctx.resume();
+      if (this.ctx.state !== 'running' && !this.resuming) {
+        const ctx = this.ctx;
+        let timer;
+        const pending = Promise.race([
+          ctx.resume(),
+          new Promise(resolve => { timer = setTimeout(resolve, 1200); }),
+        ]).catch(() => {}).finally(() => {
+          clearTimeout(timer);
+          if (this.resuming === pending) this.resuming = null;
+        });
+        this.resuming = pending;
       }
       return this.ctx;
     } catch {
       return null;
     }
+  }
+
+  setSession(type) {
+    if (!this.appleMobile) return;
+    if (type === 'auto') this.primed = false;
+    try {
+      const session = navigator.audioSession;
+      if (session && session.type !== type) session.type = type;
+    } catch {} // Older WebKit versions only support the default session.
+  }
+
+  // Start a silent sample inside the gesture, before any fetch or decode.
+  unlockAudio() {
+    if (this.primed && this.ctx?.state === 'running') return this.ctx;
+    this.setSession('playback');
+    // A resume requested during background prefetch may still be blocked.
+    if (this.ctx?.state !== 'running') this.resuming = null;
+    const ctx = this._ensureCtx({ ignoreSfxMute: true });
+    if (!ctx) return null;
+    try {
+      const prime = ctx.createBufferSource();
+      prime.buffer = ctx.createBuffer(1, 1, ctx.sampleRate);
+      prime.connect(ctx.destination);
+      prime.start();
+      this.primed = true;
+    } catch {}
+    return ctx;
+  }
+
+  async resumeAudio() {
+    this.setSession('playback');
+    const ctx = this._ensureCtx({ ignoreSfxMute: true });
+    if (ctx && ctx.state !== 'running') await this.resuming;
+    return ctx?.state === 'running' ? ctx : null;
   }
 
   setConfig({ sfxEnabled, voiceRate, voicePersona, viVoiceEnabled, activeLang, geminiApiKey } = {}) {
@@ -423,10 +481,12 @@ class SoundEngine {
     const audioBuffer = await this._loadAudioBuffer(url, { timeoutMs: 5500 });
     if (myToken !== this._speechToken) return;
 
-    if (audioBuffer) {
+    if (audioBuffer && await this.resumeAudio()) {
+      if (myToken !== this._speechToken) return;
       this._playDecodedBuffer(audioBuffer, finalPlaybackRate, onEnd);
       return;
     }
+    if (myToken !== this._speechToken) return;
 
     // Verified Mandarin Chinese browser fallback
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -503,10 +563,12 @@ class SoundEngine {
     });
     if (myToken !== this._speechToken) return;
 
-    if (audioBuffer) {
+    if (audioBuffer && await this.resumeAudio()) {
+      if (myToken !== this._speechToken) return;
       this._playDecodedBuffer(audioBuffer, finalPlaybackRate, onEnd);
       return;
     }
+    if (myToken !== this._speechToken) return;
 
     // Verified English-only browser fallback (NEVER allow Vietnamese voice to spell English words!)
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -560,21 +622,25 @@ class SoundEngine {
       const staticUrl = `/assets/audio/${viDir}/${viSlug}.m4a`;
       const staticBuf = await this._loadAudioBuffer(staticUrl, { timeoutMs: 4000 });
       if (myToken !== this._speechToken) return;
-      if (staticBuf) {
+      if (staticBuf && await this.resumeAudio()) {
+        if (myToken !== this._speechToken) return;
         this._playDecodedBuffer(staticBuf, persona.viPlaybackRate || 1.0, onEnd);
         return;
       }
+      if (myToken !== this._speechToken) return;
     }
 
     // 2. Server / Cloud Vietnamese TTS (macOS Apple Linh locally; clear Neural Vietnamese on Vercel — NEVER spells out syllables!)
     const url = this._resolveViAudioUrl(cleanVi, persona);
     const audioBuffer = await this._loadAudioBuffer(url, { timeoutMs: 8000 });
     if (myToken !== this._speechToken) return;
-    if (audioBuffer) {
+    if (audioBuffer && await this.resumeAudio()) {
+      if (myToken !== this._speechToken) return;
       const rate = persona.id === 'baby_girl' ? 1.08 : 1.0;
       this._playDecodedBuffer(audioBuffer, rate, onEnd);
       return;
     }
+    if (myToken !== this._speechToken) return;
 
     // 3. Native Apple Linh on iPhone/iPad/Mac with safe natural pitch (<= 1.08 so tones NEVER distort!)
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {

@@ -1657,10 +1657,22 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
     }
   }
 
+  async function readyToPlay(myRun) {
+    const ctx = await sound.resumeAudio();
+    if (myRun !== karaokeRunId) return false;
+    if (ctx) return true;
+    stopKaraoke();
+    renderPhonics();
+    const hint = overlay.querySelector('.karaoke-tap-hint');
+    if (hint) hint.textContent = 'Chưa bật được âm thanh. Bé chạm lại nút phát nhé!';
+    return false;
+  }
+
   async function playSungLine(song, idx, myRun) {
     const line = song.lines[idx];
     const vocal = await sound.karaokeVoice(song.id, idx);
     if (myRun !== karaokeRunId) return;
+    if (!await readyToPlay(myRun)) return;
     const banner = overlay.querySelector('#karaoke-status-banner') || overlay.querySelector('.karaoke-tap-hint');
     if (banner && (!vocal || playingMode)) banner.textContent = vocal
       ? '🎤 Cùng hát theo giai điệu nhé!'
@@ -1685,6 +1697,7 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
       // Pre-warm audio lines in background so transitions are instant
       song.lines.forEach((_, idx) => sound.karaokeVoice(song.id, idx));
     } else {
+      if (!await readyToPlay(myRun)) return;
       await playCountIn(myRun);
       if (myRun !== karaokeRunId) return;
       karaokeBanner = '🎹 Đang phát nhạc nền — Bé tự ca theo dòng chữ sáng nha! 🎶';
@@ -1702,6 +1715,7 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
 
       if (mode === 'bgm') {
         // Pure instrumental backing track only — synced note-by-note to every word!
+        if (!await readyToPlay(myRun)) return;
         const durMs = playLineMelody(line.notes, { instrumental: true });
         scheduleWordHighlights(idx, line, { instrumental: true, myRun });
         await interruptibleWait(durMs + 420, myRun);
@@ -2066,6 +2080,7 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
       });
       overlay.querySelectorAll('[data-kline]').forEach((b) => {
         b.addEventListener('click', () => {
+          sound.unlockAudio?.();
           const lineIdx = Number(b.dataset.kline);
           const ln = song.lines[lineIdx];
           if (!ln) return;
@@ -2080,9 +2095,11 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
         });
       });
       document.getElementById('btn-karaoke-play')?.addEventListener('click', () => {
+        sound.unlockAudio?.();
         startKaraokeSong(song, 'vocal');
       });
       document.getElementById('btn-karaoke-bgm')?.addEventListener('click', () => {
+        sound.unlockAudio?.();
         startKaraokeSong(song, 'bgm');
       });
       document.getElementById('btn-karaoke-stop')?.addEventListener('click', () => {

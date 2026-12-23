@@ -174,6 +174,7 @@ export function dialogue(area, state, sound) {
         if (status.textContent === 'Đang nghe…') status.textContent = 'Bé thử nói lại hoặc chọn câu nhé.';
       };
       try {
+        sound.setSession('auto');
         rec.start();
       } catch {
         mic.disabled = false;

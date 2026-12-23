@@ -1612,6 +1612,7 @@ function startHoldTalkMic() {
         }
       };
 
+      sound.setSession('auto');
       rec.start();
     } catch {
       hasFatalError = true;
@@ -3911,6 +3912,7 @@ function bindExerciseEvents(ex) {
             }
           };
 
+          sound.setSession('auto');
           rec.start();
         } catch {
           lessonFatal = true;
