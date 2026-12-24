@@ -417,7 +417,7 @@ class SoundEngine {
 
   karaokeVoice(songId, lineIndex) {
     if (songId === 'abc' && lineIndex === 1) {
-      return this._loadAudioBuffer('/assets/audio/karaoke/abc/2-v86.wav', { timeoutMs: 7000, silent: true });
+      return this._loadAudioBuffer('/assets/audio/karaoke/abc/2-v87.wav', { timeoutMs: 7000, silent: true });
     }
     const url = VOCAL_FRAMES[songId]?.[lineIndex]
       ? `/assets/audio/karaoke/v85/${songId}-${lineIndex + 1}.wav`
