@@ -419,8 +419,9 @@ class SoundEngine {
     if (songId === 'abc' && lineIndex === 1) {
       return this._loadAudioBuffer('/assets/audio/karaoke/abc/2-v87.wav', { timeoutMs: 7000, silent: true });
     }
+    const version = ['twinkle', 'happy_birthday', 'old_macdonald'].includes(songId) ? 'v88' : 'v85';
     const url = VOCAL_FRAMES[songId]?.[lineIndex]
-      ? `/assets/audio/karaoke/v85/${songId}-${lineIndex + 1}.wav`
+      ? `/assets/audio/karaoke/${version}/${songId}-${lineIndex + 1}.wav`
       : `/assets/audio/karaoke/${songId}/${lineIndex + 1}.mp3?v=60`;
     return this._loadAudioBuffer(url, { timeoutMs: 7000, silent: true });
   }
