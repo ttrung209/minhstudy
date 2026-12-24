@@ -12,7 +12,7 @@ import { WORDS } from './curriculum.js';
 import { getAllLessonsForLang, WORDS_ZH, getWordsForLang, renderTonePinyinHtml } from './curriculumZh.js';
 import { SVG_ICONS } from './icons.js';
 import { compressImageFile } from './aiPhoto.js';
-import { PHONICS_DECK, KARAOKE_SONGS, KARAOKE_CATEGORIES } from './phonicsData.js';
+import { PHONICS_DECK, KARAOKE_SONGS, KARAOKE_CATEGORIES, VOCAL_FRAMES } from './phonicsData.js';
 import { FOUR_TONES_DEMO, PINYIN_DECK, KARAOKE_SONGS_ZH } from './phonicsDataZh.js';
 import { CLASSIC_STORIES } from './storyLibrary.js';
 import { CLASSIC_STORIES_ZH } from './storyLibraryZh.js';
@@ -1575,15 +1575,15 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
     const timeline = indices.map((idx, pos) => {
       const line = song.lines[idx];
       const vocal = voices[pos];
-      const scoreDuration = line.notes.reduce((sum, note) => sum + note[1], 0);
+      const frames = vocal && VOCAL_FRAMES[song.id]?.[idx];
+      const notes = frames ? line.notes.map(([freq], i) => [freq, frames[i] / 24000]) : line.notes;
+      const scoreDuration = notes.reduce((sum, note) => sum + note[1], 0);
       const scale = instrumental ? 1.18 : vocal ? vocal.duration / scoreDuration : 1;
-      // The four other English recordings measure 1.8 dB below Twinkle.
-      const level = !isZh && song.id !== 'twinkle' ? 1.23 : 1;
-      playLineMelody(line.notes, { instrumental, vocal, start, scale, level, ctx });
+      playLineMelody(notes, { instrumental, vocal, start, scale, level: 1, ctx });
       let note = 0, elapsed = 0;
       const ends = getLineWordTokens(line).map(cue => {
-        for (let n = 0; n < (cue.n || 1) && note < line.notes.length; n++) {
-          elapsed += line.notes[note++][1] * scale;
+        for (let n = 0; n < (cue.n || 1) && note < notes.length; n++) {
+          elapsed += notes[note++][1] * scale;
         }
         return elapsed;
       });

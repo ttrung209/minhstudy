@@ -7,6 +7,8 @@
 // Layer 4: Fast 1.8s timeout fallback -> browser SpeechSynthesis (never hangs!)
 // ============================================================
 
+import { VOCAL_FRAMES } from './phonicsData.js';
+
 export const VOICE_PERSONAS = [
   {
     id: 'baby_girl',
@@ -414,7 +416,9 @@ class SoundEngine {
   }
 
   karaokeVoice(songId, lineIndex) {
-    const url = `/assets/audio/karaoke/${songId}/${lineIndex + 1}.mp3?v=60`;
+    const url = VOCAL_FRAMES[songId]?.[lineIndex]
+      ? `/assets/audio/karaoke/v85/${songId}-${lineIndex + 1}.wav`
+      : `/assets/audio/karaoke/${songId}/${lineIndex + 1}.mp3?v=60`;
     return this._loadAudioBuffer(url, { timeoutMs: 7000, silent: true });
   }
 
