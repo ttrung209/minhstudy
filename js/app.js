@@ -2315,7 +2315,7 @@ function renderVocabTab() {
       <button type="button" class="phonics-promo-banner" id="btn-vocab-phonics">
         <img src="/assets/images/hub-phonics.jpg" alt="Hát Vui" class="wl-hub-pet-img" />
         <div>
-          <strong>${isZh() ? 'Hát Karaoke 11 Bài Tiếng Trung & 4 Thanh Điệu Pinyin' : 'Hát Karaoke 14 Bài Vui & Bảng Phiên Âm A–Z'}</strong>
+          <strong>Hát Karaoke ${isZh() ? `${KARAOKE_SONGS_ZH.length} Bài Tiếng Trung & 4 Thanh Điệu Pinyin` : `${KARAOKE_SONGS.length} Bài Vui & Bảng Phiên Âm A–Z`}</strong>
           <small>${isZh() ? 'Chạy chữ theo nhạc nền & học 4 thanh điệu Tiếng Trung cực dễ' : 'Chạy chữ theo nhạc nền để bé tự ca & luyện phát âm từng chữ cái'}</small>
         </div>
         <span>▶</span>

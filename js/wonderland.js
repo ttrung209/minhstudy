@@ -1441,15 +1441,12 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
   let karaokeRunId = 0;
   let activeOscs = [];
   let waitTimer = null;
-  let wordTimers = [];
   state.sungSongIds = state.sungSongIds || [];
   state.sungSongIdsZh = state.sungSongIdsZh || [];
   state.phonicsMastered = state.phonicsMastered || [];
   state.pinyinMastered = state.pinyinMastered || [];
 
   function clearWordHighlights() {
-    for (const t of wordTimers) clearTimeout(t);
-    wordTimers = [];
     overlay.querySelectorAll('.kl-word').forEach((w) => {
       w.classList.remove('is-now', 'is-sung');
     });
@@ -1465,64 +1462,6 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
     return words.map((text) => ({ text, n: 1 }));
   }
 
-  function scheduleWordHighlights(lineIdx, line, { instrumental = false, myRun }) {
-    clearWordHighlights();
-    const lineEl = overlay.querySelector(`.karaoke-line[data-kline="${lineIdx}"]`);
-    if (!lineEl) return;
-
-    const tempoScale = instrumental ? 1.18 : 1.0;
-    const wordEls = [...lineEl.querySelectorAll('.kl-word')];
-    const cues = getLineWordTokens(line);
-    const notes = line.notes || [];
-
-    // Compute exact millisecond start & duration of each word cue from note schedule
-    let noteCursor = 0;
-    let timeMs = 60; // matches initial 0.06s WebAudio offset
-    const totalNotesDurMs = notes.reduce((s, [, d]) => s + d * tempoScale * 1000, 0);
-
-    // Animate smooth golden progress sweep along the bottom of the active line
-    const progBar = lineEl.querySelector('.kl-progress-fill');
-    if (progBar && totalNotesDurMs > 0) {
-      progBar.style.transition = 'none';
-      progBar.style.width = '0%';
-      void progBar.offsetWidth;
-      progBar.style.transition = `width ${Math.round(totalNotesDurMs)}ms linear`;
-      progBar.style.width = '100%';
-    }
-
-    cues.forEach((cue, wIdx) => {
-      const startMs = Math.round(timeMs);
-      let cueDurMs = 0;
-      const take = Math.max(1, cue.n || 1);
-      for (let k = 0; k < take && noteCursor < notes.length; k++) {
-        cueDurMs += notes[noteCursor][1] * tempoScale * 1000;
-        noteCursor++;
-      }
-      if (cueDurMs <= 0) {
-        cueDurMs = Math.max(220, totalNotesDurMs / Math.max(1, cues.length));
-      }
-      timeMs += cueDurMs;
-
-      const t = setTimeout(() => {
-        if (myRun !== karaokeRunId) return;
-        wordEls.forEach((el, idx) => {
-          el.classList.toggle('is-sung', idx < wIdx);
-          el.classList.toggle('is-now', idx === wIdx);
-        });
-      }, startMs);
-      wordTimers.push(t);
-    });
-
-    // Mark all words cleanly as sung when the final note finishes
-    const finishT = setTimeout(() => {
-      if (myRun !== karaokeRunId) return;
-      wordEls.forEach((el) => {
-        el.classList.remove('is-now');
-        el.classList.add('is-sung');
-      });
-    }, Math.round(timeMs));
-    wordTimers.push(finishT);
-  }
 
   function stopKaraoke() {
     karaokeRunId += 1;
@@ -1574,65 +1513,54 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
     };
   }
 
-  // Play cheerful musical backing track; returns exact total duration in ms
-  function playLineMelody(notes, { instrumental = false, vocal = null } = {}) {
-    const tempoScale = instrumental ? 1.18 : 1.0;
-    let totalSec = 0.06;
-    try {
-      const ctx = sound._ensureCtx({ ignoreSfxMute: true });
-      if (!ctx) {
-        return Math.round(notes.reduce((sum, [, d]) => sum + d * tempoScale, 0.06) * 1000);
-      }
-      const origin = ctx.currentTime;
-      if (vocal) {
-        const source = ctx.createBufferSource();
-        source.buffer = vocal;
-        source.connect(ctx.destination);
-        source.start(origin + 0.06);
-        activeOscs.push(source);
-        source.onended = () => {
-          activeOscs = activeOscs.filter(node => node !== source);
-        };
-      }
-      let offset = 0.06;
-      notes.forEach(([freq, rawDur], i) => {
-        const dur = rawDur * tempoScale;
-        const start = origin + offset;
-        // Keep the backing below the vocal to avoid beating against the sung pitch.
-        scheduleTone(ctx, {
-          freq: vocal ? freq / 2 : freq,
-          start,
-          dur,
-          type: vocal ? 'sine' : 'triangle',
-          gainPeak: vocal ? 0.042 : instrumental ? 0.145 : 0.075,
-        });
-        if (instrumental) {
-          // Sparkle bell overtone (+1 octave) for crisp sing-along pitch cue
-          scheduleTone(ctx, {
-            freq: freq * 2,
-            start,
-            dur: dur * 0.6,
-            type: 'sine',
-            gainPeak: 0.032,
-          });
-          // Soft warm bass accompaniment every 2 beats
-          if (i % 2 === 0) {
-            scheduleTone(ctx, {
-              freq: freq / 2,
-              start,
-              dur: Math.min(dur * 1.75, 0.95),
-              type: 'sine',
-              gainPeak: 0.055,
-            });
-          }
-        }
-        offset += dur;
-      });
-      totalSec = offset;
-    } catch {
-      totalSec = notes.reduce((sum, [, d]) => sum + d * tempoScale, 0.06);
+  function playLineMelody(notes, { instrumental, vocal, start: origin, scale, level, ctx }) {
+    if (vocal) {
+      const source = ctx.createBufferSource();
+      source.buffer = vocal;
+      const volume = ctx.createGain();
+      volume.gain.value = level;
+      source.connect(volume);
+      volume.connect(ctx.destination);
+      source.start(origin);
+      activeOscs.push(source);
+      source.onended = () => {
+        activeOscs = activeOscs.filter(node => node !== source);
+      };
     }
-    return Math.round(totalSec * 1000);
+    let offset = 0;
+    notes.forEach(([freq, rawDur], i) => {
+      const dur = rawDur * scale;
+      const start = origin + offset;
+      // Keep the backing below the vocal to avoid beating against the sung pitch.
+      scheduleTone(ctx, {
+        freq: vocal ? freq / 2 : freq,
+        start,
+        dur,
+        type: vocal ? 'sine' : 'triangle',
+        gainPeak: vocal ? 0.032 : instrumental ? 0.145 : 0.075,
+      });
+      if (instrumental) {
+        // Sparkle bell overtone (+1 octave) for crisp sing-along pitch cue
+        scheduleTone(ctx, {
+          freq: freq * 2,
+          start,
+          dur: dur * 0.6,
+          type: 'sine',
+          gainPeak: 0.032,
+        });
+        // Soft warm bass accompaniment every 2 beats
+        if (i % 2 === 0) {
+          scheduleTone(ctx, {
+            freq: freq / 2,
+            start,
+            dur: Math.min(dur * 1.75, 0.95),
+            type: 'sine',
+            gainPeak: 0.055,
+          });
+        }
+      }
+      offset += dur;
+    });
   }
 
   async function playCountIn(myRun) {
@@ -1668,18 +1596,87 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
     return false;
   }
 
-  async function playSungLine(song, idx, myRun) {
-    const line = song.lines[idx];
-    const vocal = await sound.karaokeVoice(song.id, idx);
-    if (myRun !== karaokeRunId) return;
-    if (!await readyToPlay(myRun)) return;
+  // Schedule the whole performance on the audio clock. UI frames can skip
+  // without changing the tempo or accumulating late starts between lines.
+  async function perform(song, indices, myRun, instrumental = false) {
+    const voices = instrumental ? [] : await Promise.all(
+      indices.map(i => sound.karaokeVoice(song.id, i))
+    );
+    if (myRun !== karaokeRunId || !await readyToPlay(myRun)) return;
+    const ctx = sound.ctx;
     const banner = overlay.querySelector('#karaoke-status-banner') || overlay.querySelector('.karaoke-tap-hint');
-    if (banner && (!vocal || playingMode)) banner.textContent = vocal
+    if (banner && !instrumental) banner.textContent = voices.every(Boolean)
       ? '🎤 Cùng hát theo giai điệu nhé!'
-      : 'Chưa tải được giọng hát. Bé hát theo nhạc nền nhé!';
-    const duration = playLineMelody(line.notes, { vocal });
-    scheduleWordHighlights(idx, line, { myRun });
-    await interruptibleWait(duration + 180, myRun);
+      : 'Một số câu chưa tải được giọng hát. Bé hát theo nhạc nền nhé!';
+
+    let start = ctx.currentTime + 0.08;
+    const timeline = indices.map((idx, pos) => {
+      const line = song.lines[idx];
+      const vocal = voices[pos];
+      const scoreDuration = line.notes.reduce((sum, note) => sum + note[1], 0);
+      const scale = instrumental ? 1.18 : vocal ? vocal.duration / scoreDuration : 1;
+      // The four other English recordings measure 1.8 dB below Twinkle.
+      const level = !isZh && song.id !== 'twinkle' ? 1.23 : 1;
+      playLineMelody(line.notes, { instrumental, vocal, start, scale, level, ctx });
+      let note = 0, elapsed = 0;
+      const ends = getLineWordTokens(line).map(cue => {
+        for (let n = 0; n < (cue.n || 1) && note < line.notes.length; n++) {
+          elapsed += line.notes[note++][1] * scale;
+        }
+        return elapsed;
+      });
+      // The opening word carries into the next beat in the birthday vocals.
+      if (vocal && song.id === 'happy_birthday') ends[0] += 0.07;
+      const duration = scoreDuration * scale;
+      ends[ends.length - 1] = duration;
+      const entry = { idx, start, duration, ends };
+      // Keep a short breath between phrases without cutting the vocal tail.
+      start += duration + (isZh ? 0.24 : 0.085);
+      return entry;
+    });
+
+    return new Promise(resolve => {
+      let pos = 0, lastWord = -1, row, words, bar;
+      const draw = () => {
+        if (myRun !== karaokeRunId) return resolve();
+        const now = ctx.currentTime;
+        while (timeline[pos + 1]?.start <= now) pos++;
+        const { idx, start, duration, ends } = timeline[pos];
+        const t = now - start;
+        if (!row || activeLineIdx !== idx || !row.isConnected) {
+          if (row) {
+            if (bar) bar.style.width = '100%';
+            words.forEach(el => {
+              el.classList.remove('is-now');
+              el.classList.add('is-sung');
+            });
+          }
+          activeLineIdx = idx;
+          const rows = overlay.querySelectorAll('.karaoke-line');
+          rows.forEach((el, i) => el.classList.toggle('active', i === idx));
+          row = rows[idx];
+          if (!row) {
+            stopKaraoke();
+            return resolve();
+          }
+          words = row.querySelectorAll('.kl-word');
+          bar = row.querySelector('.kl-progress-fill');
+          lastWord = -1;
+        }
+        if (bar) bar.style.width = Math.min(100, Math.max(0, t / duration * 100)) + '%';
+        const word = t < 0 ? -1 : t >= duration ? words.length : ends.findIndex(end => t < end);
+        if (word !== lastWord) {
+          words.forEach((el, i) => {
+            el.classList.toggle('is-now', i === word);
+            el.classList.toggle('is-sung', i < word);
+          });
+          lastWord = word;
+        }
+        if (pos === timeline.length - 1 && t >= duration) return resolve();
+        requestAnimationFrame(draw);
+      };
+      draw();
+    });
   }
 
   async function startKaraokeSong(song, mode = 'vocal') {
@@ -1693,10 +1690,7 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
         : '🎤 Đang chuẩn bị giọng hát…';
     renderPhonics();
 
-    if (mode === 'vocal') {
-      // Pre-warm audio lines in background so transitions are instant
-      song.lines.forEach((_, idx) => sound.karaokeVoice(song.id, idx));
-    } else {
+    if (mode === 'bgm') {
       if (!await readyToPlay(myRun)) return;
       await playCountIn(myRun);
       if (myRun !== karaokeRunId) return;
@@ -1704,26 +1698,7 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
       const statusEl = document.getElementById('karaoke-status-banner');
       if (statusEl) statusEl.textContent = karaokeBanner;
     }
-
-    for (let idx = 0; idx < song.lines.length; idx++) {
-      if (myRun !== karaokeRunId) return;
-      const line = song.lines[idx];
-      activeLineIdx = idx;
-      overlay.querySelectorAll('.karaoke-line').forEach((el, i) => {
-        el.classList.toggle('active', i === idx);
-      });
-
-      if (mode === 'bgm') {
-        // Pure instrumental backing track only — synced note-by-note to every word!
-        if (!await readyToPlay(myRun)) return;
-        const durMs = playLineMelody(line.notes, { instrumental: true });
-        scheduleWordHighlights(idx, line, { instrumental: true, myRun });
-        await interruptibleWait(durMs + 420, myRun);
-      } else {
-        await playSungLine(song, idx, myRun);
-      }
-    }
-
+    await perform(song, song.lines.map((_, i) => i), myRun, mode === 'bgm');
     if (myRun !== karaokeRunId) return;
     playingMode = null;
     karaokeBanner = '';
@@ -1745,7 +1720,8 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
     const item = deckList[activeIdx] || deckList[0];
     const songIdx = Math.max(0, songsList.findIndex((s) => s.id === activeSongId));
     const song = songsList[songIdx] || songsList[0];
-    const sungIds = isZh ? (state.sungSongIdsZh || []) : (state.sungSongIds || []);
+    const history = isZh ? state.sungSongIdsZh : state.sungSongIds;
+    const sungIds = songsList.map(s => s.id).filter(id => history.includes(id));
     const masteredLetters = isZh ? (state.pinyinMastered || []) : (state.phonicsMastered || []);
     const filteredSongs =
       activeCategory === 'all'
@@ -2091,7 +2067,7 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
             el.classList.toggle('active', i === lineIdx);
           });
           if (overlay.querySelector('#btn-karaoke-stop')) renderPhonics();
-          playSungLine(song, lineIdx, myRun);
+          perform(song, [lineIdx], myRun);
         });
       });
       document.getElementById('btn-karaoke-play')?.addEventListener('click', () => {
