@@ -1575,10 +1575,10 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
     const timeline = indices.map((idx, pos) => {
       const line = song.lines[idx];
       const vocal = voices[pos];
-      const frames = vocal && VOCAL_FRAMES[song.id]?.[idx];
+      const frames = (vocal || song.id === 'happy') && VOCAL_FRAMES[song.id]?.[idx];
       const notes = frames ? line.notes.map(([freq], i) => [freq, frames[i] / 24000]) : line.notes;
       const scoreDuration = notes.reduce((sum, note) => sum + note[1], 0);
-      const scale = instrumental ? 1.18 : vocal ? vocal.duration / scoreDuration : 1;
+      const scale = vocal ? vocal.duration / scoreDuration : instrumental && !frames ? 1.18 : 1;
       playLineMelody(notes, { instrumental, vocal, start, scale, level: 1, ctx });
       let note = 0, elapsed = 0;
       const ends = getLineWordTokens(line).map(cue => {
