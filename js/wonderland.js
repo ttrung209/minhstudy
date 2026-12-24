@@ -1440,7 +1440,6 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
   let activeLineIdx = -1;
   let karaokeRunId = 0;
   let activeOscs = [];
-  let waitTimer = null;
   state.sungSongIds = state.sungSongIds || [];
   state.sungSongIdsZh = state.sungSongIdsZh || [];
   state.phonicsMastered = state.phonicsMastered || [];
@@ -1469,10 +1468,6 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
     karaokeBanner = '';
     activeLineIdx = -1;
     clearWordHighlights();
-    if (waitTimer) {
-      clearTimeout(waitTimer);
-      waitTimer = null;
-    }
     for (const osc of activeOscs) {
       try {
         osc.stop();
@@ -1482,18 +1477,6 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
     sound.stopSpeech();
   }
 
-  function interruptibleWait(ms, myRun) {
-    return new Promise((resolve) => {
-      if (myRun !== karaokeRunId) {
-        resolve();
-        return;
-      }
-      waitTimer = setTimeout(() => {
-        waitTimer = null;
-        resolve();
-      }, ms);
-    });
-  }
 
   function scheduleTone(ctx, { freq, start, dur, type = 'triangle', gainPeak = 0.09 }) {
     const osc = ctx.createOscillator();
@@ -1563,27 +1546,6 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
     });
   }
 
-  async function playCountIn(myRun) {
-    const statusEl = document.getElementById('karaoke-status-banner');
-    const cues = [
-      { freq: 523.25, label: '🎹 Chuẩn bị hát nha... 1' },
-      { freq: 523.25, label: '🎹 Chuẩn bị hát nha... 1 - 2' },
-      { freq: 587.33, label: '🎹 Chuẩn bị hát nha... 1 - 2 - 3' },
-      { freq: 659.25, label: '🎹 Bắt đầu ca nào! 🎵' },
-    ];
-    for (const cue of cues) {
-      if (myRun !== karaokeRunId) return;
-      karaokeBanner = cue.label;
-      if (statusEl) statusEl.textContent = cue.label;
-      try {
-        const ctx = sound._ensureCtx({ ignoreSfxMute: true });
-        if (ctx) {
-          scheduleTone(ctx, { freq: cue.freq, start: ctx.currentTime + 0.01, dur: 0.18, type: 'sine', gainPeak: 0.09 });
-        }
-      } catch {}
-      await interruptibleWait(420, myRun);
-    }
-  }
 
   async function readyToPlay(myRun) {
     const ctx = await sound.resumeAudio();
@@ -1683,21 +1645,13 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
     stopKaraoke();
     const myRun = karaokeRunId;
     playingMode = mode;
-    activeLineIdx = mode === 'bgm' ? -1 : 0;
+    activeLineIdx = 0;
     karaokeBanner =
       mode === 'bgm'
-        ? '🎹 Chuẩn bị hát theo nhạc nền nha...'
+        ? '🎹 Bé hát theo dòng chữ sáng nha! 🎶'
         : '🎤 Đang chuẩn bị giọng hát…';
     renderPhonics();
 
-    if (mode === 'bgm') {
-      if (!await readyToPlay(myRun)) return;
-      await playCountIn(myRun);
-      if (myRun !== karaokeRunId) return;
-      karaokeBanner = '🎹 Đang phát nhạc nền — Bé tự ca theo dòng chữ sáng nha! 🎶';
-      const statusEl = document.getElementById('karaoke-status-banner');
-      if (statusEl) statusEl.textContent = karaokeBanner;
-    }
     await perform(song, song.lines.map((_, i) => i), myRun, mode === 'bgm');
     if (myRun !== karaokeRunId) return;
     playingMode = null;
