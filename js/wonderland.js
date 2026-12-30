@@ -2050,7 +2050,7 @@ export async function openCertificateModal({ state, avatar, sound, launchConfett
   modalOverlay.innerHTML = `
     <div class="modal-sheet modal-sheet--tall cert-modal-sheet">
       <div class="cert-modal-head">
-        <h3>🏆 Giấy Khen Bé Giỏi Tiếng ${state.lang === 'zh' ? 'Trung' : 'Anh'}</h3>
+        <h3>🏆 Giấy Khen Bé Giỏi Tiếng ${state.lang === 'ja' ? 'Nhật' : state.lang === 'zh' ? 'Trung' : 'Anh'}</h3>
         <button class="icon-close-btn" id="cert-close">✕</button>
       </div>
       <div class="cert-preview-wrap" id="cert-preview-wrap">

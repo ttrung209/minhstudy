@@ -1,3 +1,5 @@
+import { matchesJapanese } from './japanese.js';
+import { japaneseStudio } from './japaneseStudio.js';
 import { KARAOKE_SONGS } from './phonicsData.js';
 import { KARAOKE_SONGS_ZH } from './phonicsDataZh.js';
 import { dialogue } from './dialogue.js';
@@ -67,7 +69,13 @@ let state = loadState();
 if (!state.lang) state.lang = 'en';
 
 function getLang() {
-  return state.lang === 'zh' ? 'zh' : 'en';
+  return ['zh','ja'].includes(state.lang) ? state.lang : 'en';
+}
+
+function isJa() { return getLang() === 'ja'; }
+
+function tokenReading(text) {
+  return isJa() ? Object.values(getActiveWords()).find(w => w.en === text)?.ipa : getLessonTokenPinyin(text);
 }
 
 function isZh() {
@@ -92,6 +100,7 @@ function renderPronunciationHtml(word) {
 }
 
 function renderLessonPinyin(pinyin) {
+  if (isJa() && pinyin) return `<span class="lesson-pinyin" lang="ja-Latn">${escapeHtml(pinyin)}</span>`;
   if (!isZh() || !pinyin) return '';
   return `<span class="lesson-pinyin" lang="zh-Latn">${renderTonePinyinHtml(pinyin)}</span>`;
 }
@@ -103,9 +112,10 @@ function renderBankWord(item) {
 function renderLangSwitcherHtml(extraClass = '') {
   const zh = isZh();
   return `
-    <div class="lang-switcher ${zh ? 'is-zh' : 'is-en'} ${extraClass}" role="group" aria-label="Chọn ngôn ngữ học">
-      <button type="button" class="lang-opt ${!zh ? 'active' : ''}" data-set-lang="en">🇬🇧 Anh</button>
+    <div class="lang-switcher ${isJa() ? 'is-ja' : zh ? 'is-zh' : 'is-en'} ${extraClass}" role="group" aria-label="Chọn ngôn ngữ học">
+      <button type="button" class="lang-opt ${!zh && !isJa() ? 'active' : ''}" data-set-lang="en">🇬🇧 Anh</button>
       <button type="button" class="lang-opt ${zh ? 'active' : ''}" data-set-lang="zh">🇨🇳 Trung</button>
+      <button type="button" class="lang-opt ${isJa() ? 'active' : ''}" data-set-lang="ja">🇯🇵 Nhật</button>
     </div>
   `;
 }
@@ -114,7 +124,8 @@ function bindLangSwitchers(root = appRoot) {
   root.querySelectorAll('[data-set-lang]').forEach((btn) => {
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
-      const targetLang = btn.dataset.setLang === 'zh' ? 'zh' : 'en';
+      const targetLang = btn.dataset.setLang;
+      if (!state.onboarded) state.kidName = document.getElementById('kid-name-input').value;
       if (state.lang === targetLang) return;
       stopTalkMic();
       sound.stopSpeech();
@@ -462,7 +473,21 @@ document.addEventListener('visibilitychange', () => {
   if (state.onboarded && (currentTab === 'learn' || currentTab === 'profile')) render();
 });
 
+let cleanupJapaneseTalk;
+window.addEventListener('kidigo:ja-unavailable', () => {
+  if (!isJa() || document.getElementById('ja-voice-warning')) return;
+  const note = document.createElement('div');
+  note.id = 'ja-voice-warning';
+  note.setAttribute('role','status');
+  note.textContent = 'Chưa phát được tiếng Nhật. Hãy bật giọng Nhật trên thiết bị rồi chạm Nghe.';
+  document.body.append(note);
+  setTimeout(() => note.remove(), 5000);
+});
+
 function render() {
+  cleanupJapaneseTalk?.();
+  cleanupJapaneseTalk = null;
+  document.body.classList.toggle('learning-ja', isJa());
   refreshDay(state);
   if (!state.onboarded) {
     bottomNav.classList.add('hidden');
@@ -584,7 +609,7 @@ function renderOnboarding() {
     state.onboarded = true;
     saveState(state);
     sound.playCelebration();
-    sound.speak('Hello!');
+    sound.speak(isJa() ? 'こんにちは！' : isZh() ? '你好！' : 'Hello!');
     render();
   });
 }
@@ -594,7 +619,7 @@ function renderOnboarding() {
 // ============================================================
 function openStudio(name) {
   const titles = {
-    dialogue: 'Hội thoại',
+    kana: 'Hiragana', stories: 'Truyện song ngữ', dialogue: 'Hội thoại',
     tracing: 'Tập viết chữ Hán',
     tones: 'Pinyin & 4 thanh',
   };
@@ -602,11 +627,11 @@ function openStudio(name) {
   lessonOverlay.classList.remove('hidden');
   lessonOverlay.innerHTML = `<div class="lesson-shell">
     <div class="wl-topbar"><button id="wl-close" class="lesson-close-btn" aria-label="Đóng">✕</button>
-      <strong>${titles[name]}</strong><small>${isZh() ? 'Trung' : 'Anh'}</small></div>
+      <strong>${titles[name]}</strong><small>${isJa() ? 'Nhật' : isZh() ? 'Trung' : 'Anh'}</small></div>
     <div class="wl-scroll study-area"></div></div>`;
   const area = lessonOverlay.querySelector('.study-area');
   const studio = { dialogue, tracing, tones }[name];
-  const cleanup = studio(area, state, sound);
+  const cleanup = isJa() ? japaneseStudio(area, state, sound, name) : studio(area, state, sound);
   lessonOverlay.querySelector('#wl-close').onclick = () => {
     cleanup?.();
     saveState(state);
@@ -767,7 +792,7 @@ function renderLearnTab() {
                   : ''
               }
             </div>
-            <h2 class="hero-hello">${isZh() ? 'Học Tiếng Trung cùng Mình Study! 🐼' : 'Chơi & Học cùng Mình Study!'}</h2>
+            <h2 class="hero-hello">${isJa() ? 'Cùng học tiếng Nhật! 🌸' : isZh() ? 'Học Tiếng Trung cùng Mình Study! 🐼' : 'Chơi & Học cùng Mình Study!'}</h2>
             <div class="hero-xp-row">
               <div class="hero-xp-track">
                 <div class="hero-xp-fill" style="width:${Math.max(8, dailyPct)}%"></div>
@@ -787,7 +812,7 @@ function renderLearnTab() {
       ${installBanner()}
       ${renderDailyMissions()}
       <div class="studio-links">
-        <button type="button" id="btn-home-ai-photo">📷 Học từ ảnh</button>
+        <button type="button" id="btn-home-ai-photo">📷 Học từ ảnh${isJa() ? ' · Anh' : ''}</button>
         <button data-studio="dialogue">💬 Hội thoại</button>
         ${isZh() ? '<button data-studio="tracing">✍️ Tập viết chữ Hán</button>' : ''}
         ${isZh() ? '<button data-studio="tones">🎵 Pinyin & 4 thanh</button>' : ''}
@@ -821,22 +846,22 @@ function renderLearnTab() {
           <button type="button" class="wl-hub-card wl-hub--hunt" id="btn-open-hunt">
             <img src="/assets/images/hub-hunt.jpg" alt="Săn đồ AI" class="wl-hub-pet-img" />
             <div class="wl-hub-text">
-              <strong>Săn đồ AI</strong>
+              <strong>Săn đồ AI${isJa() ? ' · Anh' : ''}</strong>
               <small>Chụp tìm quanh nhà</small>
             </div>
           </button>
           <button type="button" class="wl-hub-card wl-hub--story" id="btn-open-story">
             <img src="/assets/images/hub-story.jpg" alt="Truyện cổ tích" class="wl-hub-pet-img" />
             <div class="wl-hub-text">
-              <strong>Truyện cổ tích</strong>
-              <small>${isZh() ? '10 truyện Trung–Việt' : '17 truyện Anh–Việt'}</small>
+              <strong>${isJa() ? 'Truyện song ngữ' : 'Truyện cổ tích'}</strong>
+              <small>${isJa() ? '2 truyện Nhật–Việt' : isZh() ? '10 truyện Trung–Việt' : '17 truyện Anh–Việt'}</small>
             </div>
           </button>
           <button type="button" class="wl-hub-card wl-hub--phonics" id="btn-open-phonics">
-            <img src="/assets/images/hub-phonics.jpg" alt="Hát Vui" class="wl-hub-pet-img" />
+            <img src="/assets/images/hub-phonics.jpg" alt="${isJa() ? '' : 'Hát Vui'}" class="wl-hub-pet-img" />
             <div class="wl-hub-text">
-              <strong>${isZh() ? 'Hát Vui & Pinyin' : 'Hát Vui & Phonics'}</strong>
-              <small>${isZh() ? KARAOKE_SONGS_ZH.length + ' bài Karaoke & 4 Thanh' : KARAOKE_SONGS.length + ' bài Karaoke & A–Z'}</small>
+              <strong>${isJa() ? 'Hiragana' : isZh() ? 'Hát Vui & Pinyin' : 'Hát Vui & Phonics'}</strong>
+              <small>${isJa() ? '46 chữ cái cơ bản' : isZh() ? KARAOKE_SONGS_ZH.length + ' bài Karaoke & 4 Thanh' : KARAOKE_SONGS.length + ' bài Karaoke & A–Z'}</small>
             </div>
           </button>
         </div>
@@ -1049,6 +1074,7 @@ function renderLearnTab() {
 
   document.getElementById('btn-open-story')?.addEventListener('click', () => {
     sound.playTap();
+    if (isJa()) return openStudio('stories');
     openBedtimeStoryStudio({
       state,
       saveState,
@@ -1062,6 +1088,7 @@ function renderLearnTab() {
 
   document.getElementById('btn-open-phonics')?.addEventListener('click', () => {
     sound.playTap();
+    if (isJa()) return openStudio('kana');
     openPhonicsStudio({ state, saveState, sound, overlay: lessonOverlay, onClose: render });
   });
 
@@ -1079,13 +1106,13 @@ function renderLearnTab() {
 
   document.getElementById('btn-kidi-hi')?.addEventListener('click', () => {
     sound.playMatch();
-    sound.speak(isZh() ? '你好！我们一起学中文吧！' : 'Hello! Let us learn English together!');
+    sound.speak(isJa() ? 'こんにちは！いっしょにべんきょうしよう！' : isZh() ? '你好！我们一起学中文吧！' : 'Hello! Let us learn English together!');
   });
 
   appRoot.querySelectorAll('[data-kidi-cheer]').forEach((el) => {
     el.addEventListener('click', () => {
       sound.playCorrect();
-      sound.speak(isZh() ? '你真棒！我们出发吧！' : 'Good job! Let us go!');
+      sound.speak(isJa() ? 'よくできました！' : isZh() ? '你真棒！我们出发吧！' : 'Good job! Let us go!');
     });
   });
 
@@ -1171,6 +1198,14 @@ function initTalkTopic(topicId, { autoSpeak = true } = {}) {
 }
 
 function renderTalkTab() {
+  if (isJa()) {
+    cleanupJapaneseTalk?.();
+    appRoot.innerHTML = `<header class="sub-header sub-header--row"><h1 class="sub-header-title">Tập nói</h1>
+      ${renderLangSwitcherHtml('lang-switcher--mini')}</header><div class="page-scroll study-area ja-talk"></div>`;
+    bindLangSwitchers();
+    cleanupJapaneseTalk = japaneseStudio(appRoot.querySelector('.ja-talk'), state, sound, 'dialogue');
+    return;
+  }
   const topics = isZh() ? TALK_TOPICS_ZH : TALK_TOPICS;
   if (!talkState.messages.length) {
     initTalkTopic(talkState.topicId, { autoSpeak: true });
@@ -1723,7 +1758,7 @@ function renderAiPhotoTab() {
 
   appRoot.innerHTML = `
     <header class="sub-header sub-header--ai sub-header--row">
-      <h1 class="sub-header-title">📸 Học từ ảnh AI</h1>
+      <h1 class="sub-header-title">📸 Học từ ảnh AI${isJa() ? ' · Tiếng Anh' : ''}</h1>
       <button class="ai-key-mini-btn" id="btn-open-gemini-key">
         ${hasRealAi ? '🟢 Gemini' : '🔑 Gắn Key'}
       </button>
@@ -2230,9 +2265,9 @@ function openUnitGuideModal(unitId) {
     <div class="modal-sheet modal-sheet--tall">
       <div class="modal-sheet-header" style="background:${unit.colorSoft}">
         <div>
-          <span class="guide-badge" style="background:${unit.color}">Sổ tay từ vựng ${isZh() ? 'Tiếng Trung' : 'Tiếng Anh'}</span>
+          <span class="guide-badge" style="background:${unit.color}">Sổ tay từ vựng ${isJa() ? 'Tiếng Nhật' : isZh() ? 'Tiếng Trung' : 'Tiếng Anh'}</span>
           <h3 class="modal-title" style="text-align:left; margin:6px 0 2px">${escapeHtml(unit.shortTitle)}</h3>
-          <p class="guide-sub">Chạm vào từ bất kỳ để nghe phát âm ${isZh() ? 'Tiếng Trung' : 'Tiếng Anh'} chuẩn nhé! 🔊</p>
+          <p class="guide-sub">Chạm vào từ bất kỳ để nghe phát âm ${isJa() ? 'Tiếng Nhật' : isZh() ? 'Tiếng Trung' : 'Tiếng Anh'} chuẩn nhé! 🔊</p>
         </div>
         <button class="icon-close-btn" id="guide-close">✕</button>
       </div>
@@ -2304,7 +2339,7 @@ function renderVocabTab() {
 
   appRoot.innerHTML = `
     <header class="sub-header sub-header--row">
-      <h1 class="sub-header-title">📖 Từ vựng ${isZh() ? '🇨🇳' : ''}</h1>
+      <h1 class="sub-header-title">📖 Từ vựng ${isJa() ? '🇯🇵' : isZh() ? '🇨🇳' : ''}</h1>
       <div class="sub-header-right">
         ${renderLangSwitcherHtml('lang-switcher--mini')}
         <span class="header-count-pill">⭐ ${learnedWordIds.length}/${Object.keys(activeDict).length}</span>
@@ -2313,10 +2348,10 @@ function renderVocabTab() {
 
     <div class="page-scroll vocab-page">
       <button type="button" class="phonics-promo-banner" id="btn-vocab-phonics">
-        <img src="/assets/images/hub-phonics.jpg" alt="Hát Vui" class="wl-hub-pet-img" />
+        <img src="/assets/images/hub-phonics.jpg" alt="${isJa() ? '' : 'Hát Vui'}" class="wl-hub-pet-img" />
         <div>
-          <strong>Hát Karaoke ${isZh() ? `${KARAOKE_SONGS_ZH.length} Bài Tiếng Trung & 4 Thanh Điệu Pinyin` : `${KARAOKE_SONGS.length} Bài Vui & Bảng Phiên Âm A–Z`}</strong>
-          <small>${isZh() ? 'Chạy chữ theo nhạc nền & học 4 thanh điệu Tiếng Trung cực dễ' : 'Chạy chữ theo nhạc nền để bé tự ca & luyện phát âm từng chữ cái'}</small>
+          <strong>${isJa() ? 'Bảng chữ Hiragana' : 'Hát Karaoke ' + (isZh() ? `${KARAOKE_SONGS_ZH.length} Bài Tiếng Trung & 4 Thanh Điệu Pinyin` : `${KARAOKE_SONGS.length} Bài Vui & Bảng Phiên Âm A–Z`)}</strong>
+          <small>${isJa() ? 'Nghe và đọc theo 46 chữ cái' : isZh() ? 'Chạy chữ theo nhạc nền & học 4 thanh điệu Tiếng Trung cực dễ' : 'Chạy chữ theo nhạc nền để bé tự ca & luyện phát âm từng chữ cái'}</small>
         </div>
         <span>▶</span>
       </button>
@@ -2359,6 +2394,7 @@ function renderVocabTab() {
 
   document.getElementById('btn-vocab-phonics')?.addEventListener('click', () => {
     sound.playTap();
+    if (isJa()) return openStudio('kana');
     openPhonicsStudio({ state, saveState, sound, overlay: lessonOverlay, onClose: render });
   });
 
@@ -2557,7 +2593,7 @@ function renderProfileTab() {
         <button type="button" class="cert-cta-card" id="btn-open-certificate">
           <span class="cert-cta-trophy">🏆</span>
           <div class="cert-cta-info">
-            <strong>Tạo Giấy Khen Bé Giỏi Tiếng ${isZh() ? 'Trung' : 'Anh'}</strong>
+            <strong>Tạo Giấy Khen Bé Giỏi Tiếng ${isJa() ? 'Nhật' : isZh() ? 'Trung' : 'Anh'}</strong>
             <small>Lưu ảnh đẹp & gửi khoe Ông Bà qua Zalo / Facebook</small>
           </div>
           <span class="cert-cta-pill">Tạo ngay</span>
@@ -3205,10 +3241,10 @@ function renderLessonExercise() {
     const phrase = ex.phrase;
     session.bankPool = shuffle([
       ...phrase.tokens.map((text, idx) => ({
-        id: `t_${idx}`, text, pinyin: phrase.tokenPinyin?.[idx] || getLessonTokenPinyin(text),
+        id: `t_${idx}`, text, pinyin: phrase.tokenPinyin?.[idx] || tokenReading(text),
       })),
       ...(phrase.distractors || []).map((text, idx) => ({
-        id: `d_${idx}`, text, pinyin: getLessonTokenPinyin(text),
+        id: `d_${idx}`, text, pinyin: tokenReading(text),
       })),
     ]);
     session.bankSelected = [];
@@ -3242,7 +3278,7 @@ function renderLessonExercise() {
         <span>KIỂM TRA</span> ${SVG_ICONS.sparkle}
       </button>
     `;
-    setTimeout(() => sound.speak(phrase.tokens.join(isZh() ? '' : ' ')), 240);
+    setTimeout(() => sound.speak(phrase.tokens.join(isZh() || isJa() ? '' : ' ')), 240);
   }
 
   // --- Exercise Type 7: Speak Along Practice ---
@@ -3317,7 +3353,7 @@ function askTeacher(word) {
   session.stopMic?.();
   sound.stopSpeech();
   const term = word.en;
-  const lang = /[\u4e00-\u9fff]/.test(term) ? 'zh' : 'en';
+  const lang = word.lang === 'ja' ? 'ja' : /[\u4e00-\u9fff]/.test(term) ? 'zh' : 'en';
   const lesson = session.lesson;
   const record = state.learning[state.lang][word.id];
   showSimpleModal({
@@ -3354,7 +3390,7 @@ function askTeacher(word) {
     const key = JSON.stringify([state.kidName, lang, term, word.vi, lesson.title, mode]);
     const hints = state.teacherHints ??= {};
     let hint = hints[key];
-    if (!hint && (serverHasGeminiKey || state.settings.geminiApiKey || pendingHints.has(key))) {
+    if (lang !== 'ja' && !hint && (serverHasGeminiKey || state.settings.geminiApiKey || pendingHints.has(key))) {
       try {
         if (!pendingHints.has(key)) {
           const pending = sendTalkTurn({
@@ -3754,11 +3790,11 @@ function bindExerciseEvents(ex) {
       if (session.checked || session.bankSelected.length === 0) return;
       session.checked = true;
       session.totalGraded++;
-      const joiner = isZh() ? '' : ' ';
+      const joiner = isZh() || isJa() ? '' : ' ';
       const built = session.bankSelected.map((i) => i.text).join(joiner);
       const target = ex.phrase.tokens.join(joiner);
-      const pinyin = isZh() ? ex.phrase.tokens.map((text, idx) =>
-        ex.phrase.tokenPinyin?.[idx] || getLessonTokenPinyin(text)
+      const pinyin = isZh() || isJa() ? ex.phrase.tokens.map((text, idx) =>
+        ex.phrase.tokenPinyin?.[idx] || tokenReading(text)
       ).join(' ') : '';
       const isCorrect = built.toLowerCase() === target.toLowerCase();
 
@@ -3839,7 +3875,7 @@ function bindExerciseEvents(ex) {
         }
         try {
           const rec = new SpeechRec();
-          rec.lang = /[\u4e00-\u9fff]/.test(word.en) ? 'zh-CN' : 'en-US';
+          rec.lang = word.lang === 'ja' ? 'ja-JP' : /[\u4e00-\u9fff]/.test(word.en) ? 'zh-CN' : 'en-US';
           rec.continuous = true;
           rec.interimResults = true;
           rec.maxAlternatives = 1;
@@ -3900,7 +3936,7 @@ function bindExerciseEvents(ex) {
               }
               return;
             }
-            const recognized = matchesSpeech(said, targetClean);
+            const recognized = word.lang === 'ja' ? matchesJapanese(said, word) : matchesSpeech(said, targetClean);
             if (getActiveWords()[ex.wordId]) recordAnswer(state, ex.wordId, 'speak', recognized);
             if (recognized) {
               finishSpeak(`Xuất sắc! Mình Study nghe rõ bé đọc "${word.en}"! 🎤🎉`, true);
@@ -4037,7 +4073,7 @@ function renderLessonComplete() {
   launchConfetti(3000);
   const completedSession = session;
   setTimeout(() => {
-    if (session === completedSession) sound.speak(isZh() ? '你真棒！太厉害了！' : 'Good job! Amazing!');
+    if (session === completedSession) sound.speak(isJa() ? 'よくできました！' : isZh() ? '你真棒！太厉害了！' : 'Good job! Amazing!');
   }, 450);
 
   // Find the very next lesson on the learning path so the kid can keep going in one tap
@@ -4374,6 +4410,7 @@ document.querySelectorAll('#bottom-nav .nav-item').forEach((btn) => {
   btn.addEventListener('click', () => {
     const tab = btn.dataset.tab;
     if (tab === currentTab) return;
+    if (isJa()) sound.stopSpeech();
     stopTalkMic();
     sound.playTap();
     currentTab = tab;

@@ -4,6 +4,7 @@
 // Tái sử dụng 100% ảnh Pixar 3D, Banner 16 Chặng & 12 Video Veo 3D!
 // ============================================================
 
+import { WORDS_JA, UNITS_JA } from './japanese.js';
 import { WORDS as EN_WORDS, UNITS as EN_UNITS } from './curriculum.js';
 
 const TONE1 = /[āēīōūǖĀĒĪŌŪǕ]/;
@@ -305,11 +306,11 @@ export const UNITS_ZH = EN_UNITS.map((u) => {
 });
 
 export function getWordsForLang(lang) {
-  return lang === 'zh' ? WORDS_ZH : EN_WORDS;
+  return lang === 'ja' ? WORDS_JA : lang === 'zh' ? WORDS_ZH : EN_WORDS;
 }
 
 export function getUnitsForLang(lang) {
-  return lang === 'zh' ? UNITS_ZH : EN_UNITS;
+  return lang === 'ja' ? UNITS_JA : lang === 'zh' ? UNITS_ZH : EN_UNITS;
 }
 
 export function getAllLessonsForLang(lang) {

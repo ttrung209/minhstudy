@@ -116,7 +116,7 @@ export function openGame(mode, overlay, state, words, sound, onClose, { onRoundC
           const waiting = shopping && id !== target;
           const label = found.has(id) ? '✓' : waiting ? `${index + 1}.` : '🔊';
           return `<button data-hear="${id}" ${(finding || shopping) && id === target ? 'aria-current="true"' : ''}
-            ${waiting ? 'disabled' : ''}>${label} ${words[id].en}</button>`;
+            ${waiting ? 'disabled' : ''}>${label} ${words[id].en}${state.lang === 'ja' ? '<small class="ja-reading">' + words[id].ipa + '</small>' : ''}</button>`;
         }).join('')}
       </div>
       <div class="game-board game-${mode}${popping && options.length > 4 ? ' game-pop--dense' : ''}"

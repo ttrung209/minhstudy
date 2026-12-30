@@ -9140,3 +9140,38 @@ body {
 .bank-chip:has(.lesson-pinyin) { padding: 7px 12px; }
 
 .app-motion { pointer-events: none; }
+
+.lang-switcher.is-ja .active { color: #b32056; }
+.lang-opt { min-height: 34px; }
+.onboarding-lang-row, .sub-header--row:has(.lang-switcher), .sub-header-right { flex-wrap: wrap; }
+.learning-ja .hero-island { background: linear-gradient(125deg,#963c91,#d63f70 72%,#ef8764); }
+.learning-ja .intro-word-en { font-size: clamp(23px, 7vw, 38px); }
+.learning-ja :is(.word-opt-en,.vocab-en,.intro-word-en,.guide-word-en,.match-tile-label,.wp-en) {
+  text-transform: none; overflow-wrap: anywhere; line-height: 1.4;
+}
+.learning-ja .vocab-en { font-size: 17px; }
+.ja-reading, .ja-line span { display: block; }
+.ja-reading { font-size: 12px; }
+.ja-talk { padding: 22px 16px 100px; }
+.ja-menu, .ja-row { display: grid; gap: 9px; grid-template-columns: repeat(2,minmax(0,1fr)); }
+.ja-menu button { background: white; font-size: 16px; padding: 18px 6px; }
+.ja-menu button:nth-child(4n+2), .ja-menu button:nth-child(4n+3) {
+  background:#fff0f5; color:#92224a; border-color:#ffc9db;
+}
+.ja-row { grid-template-columns: repeat(5,minmax(0,1fr)); margin-bottom: 7px; gap: 5px; }
+.ja-row button { padding: 5px 0; font-size: 13px; }
+.ja-row strong, .ja-line strong { display:block; font-size: 23px; line-height: 1.55; }
+.ja-row .ja-known { background: #ddfae8; border-color: #91d8ad; color: #13643b; }
+.study-area .ja-line { display:block; margin:12px auto 20px; width:100%; background:white; }
+.ja-line span { color:#ac2859; font-size:17px; margin:4px 0 8px; }
+#ja-voice-warning { position:fixed; bottom:100px; left:5%; width:90%; padding:12px; background:#203458; color:white; border-radius:16px; z-index:100000; }
+@media(max-width:480px) {
+  .lang-switcher .lang-opt { font-size:11.5px; padding:5px 6px; }
+  .sub-header--row:has(.lang-switcher) { height:auto; gap:4px; }
+  .hero-island-top { gap:5px; }
+}
+@media(max-width:370px) {
+  .hero-island-top { flex-wrap:wrap; }
+  .hero-island-info { min-width:192px; }
+  .hero-mascot-btn { width:52px; height:52px; }
+}

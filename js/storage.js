@@ -6,7 +6,7 @@ const STORAGE_KEY = 'kidigo_state_v1';
 
 const DEFAULT_STATE = {
   onboarded: false,
-  lang: 'en', // 'en' (Tiếng Anh) | 'zh' (Tiếng Trung)
+  lang: 'en', // en | zh | ja
   kidName: 'Bé Yêu',
   avatarId: 'minh_laugh',
   xp: 0,
@@ -18,7 +18,7 @@ const DEFAULT_STATE = {
   missions: {},
   dailyStudy: {}, // One guided session per language and local day
   lastCompletedGame: {},
-  learning: { en: {}, zh: {} },
+  learning: { en: {}, zh: {}, ja: {} },
   traced: [],
   completedLessons: {}, // English { lessonId: { stars: 3, bestAccuracy: 100, count: 1 } }
   completedLessonsZh: {}, // Chinese { lessonId: { stars: 3, bestAccuracy: 100, count: 1 } }
@@ -27,7 +27,7 @@ const DEFAULT_STATE = {
   unlockedStickers: ['st_hello'],
   openedChests: [], // English [unitId]
   openedChestsZh: [], // Chinese [unitId]
-  reviews: { en: {}, zh: {} },
+  reviews: { en: {}, zh: {}, ja: {} },
   aiLessons: [], // Saved AI photo lessons
   talkTurnsCount: 0,
   coins: 60, // Sao thưởng dùng chăm sóc & mua đồ cho Thú Cưng
@@ -90,6 +90,7 @@ export function loadState() {
     if (Array.isArray(merged.learnedWordIds)) {
       merged.learnedWordIds = merged.learnedWordIds.filter((id) => id !== 'hi');
     }
+    for (const key of ['reviews','learning']) merged[key] = {en:{}, zh:{}, ja:{}, ...merged[key]};
     refreshDay(merged);
     return merged;
   } catch {
@@ -142,6 +143,12 @@ export function saveState(state) {
 }
 
 export function getLangProgress(state) {
+  if (state.lang === 'ja') {
+    return state.progressJa ??= {
+      completedLessons: {}, learnedWordIds: [], openedChests: [],
+      readStoryIds: [], sungSongIds: [], phonicsMastered: [],
+    };
+  }
   const isZh = state?.lang === 'zh';
   if (isZh) {
     state.completedLessonsZh = state.completedLessonsZh || {};

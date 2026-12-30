@@ -1,8 +1,8 @@
 {
   "id": "https://minhstudy.com/",
-  "name": "Mình Study — Học Tiếng Anh Vui Cùng Bé",
+  "name": "Mình Study — Cùng bé học tiếng Anh, Trung và Nhật",
   "short_name": "Mình Study",
-  "description": "Mình Study — Ứng dụng học Tiếng Anh thân thiện cho bé Việt Nam từ trình độ mới bắt đầu.",
+  "description": "Mình Study — Ứng dụng học tiếng Anh, Trung và Nhật thân thiện cho bé Việt Nam từ trình độ mới bắt đầu.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

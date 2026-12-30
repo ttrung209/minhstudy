@@ -29,7 +29,7 @@ function drawRoundedRect(ctx, x, y, w, h, r) {
 }
 
 function languageName(lang) {
-  return lang === 'zh' ? 'Tiếng Trung' : 'Tiếng Anh';
+  return lang === 'ja' ? 'Tiếng Nhật' : lang === 'zh' ? 'Tiếng Trung' : 'Tiếng Anh';
 }
 
 function getRankTitle(xp, completedCount, lang) {
@@ -130,7 +130,7 @@ export async function renderCertificateDataUrl({
 
   ctx.fillStyle = '#64748B';
   ctx.font = '700 24px "Nunito", -apple-system, sans-serif';
-  ctx.fillText(lang === 'zh' ? 'CERTIFICATE OF CHINESE ACHIEVEMENT' : 'CERTIFICATE OF ENGLISH ACHIEVEMENT', W / 2, 278);
+  ctx.fillText(lang === 'ja' ? 'CERTIFICATE OF JAPANESE ACHIEVEMENT' : lang === 'zh' ? 'CERTIFICATE OF CHINESE ACHIEVEMENT' : 'CERTIFICATE OF ENGLISH ACHIEVEMENT', W / 2, 278);
 
   // 5. Golden Medallion with Kid's Real Pixar Avatar
   const avImg = await loadImageSafe(avatarImg || '/assets/images/minh-laugh.jpg');

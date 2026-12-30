@@ -211,7 +211,7 @@ class SoundEngine {
     if (typeof voiceRate === 'number') this.voiceRate = voiceRate;
     if (typeof voicePersona === 'string') this.voicePersona = voicePersona;
     if (typeof viVoiceEnabled === 'boolean') this.viVoiceEnabled = viVoiceEnabled;
-    if (activeLang === 'en' || activeLang === 'zh') this.activeLang = activeLang;
+    if (['en','zh','ja'].includes(activeLang)) this.activeLang = activeLang;
     if (typeof geminiApiKey === 'string') this.geminiApiKey = geminiApiKey;
   }
 
@@ -437,7 +437,7 @@ class SoundEngine {
         .replace(/[\p{Emoji_Presentation}\p{Extended_Pictographic}]/gu, ' ')
         .replace(/\s+/g, ' ')
         .trim();
-      if (!clean) continue;
+      if (!clean || /[ぁ-ヿ]/u.test(clean)) continue;
       const isZh = lang === 'zh' || (lang !== 'en' && /[\u4e00-\u9fff]/.test(clean));
       const url = isZh
         ? this._resolveChineseAudioUrl(clean, persona)
@@ -529,6 +529,28 @@ class SoundEngine {
       return;
     }
     const rawStr = String(text || '');
+    if (lang === 'ja' || /[ぁ-ヿ]/u.test(rawStr)) {
+      this.stopSpeech();
+      const token = this._speechToken;
+      const finish = failed => {
+        if (token !== this._speechToken) return;
+        this._emitSpeaking(false);
+        if (failed) window.dispatchEvent(new Event('kidigo:ja-unavailable'));
+        onEnd?.();
+      };
+      try {
+        const utter = new SpeechSynthesisUtterance(rawStr);
+        utter.lang = 'ja-JP';
+        const voice = this._refreshVoices().find(v => /^ja([-_]|$)/i.test(v.lang));
+        if (voice) utter.voice = voice;
+        utter.rate = slow ? 0.62 : (rate ?? this.voiceRate);
+        utter.onstart = () => { if (token === this._speechToken) this._emitSpeaking(true); };
+        utter.onend = () => finish(false);
+        utter.onerror = e => finish(!['canceled','interrupted'].includes(e.error));
+        window.speechSynthesis.speak(utter);
+      } catch { finish(true); }
+      return;
+    }
     if (lang === 'zh' || (lang !== 'en' && /[\u4e00-\u9fff]/.test(rawStr))) {
       await this.speakZh(rawStr, { slow, rate, personaId, onEnd });
       return;
