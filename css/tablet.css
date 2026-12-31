@@ -1,0 +1,46 @@
+/* Fill tablet-sized viewports in portrait and landscape, including PWA mode. */
+@media (min-width: 600px) and (min-height: 500px) {
+  body { display: block; padding: 0; }
+  #app-shell {
+    width: 100%; max-width: none; height: 100%; height: 100dvh;
+    margin: 0; border: 0; border-radius: 0; box-shadow: none;
+  }
+  .page-scroll, .wl-scroll, .talk-chat-scroll {
+    padding-left: max(28px, calc((100% - 1040px) / 2), env(safe-area-inset-left));
+    padding-right: max(28px, calc((100% - 1040px) / 2), env(safe-area-inset-right));
+  }
+  .bottom-nav {
+    width: min(640px, calc(100% - 48px)); left: 50%; right: auto;
+    transform: translateX(-50%); bottom: calc(12px + var(--safe-bottom));
+  }
+  .lesson-shell, .wl-scroll, .lesson-body { min-height: 0; }
+  .lesson-topbar, .wl-topbar, .lesson-footer {
+    padding-left: max(28px, calc((100% - 960px) / 2), env(safe-area-inset-left));
+    padding-right: max(28px, calc((100% - 960px) / 2), env(safe-area-inset-right));
+  }
+  .lesson-body {
+    width: 100%; max-width: 960px; margin-inline: auto;
+    padding-inline: 28px;
+  }
+  .lesson-footer { padding-bottom: calc(16px + var(--safe-bottom)); }
+  .top-stats-bar, .sub-header, .talk-header {
+    padding-left: max(28px, env(safe-area-inset-left));
+    padding-right: max(28px, env(safe-area-inset-right));
+  }
+  .wonderland-hub-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .vocab-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .karaoke-song-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .karaoke-stage { max-width: 900px; margin-inline: auto; }
+  .kl-en { font-size: 23px; }
+  .kl-pinyin, .kl-vi { font-size: 16px; }
+  .game-board { max-width: 900px; width: 100%; margin-inline: auto; }
+  .game-shop { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .game-pop { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .modal-sheet { width: min(720px, 100%); margin-inline: auto; }
+  .onboarding-card { width: min(600px, 100%); margin-inline: auto; }
+}
+@media (min-width: 1000px) and (min-height: 500px) {
+  .vocab-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .pic-options-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .karaoke-stage { padding: 24px 36px; }
+}

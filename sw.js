@@ -1,9 +1,10 @@
-const CACHE_NAME = 'minhstudy-pwa-v98';
+const CACHE_NAME = 'minhstudy-pwa-v99';
 const APP_SHELL = [
   '/',
   '/index.html',
   '/manifest.webmanifest',
   '/css/styles.css',
+  '/css/tablet.css',
   '/js/icons.js',
   '/js/curriculum.js',
   '/js/curriculumZh.js',
