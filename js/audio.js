@@ -415,7 +415,16 @@ class SoundEngine {
     return true;
   }
 
-  karaokeVoice(songId, lineIndex) {
+  async karaokeVoice(songId, lineIndex) {
+    if (songId === 'ja_star') {
+      const full = await this._loadAudioBuffer('/assets/audio/karaoke/ja/star-v97.wav', {timeoutMs:14000,silent:true});
+      if (!full || lineIndex < 0 || lineIndex > 5) return null;
+      const from = Math.round(lineIndex * full.length / 6);
+      const end = Math.round((lineIndex+1) * full.length / 6);
+      const clip = this.ctx.createBuffer(full.numberOfChannels,end-from,full.sampleRate);
+      for(let channel=0;channel<full.numberOfChannels;channel++) clip.copyToChannel(full.getChannelData(channel).subarray(from,end),channel);
+      return clip;
+    }
     if (songId === 'abc' && lineIndex === 1) {
       return this._loadAudioBuffer('/assets/audio/karaoke/abc/2-v87.wav', { timeoutMs: 7000, silent: true });
     }

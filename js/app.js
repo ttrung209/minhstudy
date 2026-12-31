@@ -1,5 +1,5 @@
 import { matchesJapanese } from './japanese.js';
-import { japaneseKaraoke } from './japaneseKaraoke.js';
+
 import { japaneseStudio } from './japaneseStudio.js';
 import { KARAOKE_SONGS } from './phonicsData.js';
 import { KARAOKE_SONGS_ZH } from './phonicsDataZh.js';
@@ -619,6 +619,10 @@ function renderOnboarding() {
 // 2. Learn Tab — Winding Duolingo Learning Path
 // ============================================================
 function openStudio(name) {
+  if (isJa() && name === 'karaoke') {
+    openPhonicsStudio({state,saveState,sound,overlay:lessonOverlay,onClose:render,onOpenKana:()=>openStudio('kana')});
+    return;
+  }
   const titles = {
     karaoke:'Karaoke tiếng Nhật', kana: 'Hiragana', stories: 'Truyện song ngữ', dialogue: 'Hội thoại',
     tracing: 'Tập viết chữ Hán',
@@ -632,7 +636,7 @@ function openStudio(name) {
     <div class="wl-scroll study-area"></div></div>`;
   const area = lessonOverlay.querySelector('.study-area');
   const studio = { dialogue, tracing, tones }[name];
-  const cleanup = isJa() && name === 'karaoke' ? japaneseKaraoke(area, state, sound, saveState) : isJa() ? japaneseStudio(area, state, sound, name) : studio(area, state, sound);
+  const cleanup = isJa() ? japaneseStudio(area, state, sound, name) : studio(area, state, sound);
   lessonOverlay.querySelector('#wl-close').onclick = () => {
     cleanup?.();
     saveState(state);

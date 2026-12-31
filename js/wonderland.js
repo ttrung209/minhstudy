@@ -7,6 +7,7 @@
 // #5 Shareable Zalo / Facebook Achievement Certificate
 // ============================================================
 
+import { KARAOKE_SONGS_JA } from './japaneseKaraoke.js';
 import { awardXp, getLangProgress } from './storage.js';
 import { WORDS } from './curriculum.js';
 import { getLessonTokenPinyin, getAllLessonsForLang, WORDS_ZH, getWordsForLang, renderTonePinyinHtml } from './curriculumZh.js';
@@ -1427,9 +1428,11 @@ export function openBedtimeStoryStudio({
 // ============================================================
 // Feature #4: Sing-Along Karaoke (Default) & Phonics A-Z Studio
 // ============================================================
-export function openPhonicsStudio({ state, saveState, sound, overlay, onClose }) {
+export function openPhonicsStudio({ state, saveState, sound, overlay, onClose, onOpenKana }) {
+  const isJa = state.lang === 'ja';
+  const progressJa = isJa ? getLangProgress(state) : null;
   const isZh = state?.lang === 'zh';
-  const songsList = isZh ? KARAOKE_SONGS_ZH : KARAOKE_SONGS;
+  const songsList = isJa ? KARAOKE_SONGS_JA : isZh ? KARAOKE_SONGS_ZH : KARAOKE_SONGS;
   const deckList = isZh ? PINYIN_DECK : PHONICS_DECK;
   let subTab = 'karaoke'; // 'karaoke' (default) | 'phonics'
   let activeIdx = 0;
@@ -1496,7 +1499,7 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
     };
   }
 
-  function playLineMelody(notes, { instrumental, vocal, start: origin, scale, level, ctx }) {
+  function playLineMelody(notes, { instrumental, vocal, start: origin, scale, level, ctx, mixedVocal = false }) {
     if (vocal) {
       const source = ctx.createBufferSource();
       source.buffer = vocal;
@@ -1510,6 +1513,7 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
         activeOscs = activeOscs.filter(node => node !== source);
       };
     }
+    if (vocal && mixedVocal) return;
     let offset = 0;
     notes.forEach(([freq, rawDur], i) => {
       const dur = rawDur * scale;
@@ -1578,8 +1582,8 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
       const frames = (vocal || song.id === 'happy') && VOCAL_FRAMES[song.id]?.[idx];
       const notes = frames ? line.notes.map(([freq], i) => [freq, frames[i] / 24000]) : line.notes;
       const scoreDuration = notes.reduce((sum, note) => sum + note[1], 0);
-      const scale = vocal ? vocal.duration / scoreDuration : instrumental && !frames ? 1.18 : 1;
-      playLineMelody(notes, { instrumental, vocal, start, scale, level: 1, ctx });
+      const scale = vocal ? vocal.duration / scoreDuration : instrumental && !frames && !isJa ? 1.18 : 1;
+      playLineMelody(notes, { instrumental, vocal, start, scale, level: 1, ctx, mixedVocal:song.mixedVocal });
       let note = 0, elapsed = 0;
       const ends = getLineWordTokens(line).map(cue => {
         for (let n = 0; n < (cue.n || 1) && note < notes.length; n++) {
@@ -1593,7 +1597,7 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
       ends[ends.length - 1] = duration;
       const entry = { idx, start, duration, ends };
       // Keep a short breath between phrases without cutting the vocal tail.
-      start += duration + (isZh ? 0.24 : 0.085);
+      start += duration + (isJa ? 0 : isZh ? 0.24 : 0.085);
       return entry;
     });
 
@@ -1659,7 +1663,7 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
     activeLineIdx = -1;
     awardXp(state, 15);
     state.coins = (state.coins || 0) + 10;
-    const sungArr = isZh
+    const sungArr = isJa ? progressJa.sungSongIds : isZh
       ? (state.sungSongIdsZh = state.sungSongIdsZh || [])
       : (state.sungSongIds = state.sungSongIds || []);
     if (song.id && !sungArr.includes(song.id)) {
@@ -1674,7 +1678,7 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
     const item = deckList[activeIdx] || deckList[0];
     const songIdx = Math.max(0, songsList.findIndex((s) => s.id === activeSongId));
     const song = songsList[songIdx] || songsList[0];
-    const history = isZh ? state.sungSongIdsZh : state.sungSongIds;
+    const history = isJa ? progressJa.sungSongIds : isZh ? state.sungSongIdsZh : state.sungSongIds;
     const sungIds = songsList.map(s => s.id).filter(id => history.includes(id));
     const masteredLetters = isZh ? (state.pinyinMastered || []) : (state.phonicsMastered || []);
     const filteredSongs =
@@ -1687,7 +1691,7 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
       <div class="lesson-shell wonderland-shell wonderland-shell--music">
         <div class="wl-topbar">
           <button class="lesson-close-btn" id="wl-close">✕</button>
-          <div class="wl-topbar-title">🎵 ${isZh ? 'Hát Vui & Pinyin 🇨🇳' : 'Hát Vui & Phonics'}</div>
+          <div class="wl-topbar-title">🎵 ${isJa ? 'Karaoke tiếng Nhật 🇯🇵' : isZh ? 'Hát Vui & Pinyin 🇨🇳' : 'Hát Vui & Phonics'}</div>
           <div class="wl-coin-pill">
             ${
               subTab === 'karaoke'
@@ -1703,7 +1707,7 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
               🎤 Hát Karaoke <span class="subtab-count">${songsList.length}</span>
             </button>
             <button class="wl-subtab ${subTab === 'phonics' ? 'active' : ''}" data-phtab="phonics">
-              ${isZh ? '🀄 4 Thanh & Pinyin' : '🔤 Bảng Phiên Âm A–Z'}
+              ${isJa ? '🌸 Hiragana' : isZh ? '🀄 4 Thanh & Pinyin' : '🔤 Bảng Phiên Âm A–Z'}
             </button>
           </div>
 
@@ -1781,7 +1785,7 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
 
             <div class="karaoke-playlist-section">
               <div class="karaoke-playlist-head">
-                <h4>🎶 Danh sách ${songsList.length} bài hát ${isZh ? 'Tiếng Trung' : 'cho bé'}</h4>
+                <h4>🎶 Danh sách ${songsList.length} bài hát ${isJa ? 'Tiếng Nhật' : isZh ? 'Tiếng Trung' : 'cho bé'}</h4>
                 <span>Chạm để đổi bài</span>
               </div>
 
@@ -1860,7 +1864,7 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
             }
             <div class="phonics-progress-head">
               <div>
-                <h4>${isZh ? '🀄 Bảng Ghép Âm Pinyin cơ bản' : '🌈 Bảng Phiên Âm Phonics A–Z'}</h4>
+                <h4>${isJa ? '🌸 Hiragana' : isZh ? '🀄 Bảng Ghép Âm Pinyin cơ bản' : '🌈 Bảng Phiên Âm Phonics A–Z'}</h4>
                 <small>${isZh ? 'Chạm từng âm Pinyin để nghe giọng chuẩn Bắc Kinh' : 'Chạm từng chữ cái để nghe ghép vần chuẩn giọng bản xứ'}</small>
               </div>
               <div class="phonics-step-nav">
@@ -1928,6 +1932,11 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
 
     overlay.querySelectorAll('[data-phtab]').forEach((b) => {
       b.addEventListener('click', () => {
+        if (isJa && b.dataset.phtab === 'phonics') {
+          stopKaraoke();
+          onOpenKana?.();
+          return;
+        }
         if (subTab === b.dataset.phtab) return;
         stopKaraoke();
         sound.playTap();
