@@ -102,6 +102,7 @@ export function openGame(mode, overlay, state, words, sound, onClose, { onRoundC
       return;
     }
     const target = remaining[0];
+    if (state.lang === 'ja') sound.prefetchJapanese(remaining.map(id => words[id].en));
     const popping = mode === 'pop';
     const finding = mode === 'find';
     const backdrop = findBackdrops[(round - 1) % findBackdrops.length];

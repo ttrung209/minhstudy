@@ -427,10 +427,31 @@ class SoundEngine {
     return this._loadAudioBuffer(url, { timeoutMs: 7000, silent: true });
   }
 
+  prefetchJapanese(texts = []) {
+    this._jaUpcoming = [...new Set(texts.filter(Boolean).map(text => text.trim()))].slice(0,5);
+    if (this._jaIdle || this._jaLoading) return;
+    const start = async () => {
+      this._jaIdle = null;
+      if (document.hidden || navigator.onLine === false || navigator.connection?.saveData) return;
+      this._jaLoading = true;
+      try {
+        while (this._jaUpcoming.length && !document.hidden && navigator.onLine !== false) {
+          const text = this._jaUpcoming.shift();
+          await this._loadAudioBuffer('/api/tts-ja?v=95&text=' + encodeURIComponent(text),
+            {timeoutMs:14000, silent:true});
+        }
+      } finally { this._jaLoading = false; }
+    };
+    this._jaIdle = window.requestIdleCallback
+      ? window.requestIdleCallback(start, {timeout:2000}) : setTimeout(start, 700);
+  }
+
   // Background preloader for upcoming lesson words / talk phrases (English or Chinese)
   async prefetchEnglish(texts = [], personaId = null, { allowCloud = false, lang = null } = {}) {
     await this._staticIndexLoaded;
     const persona = getVoicePersona(personaId || this.voicePersona);
+    const japanese = texts.filter(text => lang === 'ja' || /[ぁ-ヿ]/u.test(text));
+    if (japanese.length) this.prefetchJapanese(japanese);
     const unique = [...new Set(texts.filter(Boolean))].slice(0, 6);
     for (const raw of unique) {
       const clean = String(raw)
@@ -539,7 +560,10 @@ class SoundEngine {
         onEnd?.();
       };
       const url = '/api/tts-ja?v=95&text=' + encodeURIComponent(rawStr.trim());
-      const buffer = await this._loadAudioBuffer(url, { timeoutMs: 14000 });
+      let buffer = await this._loadAudioBuffer(url, { timeoutMs: 14000 });
+      if (!buffer && token === this._speechToken && navigator.onLine !== false) {
+        buffer = await this._loadAudioBuffer(url, {timeoutMs:14000});
+      }
       if (token !== this._speechToken) return;
       if (buffer && await this.resumeAudio()) {
         if (token !== this._speechToken) return;

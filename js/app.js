@@ -744,6 +744,11 @@ function renderLearnTab() {
   const reviewIds = dueReviewWords(state, getActiveWords());
   const unlockedIds = getUnlockedLessonIds();
   const nextId = getNextRecommendedLessonId();
+  if (isJa()) {
+    const upcoming = getAllLessonsForLang('ja');
+    const index = upcoming.findIndex(l => l.id === nextId);
+    sound.prefetchJapanese(upcoming.slice(index,index+2).flatMap(l => l.wordIds).map(id => getActiveWords()[id].en));
+  }
   const dailyStudy = getDailyStudy(nextId, reviewIds);
   const dailyPct = Math.min(100, Math.round((state.todayXp / state.dailyGoalXp) * 100));
   const pathOffsets = [0, -54, -22, 48, 22, -46];
