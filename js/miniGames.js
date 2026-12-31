@@ -90,7 +90,7 @@ export function openGame(mode, overlay, state, words, sound, onClose, { onRoundC
         return;
       }
       area.innerHTML = `<h2>🎉 ${round === totalRounds ? 'Hoàn thành cả ' + totalRounds + ' vòng' : 'Hoàn thành vòng ' + round} · +10 XP</h2>
-        <p>${targets.map(id => words[id].en).join(' · ')}</p>
+        <p>${targets.map(id => words[id].en + (state.lang === 'en' ? '' : ' (' + words[id].ipa + ')')).join(' · ')}</p>
         <div class="game-round-actions">
           <button class="btn-3d btn-green" data-next-round>${round === totalRounds ? 'Chơi lại từ vòng 1' : 'Vòng tiếp theo →'}</button>
           <button class="btn-3d btn-blue" data-exit-game>Về trang học</button>
@@ -116,7 +116,7 @@ export function openGame(mode, overlay, state, words, sound, onClose, { onRoundC
           const waiting = shopping && id !== target;
           const label = found.has(id) ? '✓' : waiting ? `${index + 1}.` : '🔊';
           return `<button data-hear="${id}" ${(finding || shopping) && id === target ? 'aria-current="true"' : ''}
-            ${waiting ? 'disabled' : ''}>${label} ${words[id].en}${state.lang === 'ja' ? '<small class="ja-reading">' + words[id].ipa + '</small>' : ''}</button>`;
+            ${waiting ? 'disabled' : ''}>${label} ${words[id].en}${['ja','zh'].includes(state.lang) ? '<small class="ja-reading">' + words[id].ipa + '</small>' : ''}</button>`;
         }).join('')}
       </div>
       <div class="game-board game-${mode}${popping && options.length > 4 ? ' game-pop--dense' : ''}"
@@ -141,10 +141,10 @@ export function openGame(mode, overlay, state, words, sound, onClose, { onRoundC
           const feedback = area.querySelector('[role=status]');
           if (finding) {
             const wrongWord = document.createElement('mark');
-            wrongWord.textContent = words[id].en;
-            feedback.replaceChildren('Đây là ', wrongWord, '. Bé tìm ' + words[target].en + ' nhé!');
+            wrongWord.textContent = words[id].en + ' (' + words[id].ipa + ')';
+            feedback.replaceChildren('Đây là ', wrongWord, '. Bé tìm ' + words[target].en + ' (' + words[target].ipa + ')' + ' nhé!');
           } else {
-            feedback.textContent = 'Đây là ' + words[id].en + '. Bé tìm ' + words[target].en + ' trước nhé!';
+            feedback.textContent = 'Đây là ' + words[id].en + ' (' + words[id].ipa + ')' + '. Bé tìm ' + words[target].en + ' (' + words[target].ipa + ')' + ' trước nhé!';
           }
           return;
         }

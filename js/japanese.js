@@ -176,11 +176,13 @@ export const WORDS_JA = Object.fromEntries(Object.entries(readings).map(([id, [e
   const { letter, ...word } = WORDS[id];
   const vi = meanings[id] || word.vi;
   const meaning = vi.toLowerCase();
+  const exampleRomaji = expressions.has(id) ? ipa : actions.has(id) ? 'Issho ni ' + ipa + '?' :
+    ['happy','sad','sleepy','hot','cold'].includes(id) ? ipa + ' ne.' : ipa + ' desu.';
   const [exampleEn, exampleVi] = expressions.has(id) ? [en + '！', vi]
     : actions.has(id) ? ['いっしょに' + en + '？', 'Cùng ' + meaning + ' nhé?']
     : ['happy','sad','sleepy','hot','cold'].includes(id) ? [en + 'ね。', meaning + ' quá!']
     : [en + 'です。', 'Đây là ' + meaning + '.'];
-  return [id, { ...word, en, vi, ipa, phonetic: ipa, pinyin: ipa, lang: 'ja', exampleEn, exampleVi,
+  return [id, { ...word, en, vi, ipa, phonetic: ipa, pinyin: ipa, lang: 'ja', exampleEn, exampleVi, exampleRomaji,
     tip: 'Bé nhìn hình, nghe rồi đọc theo: ' + en + ' (' + ipa + ').' }];
 }));
 

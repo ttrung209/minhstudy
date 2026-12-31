@@ -9,7 +9,7 @@
 
 import { awardXp, getLangProgress } from './storage.js';
 import { WORDS } from './curriculum.js';
-import { getAllLessonsForLang, WORDS_ZH, getWordsForLang, renderTonePinyinHtml } from './curriculumZh.js';
+import { getLessonTokenPinyin, getAllLessonsForLang, WORDS_ZH, getWordsForLang, renderTonePinyinHtml } from './curriculumZh.js';
 import { SVG_ICONS } from './icons.js';
 import { compressImageFile } from './aiPhoto.js';
 import { PHONICS_DECK, KARAOKE_SONGS, KARAOKE_CATEGORIES, VOCAL_FRAMES } from './phonicsData.js';
@@ -1193,14 +1193,14 @@ export function openBedtimeStoryStudio({
                         ${
                           pg.focusEn
                             ? `<button type="button" class="story-vocab-pill story-vocab-pill--light" id="btn-story-focus">
-                                 ${SVG_ICONS.speaker} <strong>${escapeHtml(pg.focusEn)}</strong>${pg.focusPinyin ? ` <span class="story-pill-py">${renderTonePinyinHtml(pg.focusPinyin)}</span>` : ''} · ${escapeHtml(pg.focusVi || '')}
+                                 ${SVG_ICONS.speaker} <strong>${escapeHtml(pg.focusEn)}</strong>${(pg.focusPinyin || isZh) ? ` <span class="story-pill-py">${renderTonePinyinHtml(pg.focusPinyin || getLessonTokenPinyin(pg.focusEn))}</span>` : ''} · ${escapeHtml(pg.focusVi || '')}
                                </button>`
                             : ''
                         }
                       </div>
 
                       <div class="story-text-en story-text-en--light">${escapeHtml(pg.en)}</div>
-                      ${pg.pinyin ? `<div class="story-text-pinyin">${renderTonePinyinHtml(pg.pinyin)}</div>` : ''}
+                      ${(pg.pinyin || isZh) ? `<div class="story-text-pinyin">${renderTonePinyinHtml(pg.pinyin || getLessonTokenPinyin(pg.en))}</div>` : ''}
                       <div class="story-text-vi story-text-vi--light">${escapeHtml(pg.vi)}</div>
 
                       <div class="story-audio-bar">
@@ -1746,7 +1746,7 @@ export function openPhonicsStudio({ state, saveState, sound, overlay, onClose })
                         .map((tok, wIdx) => `<span class="kl-word" data-kword="${wIdx}">${escapeHtml(tok.text)}</span>`)
                         .join(isZh ? '' : ' ')}
                     </div>
-                    ${ln.pinyin ? `<div class="kl-pinyin">${escapeHtml(ln.pinyin)}</div>` : ''}
+                    ${(ln.pinyin || isZh) ? `<div class="kl-pinyin">${escapeHtml(ln.pinyin || getLessonTokenPinyin(ln.en))}</div>` : ''}
                     <div class="kl-vi">${escapeHtml(ln.vi)}</div>
                     <div class="kl-progress-track" aria-hidden="true"><div class="kl-progress-fill"></div></div>
                   </button>

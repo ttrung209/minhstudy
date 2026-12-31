@@ -1295,7 +1295,7 @@ function renderTalkTab() {
             return `
               <div class="chat-row chat-row--kid">
                 <div class="kid-bubble" data-speak-kid="${escapeHtml(msg.text)}">
-                  <div class="kid-bubble-en">${escapeHtml(msg.text)}</div>
+                  <div class="kid-bubble-en">${escapeHtml(msg.text)}${isZh() ? renderLessonPinyin(getLessonTokenPinyin(msg.text)) : ''}</div>
                 </div>
                 <div class="chat-avatar chat-avatar--kid" style="background:${avatar.bg}">${renderAvatarContent(avatar)}</div>
               </div>
@@ -1306,7 +1306,7 @@ function renderTalkTab() {
               <img src="/assets/images/minh-curious.jpg" alt="Mình Study" class="chat-avatar chat-avatar--kidi" />
               <div class="kidi-bubble">
                 <div class="kidi-en">${escapeHtml(msg.replyEn)}</div>
-                ${isZh() && msg.phonetic ? `<div class="kidi-pinyin">${renderTonePinyinHtml(msg.phonetic)}</div>` : ''}
+                ${isZh() && (msg.phonetic || msg.replyEn) ? `<div class="kidi-pinyin">${renderTonePinyinHtml(msg.phonetic || getLessonTokenPinyin(msg.replyEn))}</div>` : ''}
                 <div class="kidi-vi kidi-vi--clickable" data-kidi-vi="${escapeHtml(msg.replyVi)}" title="Nghe Tiếng Việt">${escapeHtml(msg.replyVi)} <span class="inline-svg-ico">${SVG_ICONS.speaker}</span></div>
                 ${msg.teachTipVi ? `<p class="teacher-tip">💡 ${escapeHtml(msg.teachTipVi)}</p>` : ''}
                 <div class="kidi-audio-actions">
@@ -1346,7 +1346,7 @@ function renderTalkTab() {
                 <span class="sug-emoji">${sg.emoji || '💬'}</span>
                 <span class="sug-texts">
                   <strong>${escapeHtml(sg.en)}</strong>
-                  ${sg.pinyin ? `<span class="sug-pinyin">${renderTonePinyinHtml(sg.pinyin)}</span>` : ''}
+                  ${(sg.pinyin || isZh()) ? `<span class="sug-pinyin">${renderTonePinyinHtml(sg.pinyin || getLessonTokenPinyin(sg.en))}</span>` : ''}
                   <small>${escapeHtml(sg.vi)}</small>
                 </span>
               </button>
@@ -2280,7 +2280,7 @@ function openUnitGuideModal(unitId) {
             <div class="guide-word-info">
               <div class="guide-word-en">${escapeHtml(w.en)} ${w.ipa ? `<span class="guide-word-ipa">${renderPronunciationHtml(w)}</span>` : ''}</div>
               <div class="guide-word-vi">${escapeHtml(w.vi)}</div>
-              <div class="guide-word-ex">💬 ${escapeHtml(w.exampleEn)} — <em>${escapeHtml(w.exampleVi)}</em></div>
+              <div class="guide-word-ex">💬 ${escapeHtml(w.exampleEn)}${renderLessonPinyin(isJa() ? w.exampleRomaji : getLessonTokenPinyin(w.exampleEn))} — <em>${escapeHtml(w.exampleVi)}</em></div>
             </div>
             <div class="guide-audio-btns">
               <button class="mini-audio-btn" data-play="${escapeHtml(w.en)}" title="Nghe">${SVG_ICONS.speaker}</button>
@@ -3422,7 +3422,11 @@ function askTeacher(word) {
       source = 'Gia sư AI';
     }
     if (!panel.isConnected || request !== ticket) return;
-    output.textContent = source + ' · ' + phrase + ' — ' + translation;
+    output.replaceChildren(document.createTextNode(source + ' · ' + phrase));
+    const pronunciation = document.createElement('small');
+    pronunciation.className = 'lesson-pinyin';
+    pronunciation.textContent = lang === 'zh' ? getLessonTokenPinyin(phrase) : lang === 'ja' ? (phrase === term ? word.ipa : word.exampleRomaji || '') : '';
+    output.append(pronunciation, document.createTextNode(' — ' + translation));
     replay.hidden = false;
     replay.onclick = () => sound.speak(phrase, {lang});
     replay.click();

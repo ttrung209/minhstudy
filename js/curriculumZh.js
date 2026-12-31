@@ -4,6 +4,7 @@
 // Tái sử dụng 100% ảnh Pixar 3D, Banner 16 Chặng & 12 Video Veo 3D!
 // ============================================================
 
+import { chineseReading } from './chineseReadings.js';
 import { WORDS_JA, UNITS_JA, vocabularyPath } from './japanese.js';
 import { WORDS as EN_WORDS, UNITS as EN_UNITS } from './curriculum.js';
 
@@ -252,7 +253,7 @@ const lessonTokenPinyin = new Map([
 ]);
 
 export function getLessonTokenPinyin(token) {
-  return lessonTokenPinyin.get(token) || '';
+  return lessonTokenPinyin.get(token) || chineseReading(token);
 }
 
 // Chinese sentence-builder phrases mapped cleanly to each unit's lessons

@@ -541,7 +541,16 @@ class SoundEngine {
       try {
         const utter = new SpeechSynthesisUtterance(rawStr);
         utter.lang = 'ja-JP';
-        const voice = this._refreshVoices().find(v => /^ja([-_]|$)/i.test(v.lang));
+        if (!this._refreshVoices().length) {
+          await new Promise(resolve => setTimeout(resolve, 450));
+          this.voices = window.speechSynthesis.getVoices() || [];
+          if (token !== this._speechToken) return;
+        }
+        const japanese = this._refreshVoices().filter(v => /^ja([-_]|$)/i.test(v.lang));
+        const preferred = ['Kyoko','O-Ren','Google 日本語'];
+        const voice = preferred.map(name => japanese.find(v => v.name.includes(name))).find(Boolean)
+          || japanese.find(v => !/otoya|ichiro|takumi|eddy|reed|rocko|grandpa/i.test(v.name));
+        if (!voice) { finish(true); return; }
         if (voice) utter.voice = voice;
         utter.rate = slow ? 0.62 : (rate ?? this.voiceRate);
         utter.onstart = () => { if (token === this._speechToken) this._emitSpeaking(true); };
