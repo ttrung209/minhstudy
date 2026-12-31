@@ -1,4 +1,5 @@
 import { matchesJapanese } from './japanese.js';
+import { japaneseKaraoke } from './japaneseKaraoke.js';
 import { japaneseStudio } from './japaneseStudio.js';
 import { KARAOKE_SONGS } from './phonicsData.js';
 import { KARAOKE_SONGS_ZH } from './phonicsDataZh.js';
@@ -619,7 +620,7 @@ function renderOnboarding() {
 // ============================================================
 function openStudio(name) {
   const titles = {
-    kana: 'Hiragana', stories: 'Truyện song ngữ', dialogue: 'Hội thoại',
+    karaoke:'Karaoke tiếng Nhật', kana: 'Hiragana', stories: 'Truyện song ngữ', dialogue: 'Hội thoại',
     tracing: 'Tập viết chữ Hán',
     tones: 'Pinyin & 4 thanh',
   };
@@ -631,7 +632,7 @@ function openStudio(name) {
     <div class="wl-scroll study-area"></div></div>`;
   const area = lessonOverlay.querySelector('.study-area');
   const studio = { dialogue, tracing, tones }[name];
-  const cleanup = isJa() ? japaneseStudio(area, state, sound, name) : studio(area, state, sound);
+  const cleanup = isJa() && name === 'karaoke' ? japaneseKaraoke(area, state, sound, saveState) : isJa() ? japaneseStudio(area, state, sound, name) : studio(area, state, sound);
   lessonOverlay.querySelector('#wl-close').onclick = () => {
     cleanup?.();
     saveState(state);
@@ -819,6 +820,7 @@ function renderLearnTab() {
       <div class="studio-links">
         <button type="button" id="btn-home-ai-photo">📷 Học từ ảnh${isJa() ? ' · Anh' : ''}</button>
         <button data-studio="dialogue">💬 Hội thoại</button>
+        ${isJa() ? '<button data-studio="kana">🌸 Hiragana</button>' : ''}
         ${isZh() ? '<button data-studio="tracing">✍️ Tập viết chữ Hán</button>' : ''}
         ${isZh() ? '<button data-studio="tones">🎵 Pinyin & 4 thanh</button>' : ''}
       </div>
@@ -865,8 +867,8 @@ function renderLearnTab() {
           <button type="button" class="wl-hub-card wl-hub--phonics" id="btn-open-phonics">
             <img src="/assets/images/hub-phonics.jpg" alt="${isJa() ? '' : 'Hát Vui'}" class="wl-hub-pet-img" />
             <div class="wl-hub-text">
-              <strong>${isJa() ? 'Hiragana' : isZh() ? 'Hát Vui & Pinyin' : 'Hát Vui & Phonics'}</strong>
-              <small>${isJa() ? '46 chữ cái cơ bản' : isZh() ? KARAOKE_SONGS_ZH.length + ' bài Karaoke & 4 Thanh' : KARAOKE_SONGS.length + ' bài Karaoke & A–Z'}</small>
+              <strong>${isJa() ? 'Karaoke tiếng Nhật' : isZh() ? 'Hát Vui & Pinyin' : 'Hát Vui & Phonics'}</strong>
+              <small>${isJa() ? '1 bài hát · Nhật–Rōmaji–Việt' : isZh() ? KARAOKE_SONGS_ZH.length + ' bài Karaoke & 4 Thanh' : KARAOKE_SONGS.length + ' bài Karaoke & A–Z'}</small>
             </div>
           </button>
         </div>
@@ -1093,7 +1095,7 @@ function renderLearnTab() {
 
   document.getElementById('btn-open-phonics')?.addEventListener('click', () => {
     sound.playTap();
-    if (isJa()) return openStudio('kana');
+    if (isJa()) return openStudio('karaoke');
     openPhonicsStudio({ state, saveState, sound, overlay: lessonOverlay, onClose: render });
   });
 
@@ -2355,8 +2357,8 @@ function renderVocabTab() {
       <button type="button" class="phonics-promo-banner" id="btn-vocab-phonics">
         <img src="/assets/images/hub-phonics.jpg" alt="${isJa() ? '' : 'Hát Vui'}" class="wl-hub-pet-img" />
         <div>
-          <strong>${isJa() ? 'Bảng chữ Hiragana' : 'Hát Karaoke ' + (isZh() ? `${KARAOKE_SONGS_ZH.length} Bài Tiếng Trung & 4 Thanh Điệu Pinyin` : `${KARAOKE_SONGS.length} Bài Vui & Bảng Phiên Âm A–Z`)}</strong>
-          <small>${isJa() ? 'Nghe và đọc theo 46 chữ cái' : isZh() ? 'Chạy chữ theo nhạc nền & học 4 thanh điệu Tiếng Trung cực dễ' : 'Chạy chữ theo nhạc nền để bé tự ca & luyện phát âm từng chữ cái'}</small>
+          <strong>${isJa() ? 'Karaoke tiếng Nhật' : 'Hát Karaoke ' + (isZh() ? `${KARAOKE_SONGS_ZH.length} Bài Tiếng Trung & 4 Thanh Điệu Pinyin` : `${KARAOKE_SONGS.length} Bài Vui & Bảng Phiên Âm A–Z`)}</strong>
+          <small>${isJa() ? 'Ngôi sao dịu dàng · Lời Nhật mới' : isZh() ? 'Chạy chữ theo nhạc nền & học 4 thanh điệu Tiếng Trung cực dễ' : 'Chạy chữ theo nhạc nền để bé tự ca & luyện phát âm từng chữ cái'}</small>
         </div>
         <span>▶</span>
       </button>
@@ -2399,7 +2401,7 @@ function renderVocabTab() {
 
   document.getElementById('btn-vocab-phonics')?.addEventListener('click', () => {
     sound.playTap();
-    if (isJa()) return openStudio('kana');
+    if (isJa()) return openStudio('karaoke');
     openPhonicsStudio({ state, saveState, sound, overlay: lessonOverlay, onClose: render });
   });
 

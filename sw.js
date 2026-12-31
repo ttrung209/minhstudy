@@ -1,4 +1,4 @@
-const CACHE_NAME = 'minhstudy-pwa-v96';
+const CACHE_NAME = 'minhstudy-pwa-v97';
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -10,6 +10,7 @@ const APP_SHELL = [
   '/js/japanese.js',
   '/js/chineseReadings.js',
   '/js/japaneseStudio.js',
+  '/js/japaneseKaraoke.js',
   '/js/audio.js',
   '/js/storage.js',
   '/js/exercises.js',
