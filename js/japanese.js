@@ -184,18 +184,41 @@ export const WORDS_JA = Object.fromEntries(Object.entries(readings).map(([id, [e
     tip: 'Bé nhìn hình, nghe rồi đọc theo: ' + en + ' (' + ipa + ').' }];
 }));
 
-export const UNITS_JA = UNITS.map((unit, index) => ({
-  ...unit,
-  ...(!index ? {title:'Chặng 1: Xin chào bằng tiếng Nhật', shortTitle:'Xin chào Nhật Bản', subtitle:'Lời chào và những từ đầu tiên'} : {}),
-  lessons: unit.lessons.map(lesson => {
-    const titles = {u1_l2:'Táo, bóng, mèo và chó',u1_l3:'Trứng, cá, vịt và ếch'};
-    const [first, second] = lesson.wordIds.map(id => WORDS_JA[id]);
-    const phrases = lesson.phrases?.length && second && first.exampleEn.endsWith('です。')
-      ? [{vi:first.exampleVi, tokens:[first.en,'です'], tokenPinyin:[first.ipa,'desu'],
-          distractors:[second.en], emoji:first.emoji}] : [];
-    return {...lesson, title:titles[lesson.id] || lesson.title, phrases};
-  }),
-}));
+// Each topic introduces at most four new words, then retrieves them in review.
+const path = [
+ ['Chào hỏi đầu tiên', 'hello thank_you bye good_job', 1],
+ ['Gia đình của bé', 'mom dad baby family grandma grandpa brother sister', 4],
+ ['Thú cưng quen thuộc', 'cat dog fish bird rabbit turtle', 3],
+ ['Ăn và uống', 'water milk rice bread egg noodle', 5],
+ ['Trái cây yêu thích', 'apple banana orange_fruit grape watermelon', 5],
+ ['Đếm và gọi tên màu', 'one two three four five red blue yellow green', 2],
+ ['Đồ dùng học tập', 'book pencil bag chair table clock', 6],
+ ['Đồ chơi của bé', 'ball teddy doll blocks kite robot drum balloon puzzle', 12],
+ ['Cơ thể của bé', 'eye nose mouth ear hand foot hair tooth', 7],
+ ['Quần áo mỗi ngày', 'hat shirt dress pants shoe sock glasses jacket', 8],
+ ['Ngôi nhà của bé', 'bed door lamp cup spoon', 9],
+ ['Cảm xúc và hoạt động', 'happy sad sleepy run jump read draw sing sleep swim dance', 14],
+ ['Thiên nhiên và thời tiết', 'sun moon star tree flower rain cloud rainbow snow wind umbrella hot cold', 11],
+ ['Đi lại và nghề nghiệp', 'car bus bike train plane boat truck rocket doctor teacher police firefighter chef pilot farmer astronaut', 16],
+ ['Thế giới động vật', 'duck frog pig cow chicken lion elephant monkey whale dolphin octopus crab starfish shell shark', 15],
+ ['Món ngon và sắc màu', 'cake cheese ice_cream carrot tomato corn broccoli orange_color pink purple white', 13],
+];
+export const UNITS_JA = path.map(([topic, vocabulary, art], index) => {
+  const ids = vocabulary.split(' ');
+  const base = UNITS[art-1];
+  const batches = [];
+  for (let i=0;i<ids.length;i+=4) batches.push(ids.slice(i,i+4));
+  const lessons = batches.map((wordIds,i) => ({
+    id: 'ja_v2_'+(index+1)+'_'+(i+1), title:wordIds.map(id=>WORDS_JA[id].vi).join(' · '),
+    wordIds, xp:15, phrases:[],
+  }));
+  lessons.push({
+    id:'ja_v2_'+(index+1)+'_review', title:'Ôn tập · '+topic,
+    wordIds:ids, xp:20, isReview:true, phrases:[],
+  });
+  return {...base,id:'ja_unit_'+(index+1),number:index+1,title:'Chặng '+(index+1)+': '+topic,
+    shortTitle:topic,subtitle:'Nghe → nhận diện → đọc theo → ôn tập',lessons};
+});
 
 export const kana = [
   'あいうえお a i u e o','かきくけこ ka ki ku ke ko','さしすせそ sa shi su se so',
