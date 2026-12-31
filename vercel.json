@@ -6,6 +6,7 @@
     "api/analyze-photo.js": { "maxDuration": 30 },
     "api/chat-practice.js": { "maxDuration": 25 },
     "api/tts-en.js": { "maxDuration": 20 },
+    "api/tts-ja.js": { "maxDuration": 20 },
     "api/tts-vi.js": { "maxDuration": 20 }
   },
   "headers": [

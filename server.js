@@ -174,6 +174,17 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  if (urlPath === '/api/tts-ja') {
+    const response = {
+      setHeader: (key, value) => res.setHeader(key, value),
+      status(code) { res.statusCode = code; return this; },
+      send: buffer => res.end(buffer),
+      json: value => { res.setHeader('Content-Type','application/json'); res.end(JSON.stringify(value)); },
+    };
+    await require('./api/tts-ja')(req, response);
+    return;
+  }
+
   // --- API: Mandarin Chinese Kid & Teacher TTS (GET + POST) ---
   if ((req.method === 'GET' || req.method === 'POST') && urlPath === '/api/tts-zh') {
     try {

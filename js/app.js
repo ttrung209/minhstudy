@@ -479,7 +479,7 @@ window.addEventListener('kidigo:ja-unavailable', () => {
   const note = document.createElement('div');
   note.id = 'ja-voice-warning';
   note.setAttribute('role','status');
-  note.textContent = 'Chưa phát được tiếng Nhật. Hãy bật giọng Nhật trên thiết bị rồi chạm Nghe.';
+  note.textContent = 'Chưa tải được giọng Nhật. Bé kiểm tra mạng rồi chạm Nghe lại nhé.';
   document.body.append(note);
   setTimeout(() => note.remove(), 5000);
 });
