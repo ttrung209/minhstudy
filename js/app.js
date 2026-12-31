@@ -944,7 +944,7 @@ function renderLearnTab() {
                           >
                             ${isCurrent ? `<span class="node-pulse-ring"></span>` : ''}
                             <span class="node-gloss"></span>
-                            <span class="node-icon">${!isUnlocked ? '🔒' : lesson.icon}</span>
+                            <span class="node-icon">${!isUnlocked ? '🔒' : (lesson.icon || '📚')}</span>
                             ${done ? `<span class="node-check">✓</span>` : ''}
                           </button>
                           <div class="node-meta">

@@ -185,7 +185,7 @@ export const WORDS_JA = Object.fromEntries(Object.entries(readings).map(([id, [e
 }));
 
 // Each topic introduces at most four new words, then retrieves them in review.
-const path = [
+export const vocabularyPath = [
  ['Chào hỏi đầu tiên', 'hello thank_you bye good_job', 1],
  ['Gia đình của bé', 'mom dad baby family grandma grandpa brother sister', 4],
  ['Thú cưng quen thuộc', 'cat dog fish bird rabbit turtle', 3],
@@ -203,18 +203,18 @@ const path = [
  ['Thế giới động vật', 'duck frog pig cow chicken lion elephant monkey whale dolphin octopus crab starfish shell shark', 15],
  ['Món ngon và sắc màu', 'cake cheese ice_cream carrot tomato corn broccoli orange_color pink purple white', 13],
 ];
-export const UNITS_JA = path.map(([topic, vocabulary, art], index) => {
+export const UNITS_JA = vocabularyPath.map(([topic, vocabulary, art], index) => {
   const ids = vocabulary.split(' ');
   const base = UNITS[art-1];
   const batches = [];
   for (let i=0;i<ids.length;i+=4) batches.push(ids.slice(i,i+4));
   const lessons = batches.map((wordIds,i) => ({
     id: 'ja_v2_'+(index+1)+'_'+(i+1), title:wordIds.map(id=>WORDS_JA[id].vi).join(' · '),
-    wordIds, xp:15, phrases:[],
+    wordIds, xp:15, icon:WORDS_JA[wordIds[0]].emoji, phrases:[],
   }));
   lessons.push({
     id:'ja_v2_'+(index+1)+'_review', title:'Ôn tập · '+topic,
-    wordIds:ids, xp:20, isReview:true, phrases:[],
+    wordIds:ids, xp:20, icon:'⭐', isReview:true, phrases:[],
   });
   return {...base,id:'ja_unit_'+(index+1),number:index+1,title:'Chặng '+(index+1)+': '+topic,
     shortTitle:topic,subtitle:'Nghe → nhận diện → đọc theo → ôn tập',lessons};

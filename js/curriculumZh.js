@@ -4,7 +4,7 @@
 // Tái sử dụng 100% ảnh Pixar 3D, Banner 16 Chặng & 12 Video Veo 3D!
 // ============================================================
 
-import { WORDS_JA, UNITS_JA } from './japanese.js';
+import { WORDS_JA, UNITS_JA, vocabularyPath } from './japanese.js';
 import { WORDS as EN_WORDS, UNITS as EN_UNITS } from './curriculum.js';
 
 const TONE1 = /[āēīōūǖĀĒĪŌŪǕ]/;
@@ -292,17 +292,28 @@ const ZH_LESSON_TITLE_OVERRIDES = {
   u1_l3: 'Trứng, Cá, Vịt và chú Ếch xanh',
 };
 
-export const UNITS_ZH = EN_UNITS.map((u) => {
-  const uOver = ZH_UNIT_TITLE_OVERRIDES[u.id] || {};
-  return {
-    ...u,
-    ...uOver,
-    lessons: u.lessons.map((l) => ({
-      ...l,
-      title: ZH_LESSON_TITLE_OVERRIDES[l.id] || l.title,
-      phrases: ZH_LESSON_PHRASES[l.id] || [],
-    })),
-  };
+export const UNITS_ZH = vocabularyPath.map(([topic, vocabulary, art], index) => {
+  const ids = vocabulary.split(' ');
+  const lessons = [];
+  for (let i=0;i<ids.length;i+=4) {
+    const wordIds = ids.slice(i,i+4);
+    lessons.push({
+      id:'zh_v2_'+(index+1)+'_'+(i/4+1),
+      title:wordIds.map(id=>WORDS_ZH[id].vi).join(' · '),
+      icon:WORDS_ZH[wordIds[0]].emoji, wordIds, xp:15, phrases:[],
+    });
+  }
+  // Introduce sentences after the topic's vocabulary, using taught nouns.
+  const phrases = Object.values(ZH_LESSON_PHRASES).flat().filter(phrase =>
+    phrase.tokens.some(token => ids.some(id => WORDS_ZH[id].en === token)) &&
+    phrase.tokens.every(token =>
+      !Object.values(WORDS_ZH).some(w=>w.en===token) ||
+      ids.some(id=>WORDS_ZH[id].en===token)));
+  lessons.push({id:'zh_v2_'+(index+1)+'_review',title:'Ôn tập · '+topic,
+    icon:'⭐',wordIds:ids,xp:20,isReview:true,phrases:phrases.slice(0,1)});
+  return {...EN_UNITS[art-1], id:'zh_unit_'+(index+1),number:index+1,
+    title:'Chặng '+(index+1)+': '+topic,shortTitle:topic,
+    subtitle:'Chữ Hán và Pinyin · Nghe → nhận diện → đọc theo → ôn tập',lessons};
 });
 
 export function getWordsForLang(lang) {
